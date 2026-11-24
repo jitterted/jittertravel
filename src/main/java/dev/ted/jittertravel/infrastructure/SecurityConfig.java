@@ -121,6 +121,11 @@ public class SecurityConfig {
                         // valid token, so this is gated in the controller, not here. The feed is
                         // unredacted OWNER data; the token is the only credential (see that class).
                         .requestMatchers("/calendar/feed/**").permitAll()
+                        // Brevo's inbound-email webhook: the same arrangement as the feed. Brevo has
+                        // no login session, so the URL token authenticates and
+                        // InboundEmailProbeController 404s without a valid one. The page that shows
+                        // what arrived is under /admin/**, OWNER-only.
+                        .requestMatchers("/inbound/brevo/**").permitAll()
                         .anyRequest().permitAll())
                 // CSRF token lives in a cookie, not the HTTP session. A session-bound token dies
                 // whenever the in-memory session does — every redeploy, every local devtools
@@ -132,7 +137,11 @@ public class SecurityConfig {
                 // request attribute, so JS never needs to read it — no weaker than a session token
                 // against XSS. Covered by
                 // SecurityAuthorizationTest.staleCsrfTokenReturnsToLoginWithExpiredNotice.
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository()))
+                // The one CSRF exemption: a webhook POST comes from Brevo's servers, not from a
+                // browser holding Ted's cookies, so there is no session to forge a request with,
+                // and Brevo could not send a token anyway. The URL token is its credential.
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository())
+                        .ignoringRequestMatchers("/inbound/brevo/**"))
                 // The cookie is written lazily (when a page first reads the token), a login clears
                 // it, and a page whose form sits past the response buffer cannot set it by then —
                 // so write it at the start of every request. See CsrfCookieFilter.

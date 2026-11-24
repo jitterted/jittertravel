@@ -263,3 +263,34 @@ the prefilled page prints a venue address, so keep the route where it is and add
 one link, one query parameter, one read in a controller, and a `@WebMvcTest` that the fields arrive
 filled.
 
+
+---
+
+## Retire "tentative": cancelable replaces `BookingIntent`
+
+**Raised by Ted, 2026-11-18**, while settling D17 of `TravelMapPlan.md`: *the idea of "tentative"
+is probably going to go away; fully refundable cancelation is the more important attribute.* Nothing
+built, nothing decided beyond that direction.
+
+What matters about a hotel booking is whether it can still be cancelled at no cost, and that is
+already recorded: `cancelBy` on `HotelBooked`/`HotelChanged`, with `BookedHotelView.cancelDeadlinePassed`
+saying whether it is behind us. `BookingIntent { TENTATIVE, FINAL }` is a second, hand-set
+statement about roughly the same thing.
+
+**What reads `BookingIntent` today** (grep, 2026-11-23), so the cost is known before anyone starts:
+
+- **Stored:** a field on `HotelBooked` and `HotelChanged`, set from `BookHotelCommand` /
+  `ChangeHotelCommand` and the two hotel forms. Its shape is contract (R7), so retiring it means
+  the field stays readable in the log forever. It stops being *written* or *read*, and is never
+  removed from stored rows.
+- **`/booked-hotels`:** the Tentative/Final badge (`BookedHotelsRenderer.statusBadge`).
+- **`/schedule-problems`:** `ScheduleProblem.DuplicateStay` carries each side's intent, because the
+  question that row raises is "which one do I cancel?", and the tentative one is usually the
+  answer (`ScheduleProblemsRenderer`). Cancelable answers the same question better.
+- Hotel details and the itinerary carry it through for display (`HotelDetailsView`,
+  `HotelItineraryEntry`).
+
+**Open before building:** what the badge becomes ("cancelable until 1 Dec"?), what a booking with
+no `cancelBy` reads as (unknown, or not cancelable?), and whether `DuplicateStay`'s hint switches to
+cancelable or simply goes. The travel map (D17) already uses cancelable and never reads the intent,
+so it does not wait on this.

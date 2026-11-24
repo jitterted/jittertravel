@@ -1,0 +1,258 @@
+# Booking Email Reconciliation — every hotel email is accounted for
+
+**Status: `open` — requirement and first decisions 2026-11-23 (Ted), nothing built.**
+
+## The requirement
+
+A second double-booked hotel, cancelled for a full refund only by luck. What happened:
+
+1. Hotel **X** in city **A** was booked and **never entered** in JitterTravel.
+2. Ted cancelled what he believed was X. It was actually a **similarly named hotel Y in city B**.
+3. Believing A's nights were free (and with `/schedule-problems` showing a MissingHotel for them,
+   because X was never recorded), he booked A again.
+
+The real names make the confusion obvious: X was a **Holiday Inn – the niu** in **Mannheim**, two
+days out, while Ted's stay there is the **NH Mannheim** (in the itinerary). Y, the one cancelled
+(intentionally), was a **Holiday Inn – the niu** in **Potsdam**. Same brand, same booker. He caught X
+only because the hotel sent a pre-arrival "Details about your upcoming stay" email, which not every
+hotel or booker sends.
+
+Nothing the app has today could have caught it. `DuplicateHotel` needs both stays recorded. A
+warning on the book-hotel form needs the first stay recorded. "Search your email before booking"
+is a habit, and it has failed twice. **The app's picture of what is booked depends on Ted typing
+in every booking, and the gap is exactly the booking he forgot.**
+
+The source of truth is the provider's email, so the app compares itself against that.
+
+## Decisions (Ted, 2026-11-23)
+
+### D1 — Reconcile, don't parse
+
+The app never reads a booking out of an email. It recognises that an email *is* a booking or
+cancellation (sender and subject), and lists it until Ted accounts for it. Parsing hotel email means
+one parser per provider (Booking.com, Expedia, every chain, every agency); the flight paste handles
+United alone (`UnitedItineraryParser`), and there is no LLM in app code.
+
+**One narrow exception: the hotel's address** (D6, 2026-11-24). Nothing else is read from the body.
+
+### D2 — Emails arrive by forwarding, never by inbox access
+
+A Gmail filter auto-forwards confirmation-looking mail to an address only JitterTravel receives.
+The app holds **no credential to Ted's mailbox**, so a compromise of the Railway service exposes
+booking emails and nothing else. The cost, accepted: a provider the filter does not match is not
+seen until it is added to the filter.
+
+### D3 — Hotel bookings **and** cancellations, from the first slice
+
+Confirmations alone would have caught step 1 (X's confirmation sits unlinked). Cancellations are
+what catch step 2: linking the cancellation email forces the question "which stay did this cancel?",
+and the answer is the hotel in **B**, leaving A's booking visibly live.
+
+### D4 — Each email gets one of three outcomes, chosen by Ted
+
+- **Link** to a recorded stay (a confirmation to a booked stay, a cancellation to the stay it
+  cancelled).
+- **Record new** — no recorded stay matches, so open the book-hotel form (or, for a cancellation,
+  the stay's cancel page) and link the result. This is how the forgotten booking gets entered.
+- **Dismiss** — not relevant (a marketing email the filter caught, a booking for someone else).
+
+Three outcomes means three links, no menu (the dropdown rule).
+
+### D5 — The forward lands at Brevo inbound parsing (O1)
+
+A subdomain Ted controls gets its MX record pointed at Brevo, the Gmail filter forwards to an
+address on it, and Brevo POSTs each email to a JitterTravel webhook. Chosen over a polled dedicated
+mailbox and Cloudflare Email Routing: same vendor already in use, no extra account, no code outside
+the repo. **To verify before building:** that Ted's Brevo plan includes inbound parsing, its payload
+shape (headers, especially the original `Message-ID`), and how it authenticates its webhook calls.
+
+### D6 — Keep the headers plus the hotel's address; the body is not stored (O2, 2026-11-24)
+
+Kept per email: sender, subject, received time, the original `Message-ID`, the booking/cancellation
+kind, and **the hotel's address**. The body itself is read once on arrival and discarded.
+
+**Why the address:** it is the thing that caused this incident. "Holiday Inn – the niu" names two
+hotels Ted booked, in Potsdam and in Mannheim; headers alone would list both the same way.
+
+**How it is found: a reader per known sender, and a visible "not found" for everyone else.** A small
+address reader exists for each sender Ted actually uses (starting with the ones in O6), each tested
+against a real email of that sender's. Any other sender's email is listed as **"Address not found —
+open the email"** and never with a guess. A generic "find an address in the text" was rejected
+because it is confidently wrong: every Booking.com email ends with Booking.com's own office address
+in Amsterdam. This is a deliberate, limited break from D1. A reader that fails on a sender's changed
+template falls back to "not found", never to a wrong address.
+
+Open within D6: whether the found text then goes through `AddressParseService` (Nominatim) to get a
+city to compare against stays, or is shown as found. Opening the email is still a Gmail link by
+`Message-ID`, pending D5's verification.
+
+### D7 — An unhandled email is a schedule problem, and Ted is emailed about it after a delay (O3, 2026-11-24)
+
+Two channels, chosen together:
+
+- **An amber problem on `/schedule-problems`** ("Hotel email not accounted for: Holiday Inn – the
+  niu, Mannheim"), so it appears among the other problems and on the problem calendar. It is a new
+  `ScheduleProblem` variant, so `ProblemRef` needs a key for it (the switch is exhaustive) and its
+  fix links lead to D4's three outcomes.
+- **An email to Ted** when an email is still unhandled after a delay, one message listing every
+  unhandled email. Its exact wording needs Ted's approval before commit, and it needs a card on
+  `/admin/email-preview`. To settle: the delay (24 hours was the example), and whether it repeats.
+
+Rejected for now: a dashboard count and a `/book-hotel` banner.
+
+### D8 — A cancellation email linked to a stay still booked in the app is a problem (O4, 2026-11-24)
+
+An amber row on `/schedule-problems`, "Cancelled by email but still booked here: Holiday Inn – the
+niu, Potsdam", with a fix link to that stay's cancel page. Linking **does not** record the
+cancellation itself: one tap doing two things means a wrong link (Potsdam for Mannheim, the exact
+confusion behind this plan) cancels the wrong stay in the app. Another `ScheduleProblem` variant,
+with its own `ProblemRef` key.
+
+### D9 — Existing bookings are backfilled by forwarding them by hand, once (O5, 2026-11-24)
+
+Ted searches Gmail for confirmations of stays still in the future and forwards them to the same
+address; they land on the same list and are handled like new ones. No upload page. **Forward the
+cancellations too:** an old confirmation forwarded without its cancellation reads as a live booking
+the app has not got.
+
+### D10 — Pre-arrival emails are a third kind (2026-11-24)
+
+"Details about your upcoming stay" and the like are listed and linked to a stay just as
+confirmations are. **One that matches no booked stay is the most urgent problem the feature can
+raise**: a hotel expects Ted within days and the app does not know it. That is how Mannheim was
+found, by luck; this makes it a problem plus D7's email. Extends D3, which named bookings and
+cancellations. Not every hotel sends one, so it is a last net, never the main one.
+
+### D11 — A recognised sender's email is read in full (2026-11-24)
+
+Ted, after D6: each sender's handler gathers **as much as the email carries** — hotel name and
+address, check-in and check-out dates, confirmation number, and whatever else that sender's
+template states, from confirmations, cancellations and pre-arrival emails alike. **This replaces
+D1's "reconcile, don't parse" for recognised senders** and makes D6's address reader one field of a
+fuller handler. Reconciliation stays the point: an email is still listed until it is accounted for
+(D4), and an unrecognised one is still listed, with "not recognised" in place of the fields.
+
+### D12 — An unrecognised email becomes a to-do with a ready-to-paste Claude prompt (2026-11-24)
+
+Ted forwards a booking email from a sender no handler knows (or one whose handler no longer reads
+it); the app lists it as usual **and** adds an owner-only to-do item holding a prompt Ted copies into
+Claude Code to write the handler. The handler then ships as ordinary code with ordinary tests. This
+is not an LLM in app code: the app only assembles text, and Ted runs the prompt himself.
+
+### D13 — An unrecognised email's source is kept outside the event log, and deleted later (2026-11-24)
+
+Amends D6 ("the body is discarded") for unrecognised emails only. The full source sits in its own
+table, not in `event_log`, until a handler reads it or Ted dismisses the email; then it is deleted.
+The event log records that the email arrived and what was done with it, never its text, so no
+booking email lives on in the log or a backup. Accepted cost: the table is not in backups, so a
+restore loses any pending sources, and Ted re-forwards those few. This is an input staging area, not
+a read model, so R12/R13 do not apply to it; it must still be reachable only from OWNER surfaces and
+the inbound webhook.
+
+### D14 — The repo is public, so the prompt commits only a redacted sample, and Ted reviews it (2026-11-24)
+
+`jitterted/jittertravel` is a **public** GitHub repo, and a raw hotel email holds Ted's name, the
+reservation number, a PIN, a phone number, sometimes card digits, and a manage-booking link that
+logs straight in. The D12 prompt therefore instructs Claude to write the handler's test against a
+**redacted copy**: every one of those replaced with a fake of the same shape, the layout the
+handler reads left intact, and the real email never written into the working tree. Ted checks the
+sample in the diff before committing. The app does no redaction of its own. The prompt itself does
+carry the real email to Claude, which is Ted's choice each time he pastes it.
+
+### D15 — What a handler reads is suggested and prefilled; nothing is written without Ted's tap (2026-11-24)
+
+The list proposes the stay an email matches (same dates and city, or the same confirmation number)
+and Ted taps **Link** to accept it. **Record new** opens `/book-hotel` (or the stay's cancel page)
+filled in from the email, and Ted submits it as usual. No auto-linking: a wrong automatic link is the
+Potsdam/Mannheim mix-up made by the app, silently. Same arrangement as the flight paste.
+
+What a handler read is recorded in the event log as fields of an event (shape is contract, R7), not
+as email text. The confirmation number is a booking reference and so on the redaction list; none of
+it reaches `PublicCalendarProjector`. To settle in design: the exact matching rule behind a
+suggestion, and what the list shows when two stays match.
+
+### D16 — Dismiss deletes an unrecognised email's source at once, with a plain button (2026-11-24)
+
+**Not destructive, and not an exception to CLAUDE.md's rule** (Ted, 2026-11-24): deleting stored
+data is destructive only when it deletes the **source of truth**. The stored text is a copy of an
+email that is still in Ted's Gmail (D13), so deleting it needs no red and no typed word. The fact
+that the email was received and dismissed stays in the event log either way.
+
+### D17 — The senders (O6, Ted 2026-11-24)
+
+Two booking sites, **Booking.com** and **Expedia.com**, and eight chains: **Motel One**, **IHG**,
+**Marriott**, **Hilton**, **NH Hotels** (Minor Hotels), **Mövenpick**, **Premier Inn**, **Radisson**.
+There are others Ted cannot recall, which are in his email archive and will surface through D9's
+backfill.
+
+What the list implies:
+
+- **Up to three templates per sender** (confirmation, cancellation, pre-arrival), and possibly more
+  than one language each (a German-language Motel One or NH email is a different template).
+- **One stay can have emails from two senders.** A Booking.com booking at an IHG hotel brings
+  Booking.com's confirmation *and* the hotel's own pre-arrival email. A stay links to any number of
+  emails.
+- **Chains send marketing from the same domains as bookings**, so the Gmail filter must match on
+  the subject as well as the sender, or every newsletter becomes a D12 to-do. The real sender
+  addresses and subject wording come from Ted's archive, not from guesses.
+
+## Slices
+
+**Handlers are not written up front** (agreed, Ted 2026-11-24). Slice 1 builds the pipeline with **no handlers at all**: every
+email is unrecognised, so backfilling (D9) turns each sender's first email into a D12 to-do with its
+prompt. The ten senders above, and the ones Ted cannot recall, then arrive one handler at a time
+through the mechanism the feature exists to provide, each tested against a redacted real email
+(D14). Writing them first would mean writing them from guesses about templates.
+
+0. **Probe — built 2026-11-24, unpushed.** Before anything is designed around Brevo, a real
+   delivery shows what it sends. `POST /inbound/brevo/{token}` (`InboundEmailProbeController`)
+   accepts anything with the right token and 404s otherwise; the last ten deliveries are kept **in
+   memory only**, never logged, never in the database, forgotten on restart, and shown OWNER-only on
+   `/admin/inbound-email-probe` (linked from Settings). Setup steps are in `Pre-Push-Tasks.md`.
+   Brevo's docs (read 2026-11-24) describe the payload as `items[]` with `MessageId`, `From`, `To`,
+   `Subject`, `SentAtDate`, `RawHtmlBody`, `RawTextBody`, `ExtractedMarkdownMessage`, `Headers`,
+   `Attachments`; they state **no signing or authentication** for the call, no retry policy, no plan
+   restriction and no size limit. **What to read off the first real delivery:**
+   - Whether `MessageId` is the **original** sender's ID or one Gmail minted for the forward (D6's
+     "Open in Gmail" link depends on it), and whether `Headers` carries the original anyway.
+   - Whether `From` is the hotel or Ted (a Gmail filter forward should keep the original sender; a
+     manual forward will not, which matters for D9's backfill).
+   - Whether the bodies arrive intact enough to read an address from (D6, D11).
+   - The shape of `Spam`/`SpamScore` and `Headers`, where the docs contradict themselves.
+   - Whether Brevo retries on a non-2xx, by watching what a wrong token produces in Brevo's own logs.
+   The probe is removed once slice 1 replaces it.
+1. Inbound webhook (D5), the source table (D13), the list with Link / Record new / Dismiss (D4,
+   D16), and the D12 to-do with its prompt. The prompt's wording is approved by Ted first.
+2. The two problems: an unhandled email (D7) and a cancellation for a stay still booked (D8).
+3. The reminder email to Ted (D7), its wording approved first.
+4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
+   with the first one.
+
+## Open questions
+- **O2 — settled as D6.** Everything stored names a hotel and its address, so every surface is
+  OWNER-only and none of it reaches `PublicCalendarProjector`.
+- **O3 — settled as D7.**
+- **O4 — settled as D8.**
+- **O5 — settled as D9.**
+- **O6 — settled as D17.**
+- **O7 — The Gmail filter's exact senders and subject words**, taken from Ted's archive.
+- **O8 — The matching rule behind a suggestion** (D15), and what the list shows when two stays match.
+- **O9 — The reminder email's delay and whether it repeats** (D7).
+- **O10 — The D12 prompt's exact wording**, drafted for Ted's approval.
+- **O11 — Whether the found address goes through `AddressParseService`** to get a comparable city
+  (from D6).
+
+## Constraints already known
+
+- **The inbound endpoint is not an OWNER session.** It is called by a webhook (or polled), so it
+  needs its own secret, a `SecurityConfig` matcher and an `AuthorizationMatrixTest` row, and it must
+  never render anything back.
+- **Webhooks retry.** Receiving the same `Message-ID` twice records it once; the duplicate check
+  folds from the event stream (R1), through `CommandExecutor`.
+- **Events name what happened**, e.g. `BookingEmailReceived`, `BookingEmailLinked`,
+  `BookingEmailDismissed` (names to settle in design). Each needs a golden sample.
+- **New secret ⇒ `DEPLOYMENT.md` and `Pre-Push-Tasks.md`**, plus the Gmail filter itself, which is
+  setup outside the repo.
+- **Restore never re-runs the receipt** (restore writes rows verbatim), so nothing here is a
+  side-effect hazard, but any future "email Ted about it" reactor must follow the family-email
+  rules.

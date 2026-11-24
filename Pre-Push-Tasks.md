@@ -44,4 +44,17 @@ health check at best and comes up misconfigured at worst.
 
 ## Open
 
-_nothing open_
+- [ ] **Turn on the Brevo inbound-email probe** (commit: _the one adding `InboundEmailProbeController`_).
+  **Optional, and safe in either order:** with no token the endpoint 404s every delivery and
+  `/admin/settings` says "Not set", so skipping this breaks nothing. To use it:
+  1. Generate a token with `openssl rand -hex 32` and set it as `JITTERTRAVEL_INBOUND_EMAIL_TOKEN` on
+     the **app** service in Railway (not Postgres). Check `/admin/settings` shows "Inbound email: On".
+  2. In the DNS for `jittertravel.com`, add two MX records on a receiving subdomain (Brevo requires
+     it to differ from the sending domain; e.g. `inbound.jittertravel.com`): priority 10
+     `inbound1.sendinblue.com.`, priority 20 `inbound2.sendinblue.com.`. The subdomain must be
+     verified in Brevo first.
+  3. Create the webhook with the Brevo API: `POST https://api.brevo.com/v3/webhooks` with body
+     `{"type":"inbound","events":["inboundEmailProcessed"],"url":"https://jittertravel.com/inbound/brevo/<token>","domain":"inbound.jittertravel.com","description":"JitterTravel inbound probe"}`.
+  4. Forward a real hotel confirmation from Gmail to any address at the subdomain, then read
+     `/admin/inbound-email-probe`. What to look for is in `docs/BookingEmailReconciliationPlan.md`,
+     "Slice 0".

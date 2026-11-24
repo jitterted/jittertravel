@@ -65,7 +65,7 @@ final class SettingsReporter {
             SecureCookieProbe cookies,
             SecretSetting tedPassword, SecretSetting familyPassword, SecretSetting rememberMeKey,
             SecretSetting calendarToken, String baseUrl, SecretSetting aeroDataBoxKey,
-            String homeCities, String fallbackZone, String environment) {
+            SecretSetting inboundEmailToken, String homeCities, String fallbackZone, String environment) {
 
         static Builder builder() {
             return new Builder();
@@ -87,6 +87,7 @@ final class SettingsReporter {
             private SecretSetting calendarToken = new SecretSetting(false, null);
             private String baseUrl = "";
             private SecretSetting aeroDataBoxKey = new SecretSetting(false, null);
+            private SecretSetting inboundEmailToken = new SecretSetting(false, null);
             private String homeCities = "";
             private String fallbackZone = "";
             private String environment = "";
@@ -106,6 +107,7 @@ final class SettingsReporter {
             Builder calendarToken(SecretSetting value) { this.calendarToken = value; return this; }
             Builder baseUrl(String value) { this.baseUrl = value; return this; }
             Builder aeroDataBoxKey(SecretSetting value) { this.aeroDataBoxKey = value; return this; }
+            Builder inboundEmailToken(SecretSetting value) { this.inboundEmailToken = value; return this; }
             Builder homeCities(String value) { this.homeCities = value; return this; }
             Builder fallbackZone(String value) { this.fallbackZone = value; return this; }
             Builder environment(String value) { this.environment = value; return this; }
@@ -113,7 +115,7 @@ final class SettingsReporter {
             Inputs build() {
                 return new Inputs(familyEnabled, familyConfigured, recipient, replyTo, brevoKey, lastTest, justTested, zone,
                         cookies, tedPassword, familyPassword, rememberMeKey, calendarToken, baseUrl,
-                        aeroDataBoxKey, homeCities, fallbackZone, environment);
+                        aeroDataBoxKey, inboundEmailToken, homeCities, fallbackZone, environment);
             }
         }
     }
@@ -125,7 +127,23 @@ final class SettingsReporter {
                 signIn(in),
                 calendarFeed(in),
                 flightLookup(in),
+                inboundEmail(in),
                 whereItRuns(in)));
+    }
+
+    // ---- inbound email -------------------------------------------------------------------------
+
+    private Group inboundEmail(Inputs in) {
+        Row token = in.inboundEmailToken().set()
+                ? new Row("JITTERTRAVEL_INBOUND_EMAIL_TOKEN", "Brevo inbound webhook", Level.OK, "Set", null,
+                        in.inboundEmailToken().hint(), "Brevo can deliver forwarded email to the app.",
+                        InboundEmailProbeController.PAGE, "See what arrived →")
+                : new Row("JITTERTRAVEL_INBOUND_EMAIL_TOKEN", "Brevo inbound webhook", Level.NEUTRAL, "Not set",
+                        null, null, "The inbound email webhook is off and refuses every delivery.",
+                        InboundEmailProbeController.PAGE, "See what arrived →");
+        return in.inboundEmailToken().set()
+                ? new Group("Inbound email", null, Level.OK, "On", List.of(token))
+                : new Group("Inbound email", null, Level.NEUTRAL, "Off", List.of(token));
     }
 
     // ---- family email --------------------------------------------------------------------------

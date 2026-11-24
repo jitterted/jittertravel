@@ -177,6 +177,7 @@ you do not set it.
 | `JITTERTRAVEL_BASE_URL` | optional | no | Base URL (e.g. `https://jittertravel.com`) used to build the subscribe/probe links on the OWNER-only admin page, **and the calendar link in family emails** (`<base>/calendar?day=<date>`; unset ⇒ those emails have no link). Pin it in production: deriving it from the request is unreliable behind Railway's proxy. Blank ⇒ falls back to the request's own scheme + host. |
 | `AERODATABOX_API_KEY` | optional | **yes** | RapidAPI key for AeroDataBox flight lookups. If unset the app still starts but flight lookup is non-functional. |
 | `JITTERTRAVEL_BREVO_API_KEY` | optional | **yes** | Brevo transactional-email key for family notifications. Unset ⇒ no mail is ever sent, and `/admin` says "Family email is not configured." Prefixed on purpose: a Brevo key is tied to one account and sending domain, so a plain `BREVO_API_KEY` exported for another app would otherwise be picked up locally. |
+| `JITTERTRAVEL_INBOUND_EMAIL_TOKEN` | optional | **yes** | The **only** credential on Brevo's inbound-email webhook, `/inbound/brevo/<token>` (Brevo documents no signing, so the URL is the secret). Unset ⇒ the webhook is off and every delivery 404s. What arrived is shown, OWNER-only, on `/admin/inbound-email-probe`. Generate with `openssl rand -hex 32`; rotating it means updating the webhook URL in Brevo. See `docs/BookingEmailReconciliationPlan.md`. |
 | `FAMILY_NOTIFY_EMAIL` | optional | no | The single address a notification goes to (a family address or group alias). Unset ⇒ no mail. Point it at your own address first and use the test button on `/admin`. |
 | `TED_REPLY_EMAIL` | optional | no | The reply-to on every notification. Unset ⇒ replies reach the unattended `notifications@jittertravel.com` mailbox and nobody. |
 | `FAMILY_NOTIFY_ENABLED` | optional | no | The kill switch, default `false`. Unset or `false` ⇒ a booking sends nothing; the `/admin` test button works either way. Flip to `true` only after a test has reached the right inbox. |
@@ -196,7 +197,7 @@ you do not set it.
 > add a row in `SettingsReporter` in the same change.
 
 > **Secrets:** `PGPASSWORD`, `TED_PASSWORD`, `FAMILY_PASSWORD`, `CALENDAR_FEED_TOKEN`,
-> `AERODATABOX_API_KEY` and `JITTERTRAVEL_BREVO_API_KEY` are private. Set them as Railway service variables; never commit them.
+> `AERODATABOX_API_KEY`, `JITTERTRAVEL_BREVO_API_KEY` and `JITTERTRAVEL_INBOUND_EMAIL_TOKEN` are private. Set them as Railway service variables; never commit them.
 > There is no `.env` file in the repo and none should be added. (The two login passwords and
 > `REMEMBER_ME_KEY` double as a fail-fast guard — a production boot without them errors immediately
 > rather than coming up misconfigured.)

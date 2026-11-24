@@ -159,6 +159,8 @@ public class AdminController {
                 .baseUrl(orEmpty(baseUrl))
                 .aeroDataBoxKey(settingsReporter.secret(
                         environment.getProperty("jittertravel.aerodatabox.api-key"), true))
+                .inboundEmailToken(settingsReporter.secret(
+                        environment.getProperty("jittertravel.inbound-email.token"), true))
                 .homeCities(orEmpty(environment.getProperty("jittertravel.home-cities")))
                 .fallbackZone(fallbackZone)
                 .environment(backupSource.label())

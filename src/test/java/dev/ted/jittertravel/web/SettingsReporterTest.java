@@ -297,6 +297,36 @@ class SettingsReporterTest {
     }
 
     @Test
+    void theInboundEmailWebhookSaysWhetherItIsOnAndLinksToWhatArrived() {
+        Row on = row(report(healthy().inboundEmailToken(reporter.secret("inbound-token-0000-9f2e", true))),
+                "JITTERTRAVEL_INBOUND_EMAIL_TOKEN");
+        assertThat(on.pill())
+                .as("A set token")
+                .isEqualTo("Set");
+        assertThat(on.hint())
+                .as("Only how the token ends")
+                .isEqualTo("ends …9f2e");
+        assertThat(on.what())
+                .as("What a set token means")
+                .isEqualTo("Brevo can deliver forwarded email to the app.");
+        assertThat(on.linkHref())
+                .as("The row links to the page that shows deliveries")
+                .isEqualTo("/admin/inbound-email-probe");
+
+        SettingsReport unsetReport = report(healthy().inboundEmailToken(reporter.secret("", true)));
+        Row off = row(unsetReport, "JITTERTRAVEL_INBOUND_EMAIL_TOKEN");
+        assertThat(off.pill())
+                .as("An unset token")
+                .isEqualTo("Not set");
+        assertThat(off.what())
+                .as("What an unset token means")
+                .isEqualTo("The inbound email webhook is off and refuses every delivery.");
+        assertThat(unsetReport.problems())
+                .as("Off is a state, not a problem")
+                .isZero();
+    }
+
+    @Test
     void whereItRunsHomeCitiesAndTheFallbackZoneAreShown() {
         SettingsReport report = report(healthy());
 

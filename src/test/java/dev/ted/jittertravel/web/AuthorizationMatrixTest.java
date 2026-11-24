@@ -99,6 +99,11 @@ class AuthorizationMatrixTest {
                 // only the absence of a security redirect is asserted.
                 arguments("/calendar/feed/anytoken.ics", Outcome.OK,  Outcome.OK,           Outcome.OK),
                 arguments("/calendar/feed/anytoken/probe.ics", Outcome.OK, Outcome.OK,      Outcome.OK),
+                // Brevo's inbound-email webhook: permitAll for the same reason as the feed (the URL
+                // token authenticates; InboundEmailProbeController 404s without a valid one).
+                arguments("/inbound/brevo/anytoken", Outcome.OK,     Outcome.OK,           Outcome.OK),
+                // What arrived there is real booking email, so the page showing it is OWNER-only.
+                arguments("/admin/inbound-email-probe", Outcome.OK,  Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // The admin card that surfaces the token stays OWNER-only under /admin/**.
                 arguments("/admin/calendar-feed",  Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // A POST-only route, and it sends real mail: the matcher is by path, so this row

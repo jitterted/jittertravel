@@ -318,6 +318,12 @@ data, admin operations, and anything unrecoverable: truncating the database, a m
 rewrites or renames stored rows, deleting rows. It does **not** mean "a domain action with a scary
 name".
 
+**Deleting is destructive only when it deletes the source of truth** (Ted, 2026-11-24). A row that
+is a copy of something kept elsewhere can be deleted with an ordinary button: the stored text of a
+forwarded booking email is a copy of what is still in Ted's mailbox, so Dismiss deleting it is not
+destructive and is not an exception to this rule (`docs/BookingEmailReconciliationPlan.md` D13,
+D16). Before calling a deletion destructive, ask whether this is the only place the data lives.
+
 **Recording a `*Cancelled` after a `*Booked` is not destruction.** That is the whole point of event
 sourcing: the cancellation is a *new event appended* to a log that still holds the booking. Nothing
 is overwritten and nothing is lost — the event log, the timeline and `/admin/eventlog` all still show

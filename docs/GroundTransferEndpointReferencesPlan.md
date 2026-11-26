@@ -137,9 +137,12 @@ A transfer with both ends stale produces two problems, one per side, so each one
 `GatheringChanged`, and a conference's will through `ConferenceVenueChanged`
 (`ChangeConferenceNameVenueLinkPlan.md`, which builds after this plan). Either way the transfer
 still drives to the building its snapshot names. So a gathering or conference end is also stale
-when its current venue name or address differs from the transfer's snapshot of it. This needs a
-fourth `Staleness` value (`PlaceMoved`) and its own wording on M1 and M3, which the approved mockup
-does not yet show: extend the mockup and get it approved before building this case. The event
+when its current venue name, street or city differs from the transfer's snapshot of it (a postal
+code or region added later is not a move, and nor is a rename of the gathering or conference). This
+needs a fourth `Staleness` value (`PlaceMoved`). **Mockup M6, approved 2026-11-26 (Ted)**, is the
+spec for its two sentences, for the Change form keeping the moved end selected, and for the M2
+consequence line on the forms where a venue changes: Change Gathering is built here, and Conference
+Venue in that plan, both reading `TransfersByEndpointProjector`. The event
 for the conference half does not exist when this plan builds, so this plan builds `PlaceMoved` and
 its gathering half. The conference venue slice in that plan then adds one `ScheduleGapProjector` arm
 feeding the same check, plus its own propagation case.

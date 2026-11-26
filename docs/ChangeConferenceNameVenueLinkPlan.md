@@ -166,6 +166,11 @@ arm would pass every absence test.
   **State** in a multi-zone country, **Country** otherwise (mockup M3); and a `@WebMvcTest` per input that can carry an error. No `required`
   on either form; add both to `NoBrowserRequiredOnServerValidatedFormsTest`.
 - **Read-only mode** is refused by `CommandExecutor` as everywhere else.
+- **The Venue form warns about transfers to this venue** (Ted, 2026-11-26), with the amber
+  consequence line the cancel pages use: "1 ground transfer goes to this venue… If the venue
+  changes, Schedule Problems will list it until you change or cancel it." It reads
+  `TransfersByEndpointProjector` from the references plan and does not block the save. The spec is
+  `StaleGroundTransfer.html` M6, which adds this line to M3 of this plan's mockup.
 
 **The mockup is the spec:** `docs/mockups/ChangeConferenceDetails.html`, **approved 2026-11-26**
 (Ted, all parts, Q1 option B). Both forms, the two new pencils, the declined state with none, the

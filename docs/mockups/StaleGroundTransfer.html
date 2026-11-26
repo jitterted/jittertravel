@@ -6,6 +6,8 @@
      M2 cancel-page line, read from a new TransfersByEndpointProjector; M3 itinerary strip A (over a
      strike-through + chip, and a whole amber card); M4 the plan form refuses a time its leg contradicts,
      messages capitalized ("Leaves before Train arrives"); M5 the Change form, banner line "Currently:".
+     M6 (place moved) added and APPROVED 2026-11-26: two sentences ("is now at" / "'s address is
+     now"), the moved end stays selected on the Change form, and the M2 warning on the venue forms.
      Names are the anonymized ones from docs/talks/TheFactYouDidntWriteDown.md: this repo is public. -->
 <title>Stale Ground Transfers</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -156,7 +158,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
 <div class="wrap">
   <header class="intro">
     <h1>Stale Ground Transfers</h1>
-    <p>Mockup for <code>docs/GroundTransferEndpointReferencesPlan.md</code>. A ground transfer is stale when the hotel, flight, train or event it was planned from or to is canceled, or has moved off the transfer's day or (for a flight or train) off its time. Each surface below is drawn with the real page's CSS. The example is Nov 20: the transfer from the palace tour still goes to the Berlin hotel that was canceled and replaced.</p>
+    <p>Mockup for <code>docs/GroundTransferEndpointReferencesPlan.md</code>. A ground transfer is stale when the hotel, flight, train or event it was planned from or to is canceled, or has moved off the transfer's day or (for a flight or train) off its time, or (for a gathering or conference) has moved to another place. Each surface below is drawn with the real page's CSS. The example is Nov 20: the transfer from the palace tour still goes to the Berlin hotel that was canceled and replaced.</p>
     <div class="status">
       <strong>Where each part stands</strong>
       <ul>
@@ -165,6 +167,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
         <li><strong>M3, itinerary:</strong> design A and all its wording approved (Ted, 2026-11-17).</li>
         <li><strong>M4, Plan Ground Transfer:</strong> approved.</li>
         <li><strong>M5, Change Ground Transfer:</strong> approved, with "Currently:" in the banner.</li>
+        <li><strong>M6, place moved:</strong> approved (Ted, 2026-11-26), including the M2 line on the venue forms.</li>
       </ul>
     </div>
   </header>
@@ -313,6 +316,79 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
       <li>Flights and trains say "Flight" or "Train" before the number, because "LH 1234 was canceled" alone doesn't say what LH 1234 is.</li>
       <li>"No longer on the schedule" covers a declined conference and one dropped after a rejection, without saying which (the decline wasn't the organizer's doing, so "canceled" would be wrong).</li>
       <li>If both ends are stale, the card shows two strips, the origin's first.</li>
+    </ul></div>
+  </section>
+
+  <!-- M6. Place moved (added 2026-11-26, not yet approved) -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Approved</span>
+      <h2>M6. Place moved: a gathering or conference now somewhere else</h2>
+      <p class="why">Added 2026-11-26 with the decision to let a conference's venue change (<code>ChangeConferenceNameVenueLinkPlan.md</code> D6). A gathering's venue can already change. Either way the transfer still drives to the building it was planned with. The thing still exists and its day still fits, so none of the three groups above catches it. It uses the same card, strip and fixes; only the sentence is new.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>M1 and M3: the sentence</h3><p>Starts with the thing that changed, like every other sentence here. Two shapes, depending on what changed.</p></div>
+      <div class="variants">
+        <div class="variant"><div class="variant-label">Schedule Problems card</div><div class="app">
+          <div class="problem-card problem-card--stale-transfer">
+            <div class="problem-title">Dev Summit is now at Darmstadtium</div>
+            <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+            <div class="problem-detail">Hotel Darmstadt Mitte &rarr; Dev Summit venue</div>
+            <div class="problem-detail">Tue, Nov 24, 8:15&ndash;8:45 AM</div>
+            <div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a></div>
+          </div>
+        </div></div>
+        <div class="variant"><div class="variant-label">Itinerary: conference moved</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Hotel Darmstadt Mitte&nbsp;&rarr;&nbsp;Dev Summit venue</div><div class="entry-detail">8:15 AM&nbsp;&rarr;&nbsp;8:45 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Dev Summit is now at Darmstadtium. <a>Change transfer &rarr;</a></span></div></div></div></div>
+        <div class="variant"><div class="variant-label">Itinerary: gathering moved</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Crafters Meetup</div><div class="entry-detail">6:30 PM&nbsp;&rarr;&nbsp;7:00 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Berlin Crafters Meetup is now at c-base. <a>Change transfer &rarr;</a></span></div></div></div></div>
+        <div class="variant"><div class="variant-label">Same building, address corrected</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Hotel Darmstadt Mitte&nbsp;&rarr;&nbsp;Dev Summit venue</div><div class="entry-detail">8:15 AM&nbsp;&rarr;&nbsp;8:45 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Darmstadtium&rsquo;s address is now Schlo&szlig;graben 1. <a>Change transfer &rarr;</a></span></div></div></div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>M5: Change Ground Transfer</h3><p>Unlike a canceled end, the moved one stays selected: it is the same gathering or conference, and its option in the list now shows the new venue. Saving takes the new address into the transfer, and the problem goes away. The times are left alone, because the day still fits.</p></div>
+      <div class="app"><div class="form-page">
+        <h4>Change Ground Transfer</h4>
+        <div class="problem-context">
+          <div class="problem-context-title">Dev Summit is now at Darmstadtium</div>
+          <div class="problem-context-detail">Currently: Hotel Darmstadt Mitte &rarr; Dev Summit venue &middot; Tue, Nov 24, 8:15&ndash;8:45 AM</div>
+          <span class="problem-context-back">&larr; Back to schedule problems</span>
+        </div>
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Hotel Darmstadt Mitte &mdash; Darmstadt &middot; check out Wed Nov 25</div></div><span class="f-hint">Unchanged.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Dev Summit &mdash; Darmstadtium, Darmstadt &middot; Nov 24&ndash;25</div></div><span class="f-was">Was Kongresszentrum am Herrngarten. Save to go to the new venue.</span></div>
+        <div class="f-row">
+          <div class="f-field"><div class="f-label">Date<div class="f-input">11/24/2026</div></div></div>
+          <div class="f-field"><div class="f-label">Departure time<div class="f-input">8:15 AM</div></div></div>
+          <div class="f-field"><div class="f-label">Arrival time<div class="f-input">8:45 AM</div></div></div>
+        </div>
+        <span class="f-submit">Save changes</span>
+      </div></div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>M2: where the venue is changed</h3><p>The cancel pages say which transfers a cancel leaves behind. The same line, in the same amber, on Conference Venue and on Change Gathering: Ted is recording the move, and this is its consequence. It doesn't block the save.</p></div>
+      <div class="app"><div class="form-page">
+        <h4>Conference Venue</h4>
+        <div class="consequence">
+          <div class="consequence-title">1 ground transfer goes to this venue</div>
+          <ul><li>Hotel Darmstadt Mitte &rarr; Dev Summit venue, Tue, Nov 24, 8:15 AM</li></ul>
+          If the venue changes, Schedule Problems will list it until you change or cancel it.
+        </div>
+        <div class="f-field"><div class="f-label">Venue name<div class="f-input">Kongresszentrum am Herrngarten</div></div></div>
+        <div class="f-field"><div class="f-label">Street<div class="f-input">Frankfurter Stra&szlig;e 12</div></div></div>
+        <div class="f-row">
+          <div class="f-field"><div class="f-label">City<div class="f-input">Darmstadt</div></div></div>
+          <div class="f-field"><div class="f-label">Country<div class="f-input f-input--select">Germany</div></div></div>
+        </div>
+        <span class="f-submit">Save venue</span>
+      </div></div>
+    </div>
+
+    <div class="notes"><ul>
+      <li><strong>What counts as moved:</strong> the venue name, the street or the city differs from the transfer's copy. A postal code or region added later is not a move and raises nothing. Neither is a rename of the gathering or conference itself: the transfer still goes to the right building.</li>
+      <li><strong>Two sentences.</strong> A new venue name says "{thing} is now at {venue}". The same venue name with a different street or city says "{venue}&rsquo;s address is now {street}" (or "{city}" when only the city changed), because "is now at Darmstadtium" would read as no change at all.</li>
+      <li>Family sees the strip on the itinerary, like the others. The venue is already on their itinerary, so the sentence discloses nothing new.</li>
+      <li>Only for a transfer that has a reference (plan D3: no backfill). Gatherings get it as soon as this plan ships; conferences when the venue change in <code>ChangeConferenceNameVenueLinkPlan.md</code> ships.</li>
     </ul></div>
   </section>
 

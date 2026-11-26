@@ -476,7 +476,7 @@ public class ConferenceDetailRenderer {
     /**
      * An open space chooses its sessions on the day, so there is nothing to submit to — <em>unless</em>
      * a deadline was recorded before the conference was marked open-space, which is the pending
-     * SoCraTes/PLoP re-marking in {@code docs/Backlog.md}.
+     * SoCraTes/PLoP re-marking ("Change a conference's format" in {@code docs/Backlog.md}).
      * <p>
      * <strong>A leftover deadline is said out loud rather than covered over.</strong> Printing
      * "None" on top of a stored {@code CfpOpened} would be the page hiding a row that is still

@@ -63,6 +63,10 @@ Legend: `open` · `partial` · `done` · `shipped` (built; kept in **Open featur
 
 | Item | Owning doc | What's left |
 |---|---|---|
+| **Travel dashboard — a year's conferences, gatherings and places** | `DashboardPlan.md` | `planned` 2026-11-26 (Ted) — D1–D16 settled, mockup `mockups/TravelDashboard.html` (layout C) approved, build design in three slices, nothing built; ships before the format fix, so Open-space reads 0 for 2026. |
+| **Change a conference's format** | `DashboardPlan.md` (Follow-ups) | `open` 2026-11-26 — the SoCraTes/PLoP re-marking: four open-space conferences and PLoP 2026 are stored as Call for Papers and cannot be re-marked; needs a new event. |
+| **A conference must be decided a week before it starts** | `Future_Feature_Slices.md` | `open` 2026-11-26 (Ted) — a "Maybe" conference 7 days out is a problem; nothing designed. |
+| **Personal vs professional gatherings** | `DashboardPlan.md` (Follow-ups) | `open` 2026-11-26 (Ted) — nothing decided; until then every gathering counts on the travel dashboard. |
 | **Booking email reconciliation** | `BookingEmailReconciliationPlan.md` | `open` 2026-11-23 (Ted) — after a second double-booked hotel; D1–D17 decided 2026-11-23/24 (Brevo inbound, per-sender handlers reading everything, unrecognised senders become a to-do with a Claude prompt, suggest-and-confirm linking, two new schedule problems, ten senders named); four slices, slice 1 ships with no handlers; O7–O11 open, nothing built. |
 | **Travel map + gathering-hotel walking time** | `TravelMapPlan.md` | `tabled` 2026-11-23 (Ted) — designed 2026-11-18, nothing built; D1–D18 settled, mockup v2 not yet approved; Google API questions to research are listed in the plan. |
 | **Retire "tentative" — cancelable replaces `BookingIntent`** | `Future_Feature_Slices.md` | `open` — direction from Ted 2026-11-18, nothing decided or built. |

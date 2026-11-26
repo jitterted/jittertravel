@@ -641,7 +641,7 @@ down when it is created does not get written down later.
 - [ ] **A CFP deadline cannot be cleared, so an open-space conference can keep firing reminders for
       a CFP it does not have.** `OpenCfpCommand` refuses an `OPEN_SPACE` conference, and there is no
       "retract this CFP" command at all — so once a conference with a recorded `CfpOpened` is
-      re-marked open-space (the pending SoCraTes/PLoP re-marking, `Backlog.md`), the stored deadline
+      re-marked open-space ("Change a conference's format" in `Backlog.md`), the stored deadline
       is unreachable from every surface. `CfpDeadlineSource` does not filter by format, so it keeps
       putting three alarms on Ted's phone for a call for papers that does not exist. **Both surfaces
       now say so** rather than hiding it — the detail page's CFP panel and the dashboard's deadline

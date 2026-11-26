@@ -1,0 +1,229 @@
+<title>Travel Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: layout C (left colour edge per type, labelled boxes inside), each state a framed iPad-width screen stacked down the page. Tokens copied from site.css. */
+:root {
+  --bg: #f1f2f6; --screen: #ffffff; --fg: #212529; --muted: #495057; --border: #dee2e6;
+  --box: #f8f9fa; --accent: #4f46e5; --accent-soft: #e0e7ff; --coming-fg: #3730a3;
+  --conf: #4f46e5; --conf-soft: #eef0ff; --gath: #0f766e; --gath-soft: #e6f4f2; --place: #9a3412; --place-soft: #fbeee6;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111318; --screen: #1b1e25; --fg: #e8e9ee; --muted: #a9adb8; --border: #323744;
+  --box: #232731; --accent: #8b87ff; --accent-soft: #2b2a55; --coming-fg: #c7c5ff;
+  --conf: #a5a3ff; --conf-soft: #24243f; --gath: #5eead4; --gath-soft: #14302d; --place: #fdba74; --place-soft: #35241a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111318; --screen: #1b1e25; --fg: #e8e9ee; --muted: #a9adb8; --border: #323744;
+  --box: #232731; --accent: #8b87ff; --accent-soft: #2b2a55; --coming-fg: #c7c5ff;
+  --conf: #a5a3ff; --conf-soft: #24243f; --gath: #5eead4; --gath-soft: #14302d; --place: #fdba74; --place-soft: #35241a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 820px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font-size: 1.5rem; margin: 0; }
+.intro p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+.state-label { font-weight: 700; margin-bottom: 4px; }
+.state-why { color: var(--muted); font-size: .88rem; margin: 0 0 8px; max-width: 70ch; }
+.screen { background: var(--screen); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.head h2 { margin: 0; font-size: 1.3rem; }
+.years { display: flex; gap: 2px; font-variant-numeric: tabular-nums; }
+.years a, .years span { padding: 3px 9px; border-radius: 6px; color: var(--accent); text-decoration: underline; }
+.years .current { background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+.asof { color: var(--muted); font-size: .85rem; margin-top: -8px; }
+
+.col { border-left: 5px solid var(--t); padding: 2px 0 2px 12px; display: grid; gap: 8px; }
+.col.conf { --t: var(--conf); --t-soft: var(--conf-soft); }
+.col.gath { --t: var(--gath); --t-soft: var(--gath-soft); }
+.col.place { --t: var(--place); --t-soft: var(--place-soft); }
+.col h3 { margin: 0; font-size: .8rem; letter-spacing: .07em; text-transform: uppercase; color: var(--t); }
+.pairs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pair { background: var(--box); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; display: grid; gap: 1px; min-width: 9rem; }
+.pair.selected { border: 2px solid var(--accent); padding: 7px 11px; }
+.pair .name { font-size: 1rem; }
+a.name { color: var(--fg); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.pair .line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.15rem; }
+.pair.zero .num, .pair.zero .name { color: var(--muted); }
+.coming { color: var(--coming-fg); font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.list { background: var(--screen); border: 1px solid var(--accent); border-radius: 8px; overflow: hidden; }
+.list-head { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--accent-soft); font-weight: 600; flex-wrap: wrap; }
+.list-head a { font-weight: 400; color: var(--accent); }
+.rows { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+td, th { padding: 6px 12px; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { font-size: .72rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+td.date { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip { display: inline-block; font-size: .7rem; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--coming-fg); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+.src { color: var(--muted); }
+
+.navcard { display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 14px; max-width: 280px; background: var(--screen); color: var(--fg); text-decoration: none; }
+.navcard svg { width: 28px; height: 28px; fill: var(--accent); flex: none; }
+.navcard strong { display: block; }
+.navcard span { color: var(--muted); font-size: .85rem; }
+.note { color: var(--muted); max-width: 75ch; }
+.note ul { margin: 4px 0; padding-left: 20px; }
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Travel Dashboard: mockup, round 4</h1>
+    <p>Layout C with coloured left edges instead of tinted backgrounds. Owner-only. Each type is a block marked by a coloured edge, and each box names a count with its number beside it. The underlined name opens its list. "+n coming up" appears only when n is more than 0. All names are invented.</p>
+  </div>
+
+  <!-- STATE 1 -->
+  <section>
+    <div class="state-label">1 · 2026, viewed 26 Nov 2026</div>
+    <p class="state-why">Countries has no "coming up": both December trips go to countries already visited this year.</p>
+    <div class="screen">
+      <div class="head"><h2>2026 travel</h2><nav class="years"><a href="#">‹ 2025</a><span class="current">2026</span><a href="#">2027 ›</a></nav></div>
+      <div class="asof">Up through 26 Nov</div>
+      <div class="col conf"><h3>Conferences</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">11</span><span class="coming">+2 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Open-space</a><span class="line"><span class="num">3</span><span class="coming">+1 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">6</span><span class="coming">+1 coming up</span></span></div>
+      </div></div>
+      <div class="col gath"><h3>Gatherings</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">17</span><span class="coming">+3 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">5</span></span></div>
+      </div></div>
+      <div class="col place"><h3>Places</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Cities</a><span class="line"><span class="num">23</span><span class="coming">+2 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Countries</a><span class="line"><span class="num">9</span></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 2 -->
+  <section>
+    <div class="state-label">2 · "Cities" opened</div>
+    <p class="state-why">The opened box gets an accent border, and its list appears inside its own block, under the boxes. Tapping another name switches the list, and Close puts it away. A city counts the first time it was visited this year; the "Counted from" column shows every reason, private events included (D5).</p>
+    <div class="screen">
+      <div class="col place"><h3>Places</h3><div class="pairs">
+        <div class="pair selected"><a class="name" href="#">Cities</a><span class="line"><span class="num">23</span><span class="coming">+2 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Countries</a><span class="line"><span class="num">9</span></span></div>
+      </div>
+      <div class="list">
+        <div class="list-head"><span>23 cities, +2 coming up</span><a href="#">Close</a></div>
+        <div class="rows"><table>
+          <tr><th>City</th><th>First visit</th><th>Counted from</th></tr>
+          <tr><td>Hamburg, DE</td><td class="date">12 Jan</td><td class="src">2 hotel stays, 1 gathering</td></tr>
+          <tr><td>Lübeck, DE</td><td class="date">14 Jan</td><td class="src">Gathering: Harbour Code Night</td></tr>
+          <tr><td>Antwerp, BE</td><td class="date">3 Mar</td><td class="src">Hotel stay, conference: Scheldt Dev Days</td></tr>
+          <tr><td>Boulder, CO</td><td class="date">25 Apr</td><td class="src">Private event: Dinner with the Okafors</td></tr>
+          <tr><td colspan="3" class="src">… 19 more …</td></tr>
+          <tr><td>Utrecht, NL<span class="chip">coming up</span></td><td class="date">4 Dec</td><td class="src">Hotel stay, conference: Canal Craft</td></tr>
+          <tr><td>Ghent, BE<span class="chip">coming up</span></td><td class="date">9 Dec</td><td class="src">Gathering: Belfry Testers</td></tr>
+        </table></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 3 -->
+  <section>
+    <div class="state-label">3 · "Gave a Ted Talk" opened</div>
+    <p class="state-why">No Talk column yet: conferences record no talk title. It arrives with fuller CFP tracking (D11).</p>
+    <div class="screen">
+      <div class="col conf"><h3>Conferences</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">11</span><span class="coming">+2 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Open-space</a><span class="line"><span class="num">3</span><span class="coming">+1 coming up</span></span></div>
+        <div class="pair selected"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">6</span><span class="coming">+1 coming up</span></span></div>
+      </div>
+      <div class="list">
+        <div class="list-head"><span>6 conferences where I gave a Ted Talk, +1 coming up</span><a href="#">Close</a></div>
+        <div class="rows"><table>
+          <tr><th>Dates</th><th>Conference</th><th>City</th></tr>
+          <tr><td class="date">3–5 Mar</td><td>Scheldt Dev Days</td><td>Antwerp, BE</td></tr>
+          <tr><td class="date">22–24 Apr</td><td>Front Range Software Summit</td><td>Denver, CO</td></tr>
+          <tr><td colspan="3" class="src">… 3 more …</td></tr>
+          <tr><td class="date">4–6 Dec</td><td>Canal Craft<span class="chip">coming up</span></td><td>Utrecht, NL</td></tr>
+        </table></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 3b -->
+  <section>
+    <div class="state-label">3b · Gatherings "Gave a Ted Talk" opened</div>
+    <p class="state-why">A gathering where Ted speaks is titled with the talk, so the title is the Talk column and the venue names where it was. Available today; no new data needed.</p>
+    <div class="screen">
+      <div class="col gath"><h3>Gatherings</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">17</span><span class="coming">+3 coming up</span></span></div>
+        <div class="pair selected"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">5</span></span></div>
+      </div>
+      <div class="list">
+        <div class="list-head"><span>5 gatherings where I gave a Ted Talk</span><a href="#">Close</a></div>
+        <div class="rows"><table>
+          <tr><th>Date</th><th>Talk</th><th>Venue</th><th>City</th></tr>
+          <tr><td class="date">14 Jan</td><td>Small Steps, Fast Feedback</td><td>Hafenspeicher Coworking</td><td>Lübeck, DE</td></tr>
+          <tr><td class="date">18 Jun</td><td>Ensemble Programming in Practice</td><td>Casa do Fado Tech Hub</td><td>Lisbon, PT</td></tr>
+          <tr><td colspan="4" class="src">… 3 more …</td></tr>
+        </table></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 4 -->
+  <section>
+    <div class="state-label">4 · A past year (2025)</div>
+    <p class="state-why">Nothing is coming up, so no box has a second line.</p>
+    <div class="screen">
+      <div class="head"><h2>2025 travel</h2><nav class="years"><a href="#">‹ 2024</a><span class="current">2025</span><a href="#">2026 ›</a></nav></div>
+      <div class="col conf"><h3>Conferences</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">9</span></span></div>
+        <div class="pair"><a class="name" href="#">Open-space</a><span class="line"><span class="num">2</span></span></div>
+        <div class="pair"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">4</span></span></div>
+      </div></div>
+      <div class="col gath"><h3>Gatherings</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">14</span></span></div>
+        <div class="pair"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">3</span></span></div>
+      </div></div>
+      <div class="col place"><h3>Places</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Cities</a><span class="line"><span class="num">19</span></span></div>
+        <div class="pair"><a class="name" href="#">Countries</a><span class="line"><span class="num">7</span></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 5 -->
+  <section>
+    <div class="state-label">5 · A future year (2027)</div>
+    <p class="state-why">Nothing has happened yet, so every number is 0 and only what is coming up is counted. A box with 0 and nothing coming up (Open-space, gatherings' Gave a Ted Talk) is greyed plain text with no link, because there is no list to open. Countries shows "coming up" here because 2027 has none visited yet.</p>
+    <div class="screen">
+      <div class="head"><h2>2027 travel</h2><nav class="years"><a href="#">‹ 2026</a><span class="current">2027</span><a href="#">2028 ›</a></nav></div>
+      <div class="col conf"><h3>Conferences</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">0</span><span class="coming">+4 coming up</span></span></div>
+        <div class="pair zero"><span class="name">Open-space</span><span class="line"><span class="num">0</span></span></div>
+        <div class="pair"><a class="name" href="#">Gave a Ted Talk</a><span class="line"><span class="num">0</span><span class="coming">+2 coming up</span></span></div>
+      </div></div>
+      <div class="col gath"><h3>Gatherings</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Attended</a><span class="line"><span class="num">0</span><span class="coming">+1 coming up</span></span></div>
+        <div class="pair zero"><span class="name">Gave a Ted Talk</span><span class="line"><span class="num">0</span></span></div>
+      </div></div>
+      <div class="col place"><h3>Places</h3><div class="pairs">
+        <div class="pair"><a class="name" href="#">Cities</a><span class="line"><span class="num">0</span><span class="coming">+5 coming up</span></span></div>
+        <div class="pair"><a class="name" href="#">Countries</a><span class="line"><span class="num">0</span><span class="coming">+3 coming up</span></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- STATE 6 -->
+  <section>
+    <div class="state-label">6 · Home page nav card</div>
+    <p class="state-why">Same style as the other nav cards (Font Awesome Pro fill icon). Owner-only, behind <code>showDataEntryNav</code>-style gating, and the route itself is OWNER-only in <code>SecurityConfig</code>.</p>
+    <a class="navcard" href="#">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M32 32c17.7 0 32 14.3 32 32V400c0 8.8 7.2 16 16 16H480c17.7 0 32 14.3 32 32s-14.3 32-32 32H80c-44.2 0-80-35.8-80-80V64C0 46.3 14.3 32 32 32zM160 224c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32s-32-14.3-32-32V256c0-17.7 14.3-32 32-32zm128-64V320c0 17.7-14.3 32-32 32s-32-14.3-32-32V160c0-17.7 14.3-32 32-32s32 14.3 32 32zm64 32c17.7 0 32 14.3 32 32v96c0 17.7-14.3 32-32 32s-32-14.3-32-32V224c0-17.7 14.3-32 32-32zM480 96V320c0 17.7-14.3 32-32 32s-32-14.3-32-32V96c0-17.7 14.3-32 32-32s32 14.3 32 32z"/></svg>
+      <div><strong>Travel Dashboard</strong><span>Conferences, gatherings and places, by year</span></div>
+    </a>
+  </section>
+
+  <div class="note">
+    <strong>Left out on purpose:</strong>
+    <ul>
+      <li>Flights, trains and ground transfers. They never make a city visited (D2) and get no box.</li>
+      <li>"Maybe" and dropped conferences. They never count, not even as coming up (D1).</li>
+      <li>Home cities.</li>
+      <li>Nights away, days away, distance flown. Not in the plan; another block could hold them later.</li>
+    </ul>
+  </div>
+</div>

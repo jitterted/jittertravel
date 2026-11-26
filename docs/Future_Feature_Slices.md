@@ -294,3 +294,25 @@ statement about roughly the same thing.
 no `cancelBy` reads as (unknown, or not cancelable?), and whether `DuplicateStay`'s hint switches to
 cancelable or simply goes. The travel map (D17) already uses cancelable and never reads the intent,
 so it does not wait on this.
+
+## A conference must be decided a week before it starts
+
+**Requested by Ted, 2026-11-26**, after the travel dashboard's real-data check found SoCraTes UK
+2026 (18 June) still "Maybe" five months after it happened. He went, but nothing recorded it, so
+it counts nowhere. *"That should not have been allowed to happen: either I got accepted, declined,
+bought a ticket, something."*
+
+**The rule:** a conference still `WATCHING` (the "Maybe" chip) **7 days before its start** is a
+problem. Ted needs reminding to settle it: accepted, declined, ticket bought, or anything else
+that moves the commitment off `WATCHING`.
+
+**Nothing designed yet. Open before building:**
+
+- **Where the reminder shows.** A new `ScheduleProblem` on `/schedule-problems` (amber, with a
+  fix link to the conference), an alarm in the calendar feed like the CFP-deadline reminder, or
+  both.
+- **What "decided" means for an open-space conference.** It has no talk to be accepted for, so
+  only Ticket Bought or Decline settles it.
+- **Past conferences already stuck at `WATCHING`.** Whether the problem reports them too, as a
+  one-off catch-up list, or only looks forward. SoCraTes UK 2026 is the one known case, and Ted
+  can record Ticket Bought on it today.

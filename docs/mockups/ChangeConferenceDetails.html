@@ -1,0 +1,348 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Mockup for docs/ChangeConferenceNameVenueLinkPlan.md. APPROVED by Ted 2026-11-26, all parts:
+     M1 the detail page's three pencils, and none on a dropped conference; M2 the Name + link form;
+     M3 the Venue form, the zone refusal under State in a multi-zone country (Country otherwise), and
+     the EnteredLocation errors; Q1 decided B: Elsewhere always shows, with "No website recorded" and
+     an "Add website" text link to the Name + link form. -->
+<title>Change Conference Details</title>
+<style>
+:root {
+  --bg: #f6f7f9; --fg: #1c2230; --muted: #5b6475; --rule: #dde1e8; --panel: #ffffff;
+  --note-bg: #fff7e6; --note-edge: #b45309;
+  /* The app previews are pictures of the real (light-only) pages, so their colours are fixed. */
+  --app-bg: #ffffff; --app-text: #212529; --app-muted: #495057; --app-border: #dee2e6;
+  --app-accent: #4f46e5; --app-error: #b91c1c;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26;
+    --note-bg: #2a2114; --note-edge: #fb923c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26;
+  --note-bg: #2a2114; --note-edge: #fb923c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font);
+  font-size: 15px; line-height: 1.5; padding: 28px 16px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+code { overflow-wrap: anywhere; }
+h1.doc { font-size: 1.6rem; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0; max-width: 70ch; }
+section.part { display: grid; gap: 12px; }
+section.part > h2 { font-size: 1.15rem; margin: 0; }
+.why { color: var(--muted); margin: 0; max-width: 75ch; }
+.why code, .note code { font-size: 0.85em; }
+.row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.col { flex: 1 1 340px; min-width: 0; display: grid; gap: 8px; }
+.caption { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.note {
+  background: var(--note-bg); border-left: 3px solid var(--note-edge);
+  padding: 8px 12px; font-size: 0.875rem; border-radius: 0 6px 6px 0;
+}
+
+/* ---- the app, as it renders ---- */
+.app {
+  background: var(--app-bg); color: var(--app-text); border: 1px solid var(--rule);
+  border-radius: 10px; padding: 16px; font-size: 16px; line-height: 1.45; overflow: hidden;
+}
+.app a { color: var(--app-accent); }
+.app nav { font-size: 0.9rem; margin-bottom: 1rem; }
+.app nav a { text-decoration: none; }
+.app nav .sep { color: var(--app-muted); margin: 0 0.4em; }
+.pencil {
+  display: inline-block; color: var(--app-accent); line-height: 0; margin-left: 0.5rem;
+  vertical-align: calc(0.35em - 8px);
+}
+.pencil svg { display: block; width: 16px; height: 16px; }
+
+/* detail page */
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.75rem; }
+.head h1 { margin: 0; font-size: 1.75rem; }
+.speaker {
+  font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 1px 5px; border-radius: 4px; border: 1px solid var(--app-accent); color: var(--app-accent);
+}
+.kind { color: var(--app-muted); font-size: 0.875rem; margin: 0.25rem 0 1.25rem; }
+.grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: start; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+.track { border-left: 3px solid var(--app-border); padding-left: 0.875rem; margin-bottom: 1.25rem; }
+.track.settled { border-left-color: #166534; }
+.track h2, .rail h2 {
+  font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--app-muted); margin: 0 0 0.15rem;
+}
+.track .state { font-size: 1.125rem; font-weight: 600; margin: 0; }
+.track .tnote { color: var(--app-muted); font-size: 0.875rem; margin: 0.15rem 0 0; }
+.rail { border-left: 1px solid var(--app-border); padding-left: 1.25rem; font-size: 0.8125rem; }
+@media (max-width: 640px) { .rail { border-left: 0; border-top: 1px solid var(--app-border); padding: 1rem 0 0; } }
+.rail h2 { font-size: 0.625rem; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+.block { margin-bottom: 1.1rem; }
+.block:last-child { margin-bottom: 0; }
+.lead { font-size: 0.875rem; font-weight: 600; margin: 0; }
+.line { color: var(--app-muted); margin: 0; }
+.plink { display: block; width: fit-content; margin-top: 0.4rem; text-decoration: underline; }
+.mark { outline: 2px dashed var(--note-edge); outline-offset: 3px; border-radius: 3px; }
+
+/* forms, after change-conference-dates.html */
+.form { max-width: 560px; }
+.form h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+.summary { border: 1px solid var(--app-border); border-radius: 8px; padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; }
+.summary .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
+.summary .sline { font-size: 0.9rem; color: var(--app-muted); margin-top: 0.15rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; color: var(--app-muted); }
+.input {
+  padding: 0.35rem 0.5rem; border: 1px solid var(--app-border); border-radius: 5px;
+  font-size: 0.9rem; color: var(--app-text); background: #fff; min-height: 2rem;
+  overflow-wrap: anywhere;
+}
+.input.select::after { content: " ▾"; float: right; color: var(--app-muted); }
+.input.empty { color: transparent; }
+.pair { display: grid; grid-template-columns: 2fr 1fr; gap: 0.75rem; }
+@media (max-width: 420px) { .pair { grid-template-columns: 1fr; } }
+.hint { font-size: 0.8rem; color: var(--app-muted); margin: -0.6rem 0 1rem; }
+.hint.form-wide { margin: 0 0 1rem; }
+.err { font-size: 0.78rem; color: var(--app-error); margin-top: 0.25rem; display: block; }
+.has-err .input { border-color: var(--app-error); }
+.error-summary {
+  background: #fdecec; border-left: 3px solid #b00; padding: 0.45rem 0.6rem;
+  margin-bottom: 0.9rem; font-size: 0.85rem; font-weight: 600; color: var(--app-error);
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.save {
+  background: var(--app-accent); color: #fff; border: 1px solid var(--app-accent); border-radius: 6px;
+  padding: 0.45rem 1.4rem; font-size: 0.95rem; font-family: inherit;
+}
+.back { font-size: 0.9rem; text-decoration: none; }
+fieldset { border: 0; padding: 0; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1 class="doc">Change a conference's name, venue and link</h1>
+    <p class="lede">Mockup for <code>docs/ChangeConferenceNameVenueLinkPlan.md</code>. Every page is drawn at
+      the real page's width and in its real styles. The dashed outline marks what is new.
+      <strong>One open question, Q1, is at the end.</strong></p>
+  </header>
+
+  <!-- ================= M1 ================= -->
+  <section class="part">
+    <h2>M1 · The detail page: three pencils, each on what it edits</h2>
+    <p class="why">The When pencil exists today. Two are added: one beside the name, which opens
+      <strong>Name + link</strong> (the link has no panel of its own when a conference has none, so it travels
+      with the name), and one on <strong>Where</strong>. A conference Ted is not going to gets none of the
+      three, the same rule the When pencil follows today: every command refuses a conference that is not live.</p>
+    <div class="row">
+      <div class="col" style="flex-basis: 560px;">
+        <div class="caption">Going, with a website recorded</div>
+        <div class="app">
+          <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Conferences</a></nav>
+          <div class="head">
+            <h1>DevNexus 2027<a class="pencil mark" href="#m2" title="Change name and website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></a></h1>
+            <span class="speaker">Speaker</span>
+          </div>
+          <p class="kind">Conference · Call for papers</p>
+          <div class="grid">
+            <div>
+              <div class="track settled"><h2>Attendance</h2><p class="state">Going</p>
+                <p class="tnote">Your talk was accepted.</p></div>
+              <div class="track settled"><h2>Talk</h2><p class="state">Accepted</p></div>
+              <div class="track"><h2>Call for papers</h2><p class="state">Closed Oct 15, 2026</p></div>
+            </div>
+            <div class="rail">
+              <div class="block">
+                <h2>When<a class="pencil" href="#" title="Change dates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></a></h2>
+                <div class="lead">Mon, Mar 29 · 8:00 AM</div>
+                <p class="line">through Wed, Mar 31 · 5:00 PM</p>
+                <p class="line">3 days · times in America/New_York</p>
+              </div>
+              <div class="block">
+                <h2>Where<a class="pencil mark" href="#m3" title="Change venue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></a></h2>
+                <div class="lead">Georgia World Congress Center</div>
+                <p class="line">285 Andrew Young International Blvd NW</p>
+                <p class="line">Atlanta, GA</p>
+              </div>
+              <div class="block">
+                <h2>Elsewhere</h2>
+                <a class="plink" href="#">Conference website</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col" style="flex-basis: 300px;">
+        <div class="caption">Declined: no pencils at all</div>
+        <div class="app">
+          <div class="head"><h1 style="font-size:1.4rem">JCON Europe 2027</h1></div>
+          <p class="kind">Conference · Call for papers</p>
+          <div class="track"><h2>Attendance</h2><p class="state">Not going</p>
+            <p class="tnote">Going after all means planning it again.</p></div>
+          <div class="rail" style="border:0;padding:0">
+            <div class="block"><h2>When</h2><div class="lead">Tue, May 11</div></div>
+            <div class="block"><h2>Where</h2><div class="lead">Cinedom</div><p class="line">Cologne, Germany</p></div>
+          </div>
+        </div>
+        <p class="note">Unchanged from today for When. A pencil here would open a form whose save is always refused.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= M2 ================= -->
+  <section class="part" id="m2">
+    <h2>M2 · Name + link</h2>
+    <p class="why">Prefilled with what is in force now. Only the fields that differ are recorded: change just the
+      link and the log gets one <code>ConferenceInfoUrlChanged</code>. The summary identifies the conference by
+      what this form does <em>not</em> edit (venue, city, dates), since the name is already in the input.</p>
+    <div class="row">
+      <div class="col">
+        <div class="caption">As opened</div>
+        <div class="app form">
+          <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Conferences</a></nav>
+          <h1>Conference Name and Website</h1>
+          <div class="summary">
+            <div class="sline" style="margin-top:0">Georgia World Congress Center</div>
+            <div class="sline">Atlanta, GA · Mar 29 – 31, 2027</div>
+          </div>
+          <div class="field"><label>Name<div class="input">DevNexus 2027</div></label></div>
+          <div class="field"><label>Website<div class="input">https://devnexus.com</div></label></div>
+          <p class="hint">Leave blank to remove the link.</p>
+          <div class="actions"><button class="save" type="button">Save</button>
+            <a class="back" href="#">Back to the conference</a></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="caption">Name left blank</div>
+        <div class="app form">
+          <h1>Conference Name and Website</h1>
+          <div class="field has-err"><label>Name<div class="input empty">.</div></label>
+            <span class="err">Name is required</span></div>
+          <div class="field"><label>Website<div class="input">https://devnexus.com</div></label></div>
+          <p class="hint">Leave blank to remove the link.</p>
+          <div class="actions"><button class="save" type="button">Save</button>
+            <a class="back" href="#">Back to the conference</a></div>
+        </div>
+        <p class="note">One input can be wrong, so there is no count banner: rule 3's count is for a problem below
+          the fold, and this form has none. A website is not checked for shape, the same as on the plan form.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= M3 ================= -->
+  <section class="part" id="m3">
+    <h2>M3 · Venue</h2>
+    <p class="why">The same fields and Country/State pickers as the plan form. The zone is not an input: it is
+      said once, as the dates form says it. Every problem is reported in one response, each under the input
+      that fixes it.</p>
+    <div class="row">
+      <div class="col">
+        <div class="caption">As opened</div>
+        <div class="app form">
+          <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Conferences</a></nav>
+          <h1>Conference Venue</h1>
+          <div class="summary"><div class="name">DevNexus 2027</div>
+            <div class="sline">Mar 29 – 31, 2027</div></div>
+          <div class="field"><label>Venue name<div class="input">Georgia World Congress Center</div></label></div>
+          <div class="field"><label>Street<div class="input">285 Andrew Young International Blvd NW</div></label></div>
+          <div class="pair">
+            <div class="field"><label>City<div class="input">Atlanta</div></label></div>
+            <div class="field"><label>Postal code<div class="input">30313</div></label></div>
+          </div>
+          <div class="pair">
+            <div class="field"><label>Country<div class="input select">United States</div></label></div>
+            <div class="field"><label>State<div class="input select">Georgia</div></label></div>
+          </div>
+          <p class="hint form-wide">Stays in America/New_York. A venue in another time zone means cancelling and planning it again.</p>
+          <div class="actions"><button class="save" type="button">Save venue</button>
+            <a class="back" href="#">Back to the conference</a></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="caption">Moved to another time zone</div>
+        <div class="app form">
+          <h1>Conference Venue</h1>
+          <div class="field"><label>Venue name<div class="input">Colorado Convention Center</div></label></div>
+          <div class="pair">
+            <div class="field"><label>City<div class="input">Denver</div></label></div>
+            <div class="field"><label>Postal code<div class="input">80202</div></label></div>
+          </div>
+          <div class="pair">
+            <div class="field has-err"><label>Country<div class="input select">United States</div></label></div>
+            <div class="field has-err"><label>State<div class="input select">Colorado</div></label>
+              <span class="err">In another time zone — cancel and re-plan</span></div>
+          </div>
+          <p class="hint form-wide">Stays in America/New_York. A venue in another time zone means cancelling and planning it again.</p>
+          <div class="actions"><button class="save" type="button">Save venue</button>
+            <a class="back" href="#">Back to the conference</a></div>
+        </div>
+        <p class="note"><strong>Changed from the first draft of the plan:</strong> the refusal sits under <strong>State</strong> here, not
+          Country, because in a multi-zone country the state is what put it in another zone. For a single-zone
+          country (Germany → Portugal) it goes under Country. Rule 2: it lands on the input that changed the zone.
+          Recorded as <code>FAILED_DOMAIN</code>, since it needs the conference's zone.</p>
+      </div>
+      <div class="col">
+        <div class="caption">A station pasted into City, name blank</div>
+        <div class="app form">
+          <h1>Conference Venue</h1>
+          <div class="error-summary">2 problems to fix below.</div>
+          <div class="field has-err"><label>Venue name<div class="input empty">.</div></label>
+            <span class="err">Name is required</span></div>
+          <div class="pair">
+            <div class="field has-err"><label>City<div class="input">Frankfurt (Main) Hbf</div></label>
+              <span class="err">Venue name, not a city</span></div>
+            <div class="field"><label>Postal code<div class="input empty">.</div></label></div>
+          </div>
+          <div class="pair">
+            <div class="field"><label>Country<div class="input select">Germany</div></label></div>
+            <div class="field"><label>Region (optional)<div class="input empty">.</div></label></div>
+          </div>
+          <div class="actions"><button class="save" type="button">Save venue</button>
+            <a class="back" href="#">Back to the conference</a></div>
+        </div>
+        <p class="note">These are <code>EnteredLocation</code>'s own messages, reused as the hotel and train forms
+          show them, never reworded. Refused when the command is built, so nothing reaches the command log. The zone
+          is not asked about a city that is not a city.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Q1 ================= -->
+  <section class="part">
+    <h2>Q1 · Open: a conference with no website</h2>
+    <p class="why">This is the case that prompted the plan: every conference planned before 2026-08-22.
+      Today the Elsewhere block is absent when there is no link, so the title pencil is the only way in, and
+      nothing on the page says a website is missing.</p>
+    <div class="row">
+      <div class="col">
+        <div class="caption">A · As today: no Elsewhere block</div>
+        <div class="app">
+          <div class="head"><h1 style="font-size:1.4rem">SoCraTes UK 2027<a class="pencil" href="#m2" title="Change name and website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></a></h1></div>
+          <div class="rail" style="border:0;padding:0;margin-top:1rem">
+            <div class="block"><h2>Where</h2><div class="lead">Farncombe Estate</div><p class="line">Broadway, United Kingdom</p></div>
+          </div>
+        </div>
+        <p class="note">Nothing new to build. Ted has to know the pencil covers the link.</p>
+      </div>
+      <div class="col">
+        <div class="caption">B · Elsewhere says so, and links to the same form</div>
+        <div class="app">
+          <div class="head"><h1 style="font-size:1.4rem">SoCraTes UK 2027<a class="pencil" href="#m2" title="Change name and website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></a></h1></div>
+          <div class="rail" style="border:0;padding:0;margin-top:1rem">
+            <div class="block"><h2>Where</h2><div class="lead">Farncombe Estate</div><p class="line">Broadway, United Kingdom</p></div>
+            <div class="block mark"><h2>Elsewhere</h2><p class="line">No website recorded</p>
+              <a class="plink" href="#m2">Add website</a></div>
+          </div>
+        </div>
+        <p class="note"><strong>Recommended.</strong> The missing link is said where the link would be, and
+          "Add website" is a text link, not a second pencil, so the pencil still means one thing. It opens the
+          same Name + link form. Owner-only page, so this leaks nothing.</p>
+      </div>
+    </div>
+  </section>
+</div>

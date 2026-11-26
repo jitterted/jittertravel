@@ -41,7 +41,7 @@ canceled or moved after the transfer is planned.
 | #  | Decision |
 |----|----------|
 | D1 | **All referenced kinds**, not hotels only: hotel, flight leg, train end, gathering, conference, private event. |
-| D2 | **Stale means:** the end is **gone**, or it has **moved off its day**, or (for a flight or train leg) it has **moved off its time**. The time check exists because a moved leg can change what kind of transfer Ted takes. |
+| D2 | **Stale means:** the end is **gone**, or it has **moved off its day**, or (for a flight or train leg) it has **moved off its time**. The time check exists because a moved leg can change what kind of transfer Ted takes. **Added 2026-11-26 (Ted): or, for a gathering or a conference, its place moved** — see "Place moved" under the staleness table. |
 | D3 | **No backfill.** Old transfers have no reference and are never reported. After the rollout, Ted cancels and re-plans every upcoming transfer by hand (a `Pre-Push-Tasks.md` box). As of the 2026-11-15 backup that is seq 242 (Nov 20) and seq 255 (Nov 25). A confirmed backfill was considered: a new event, a command, an admin page and a one-off task, to link four ends. Rejected as not worth it. |
 | D4 | **Three surfaces:** a new problem on `/schedule-problems` (M1), a consequence line on the cancel pages (M2), and a strip on the transfer's card on `/itinerary` (M3). |
 | D5 | **The plan form refuses a time its leg contradicts** (M4). "Otherwise I might accidentally put in the wrong time for the transfer and that's what I see in my calendar." Strict: no margin. |
@@ -132,6 +132,17 @@ A transfer with both ends stale produces two problems, one per side, so each one
 | Conference | `ConferenceCancelled`, declined, or dropped by a rejection | its dates no longer cover the day | — |
 | Private event | `PrivateEventCancelled` | its start…end no longer covers the day | — |
 | Bare airport / `NONE` | never | never | never |
+
+**Place moved (added 2026-11-26, Ted).** A gathering's venue can already change through
+`GatheringChanged`, and a conference's will through `ConferenceVenueChanged`
+(`ChangeConferenceNameVenueLinkPlan.md`, which builds after this plan). Either way the transfer
+still drives to the building its snapshot names. So a gathering or conference end is also stale
+when its current venue name or address differs from the transfer's snapshot of it. This needs a
+fourth `Staleness` value (`PlaceMoved`) and its own wording on M1 and M3, which the approved mockup
+does not yet show: extend the mockup and get it approved before building this case. The event
+for the conference half does not exist when this plan builds, so this plan builds `PlaceMoved` and
+its gathering half. The conference venue slice in that plan then adds one `ScheduleGapProjector` arm
+feeding the same check, plus its own propagation case.
 
 **One rule per check, shared with the form.** "Off its day" is exactly the rule
 `PlanGroundTransferCommand` applies at plan time (`requireDateToFitTheEndpoints`), and "off its

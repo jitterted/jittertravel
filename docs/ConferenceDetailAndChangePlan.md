@@ -334,7 +334,8 @@ Q2 and D5 stay dissolved. What shipped:
   named as its guard.
 
 **Still deferred:** name, venue and `infoUrl`. When one of them comes up, the same H1 argument says
-to add another narrow event rather than reviving the snapshot.
+to add another narrow event rather than reviving the snapshot. **Planned 2026-11-26 in
+`ChangeConferenceNameVenueLinkPlan.md`**, as three narrow events; nothing built yet.
 
 ~~**Slice 4 — the calendar pencil.**~~ **Folded into slice 2 and shipped without a pencil**: a
 pencil means edit and there is nothing to edit, so the *title* carries it instead. What shipped is

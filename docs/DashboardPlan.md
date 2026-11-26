@@ -246,5 +246,6 @@ it appears (D3).
 3. **Places block:** hotel and private-event events, `HomeCities`, `home-country`, the
    `SettingsReporter` row, cities and countries with "counted from".
 
-After slice 3, run the real-data check again against a fresh backup (the throwaway script is in
-this session's scratchpad, not the repo), compare the counts, and record the comparison here.
+After slice 3, check the real page's lists against the year as Ted remembers it (D3). The
+throwaway script from the design check was deliberately not kept (Ted, 2026-11-26): it restated
+the rules the projector owns, so a disagreement could not say which side was wrong.

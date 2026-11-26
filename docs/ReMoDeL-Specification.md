@@ -1,5 +1,9 @@
 # ReMoDeL: Read Model Definition Language
 
+Nov 26, 2026 note: can we rethink this in terms of defining read models as state machines,
+with each event peforming a state transition? For aggregation or counting functionality,
+the transition would do the sum or increment, leading back to the same state.
+
 ReMoDeL, short for **Read Model Definition Language**, is a KDL-based language
 for defining event-sourced read models. A ReMoDeL definition describes how
 domain events project into queryable rows: which events introduce rows, which

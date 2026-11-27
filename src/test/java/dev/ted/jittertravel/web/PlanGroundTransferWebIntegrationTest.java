@@ -10,13 +10,15 @@ import dev.ted.jittertravel.application.TransferEndpointOption;
 import dev.ted.jittertravel.application.TransferEndpointProjector;
 import dev.ted.jittertravel.application.UnknownTransferEndpoint;
 import dev.ted.jittertravel.domain.AirportCode;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
 import dev.ted.jittertravel.domain.LegContradiction;
+import dev.ted.jittertravel.domain.RideOutsideEndpointDays;
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
-import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.TransferDoesNotFitItsEnds;
 import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -33,6 +35,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -472,7 +475,7 @@ class PlanGroundTransferWebIntegrationTest {
     /** M4: leaving before the train gets in is the departure time's fault, and shows under it. */
     @Test
     void leavingBeforeTheTrainArrivesShowsUnderTheDepartureTime() {
-        willThrow(new TransferOffItsLeg(List.of(
+        willThrow(new TransferDoesNotFitItsEnds(List.of(
                 new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"))))
                 .given(groundTransferPlanning).planGroundTransfer(any());
 
@@ -485,7 +488,7 @@ class PlanGroundTransferWebIntegrationTest {
     /** M4: reaching the flight after it leaves is the arrival time's fault, and shows under it. */
     @Test
     void arrivingAfterTheFlightDepartsShowsUnderTheArrivalTime() {
-        willThrow(new TransferOffItsLeg(List.of(
+        willThrow(new TransferDoesNotFitItsEnds(List.of(
                 new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))))
                 .given(groundTransferPlanning).planGroundTransfer(any());
 
@@ -493,6 +496,38 @@ class PlanGroundTransferWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<span class=\"error\">Arrives after Flight departs</span>");
+    }
+
+    /** A hotel whose stay is over by the ride's day: shown in the From field, before To begins. */
+    @Test
+    void aFromEndOutsideItsDaysShowsUnderFrom() throws Exception {
+        willThrow(new TransferDoesNotFitItsEnds(List.of(), List.of(new RideOutsideEndpointDays(
+                TransferSide.ORIGIN, EndpointSource.Kind.HOTEL,
+                LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 23)))))
+                .given(groundTransferPlanning).planGroundTransfer(any());
+
+        String body = post("airport:DEN", HOTEL_TOKEN, "12:00", "12:45")
+                .getResponse().getContentAsString();
+
+        assertThat(body.substring(body.indexOf("name=\"origin\""), body.indexOf("name=\"destination\"")))
+                .as("between the From select and the To select")
+                .contains("<span class=\"error\">Hotel is Nov 20–23</span>");
+    }
+
+    /** The conference picked for the day before it starts: shown in the To field, before Mode. */
+    @Test
+    void aToEndOutsideItsDaysShowsUnderTo() throws Exception {
+        willThrow(new TransferDoesNotFitItsEnds(List.of(), List.of(new RideOutsideEndpointDays(
+                TransferSide.DESTINATION, EndpointSource.Kind.CONFERENCE,
+                LocalDate.of(2026, 8, 27), LocalDate.of(2026, 8, 30)))))
+                .given(groundTransferPlanning).planGroundTransfer(any());
+
+        String body = post("airport:DEN", HOTEL_TOKEN, "12:00", "12:45")
+                .getResponse().getContentAsString();
+
+        assertThat(body.substring(body.indexOf("name=\"destination\""), body.indexOf("name=\"mode\"")))
+                .as("between the To select and the Mode input")
+                .contains("<span class=\"error\">Conference is Aug 27–30</span>");
     }
 
     /**

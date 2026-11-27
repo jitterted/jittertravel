@@ -48,8 +48,11 @@ public record ContextBand(String label, LocalDate firstDay, LocalDate lastDay) {
      * The dates the band covers, said once: {@code Sep 14–18} within a month, {@code Sep 30 – Oct 2}
      * across one, and a bare {@code Sep 14} for a single day. The band's own extent already shows
      * the span; the label is what makes it exact.
+     * <p>
+     * Also how Plan Ground Transfer says an end's days when it refuses a ride outside them, so the
+     * two never write one range two ways.
      */
-    private static String dayRange(LocalDate firstDay, LocalDate lastDay) {
+    static String dayRange(LocalDate firstDay, LocalDate lastDay) {
         if (firstDay.equals(lastDay)) {
             return firstDay.format(MONTH_DAY);
         }

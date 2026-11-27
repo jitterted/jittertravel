@@ -3,10 +3,12 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.GroundTransferEndpointChoices;
 import dev.ted.jittertravel.application.GroundTransferPlanning;
 import dev.ted.jittertravel.application.SameTransferEndpoints;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
+import dev.ted.jittertravel.domain.RideOutsideEndpointDays;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
 import dev.ted.jittertravel.domain.LegContradiction;
-import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.TransferDoesNotFitItsEnds;
 import dev.ted.jittertravel.domain.TransferSide;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -155,16 +157,67 @@ class PlanGroundTransferControllerTest {
                              List.of("arrivalTime")),
                 Arguments.of(new InvalidGroundTransferDate("Date must be within a day of both places"),
                              List.of("date")),
-                Arguments.of(new TransferOffItsLeg(List.of(
+                Arguments.of(new TransferDoesNotFitItsEnds(List.of(
                                      new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"))),
                              List.of("departureTime")),
-                Arguments.of(new TransferOffItsLeg(List.of(
+                Arguments.of(new TransferDoesNotFitItsEnds(List.of(
                                      new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))),
                              List.of("arrivalTime")),
-                Arguments.of(new TransferOffItsLeg(List.of(
+                Arguments.of(new TransferDoesNotFitItsEnds(List.of(
                                      new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"),
                                      new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))),
-                             List.of("departureTime", "arrivalTime")));
+                             List.of("departureTime", "arrivalTime")),
+                Arguments.of(new TransferDoesNotFitItsEnds(List.of(), List.of(
+                                     outside(TransferSide.ORIGIN, EndpointSource.Kind.HOTEL))),
+                             List.of("origin")),
+                Arguments.of(new TransferDoesNotFitItsEnds(List.of(), List.of(
+                                     outside(TransferSide.DESTINATION, EndpointSource.Kind.CONFERENCE))),
+                             List.of("destination")),
+                Arguments.of(new TransferDoesNotFitItsEnds(
+                                     List.of(new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives")),
+                                     List.of(outside(TransferSide.DESTINATION, EndpointSource.Kind.GATHERING))),
+                             List.of("departureTime", "destination")));
+    }
+
+    private static RideOutsideEndpointDays outside(TransferSide side, EndpointSource.Kind kind) {
+        return new RideOutsideEndpointDays(side, kind, LocalDate.of(2026, 8, 27), LocalDate.of(2026, 8, 30));
+    }
+
+    /** The sentence Ted approved (2026-11-27): the kind as the form groups it, and its days. */
+    static Stream<Arguments> endpointKindsAndHowTheirDaysRead() {
+        return Stream.of(
+                Arguments.of(EndpointSource.Kind.HOTEL, LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 23),
+                             "Hotel is Nov 20–23"),
+                Arguments.of(EndpointSource.Kind.CONFERENCE, LocalDate.of(2026, 8, 27), LocalDate.of(2026, 8, 30),
+                             "Conference is Aug 27–30"),
+                Arguments.of(EndpointSource.Kind.GATHERING, LocalDate.of(2026, 10, 3), LocalDate.of(2026, 10, 3),
+                             "Gathering is Oct 3"),
+                Arguments.of(EndpointSource.Kind.PRIVATE_EVENT, LocalDate.of(2026, 9, 30), LocalDate.of(2026, 10, 1),
+                             "Private event is Sep 30 – Oct 1"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("endpointKindsAndHowTheirDaysRead")
+    void anEndOutsideItsDaysSaysWhichKindAndWhatItsDaysAre(EndpointSource.Kind kind, LocalDate first,
+                                                           LocalDate last, String message) {
+        PlanGroundTransferController controller = new PlanGroundTransferController(
+                refusing(new TransferDoesNotFitItsEnds(List.of(), List.of(
+                        new RideOutsideEndpointDays(TransferSide.DESTINATION, kind, first, last)))),
+                null, null, FIXED_CLOCK);
+        PlanGroundTransferRequest request = new PlanGroundTransferRequest(
+                UUID.randomUUID().toString(), "hotel:abc", "conference:def", "taxi",
+                LocalDate.of(2026, 8, 26), LocalTime.of(12, 0), LocalTime.of(12, 45));
+        BindingResult bindingResult = new BeanPropertyBindingResult(request, "planGroundTransfer");
+        Model model = new ConcurrentModel();
+
+        controller.planGroundTransferSubmit(request, bindingResult, null, null, model);
+
+        BindingResult carriedOver = (BindingResult) model.getAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "planGroundTransfer");
+        assertThat(carriedOver.getFieldErrors("destination"))
+                .as("one line under To")
+                .extracting(FieldError::getDefaultMessage)
+                .containsExactly(message);
     }
 
     /** The table is the specification: a new {@code catch} is a new row. */

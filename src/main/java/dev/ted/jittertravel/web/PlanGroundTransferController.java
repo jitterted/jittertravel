@@ -9,8 +9,10 @@ import dev.ted.jittertravel.application.SameTransferEndpoints;
 import dev.ted.jittertravel.application.UnknownTransferEndpoint;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.LegContradiction;
-import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.RideOutsideEndpointDays;
+import dev.ted.jittertravel.domain.TransferDoesNotFitItsEnds;
 import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -120,13 +122,22 @@ public class PlanGroundTransferController {
             bindingResult.rejectValue("arrivalTime", "afterDepartureTime", e.getMessage());
         } catch (InvalidGroundTransferDate e) {
             bindingResult.rejectValue("date", "dateFitsNeitherPlace", e.getMessage());
-        } catch (TransferOffItsLeg e) {
+        } catch (TransferDoesNotFitItsEnds e) {
             // Under the time that is wrong: leaving too early is the departure time's fault,
             // arriving too late the arrival time's (M4).
             for (LegContradiction contradiction : e.contradictions()) {
                 bindingResult.rejectValue(
                         contradiction.side() == TransferSide.ORIGIN ? "departureTime" : "arrivalTime",
                         "contradictsLeg", contradiction.message());
+            }
+            // Under the end whose days miss the ride, because picking the right end is the usual
+            // fix: the hotel at the venue rather than the conference (Ted, 2026-11-27).
+            for (RideOutsideEndpointDays outside : e.daysOutside()) {
+                bindingResult.rejectValue(
+                        outside.side() == TransferSide.ORIGIN ? "origin" : "destination",
+                        "outsideEndpointDays",
+                        kindWord(outside.kind()) + " is "
+                        + ContextBand.dayRange(outside.firstDay(), outside.lastDay()));
             }
         } catch (UnknownTransferEndpoint e) {
             // Which end failed is not worth guessing at: both selects are on screen, and the
@@ -148,6 +159,21 @@ public class PlanGroundTransferController {
 
         // Falls back to the calendar, not a list: ground transfers have no list page of their own.
         return "redirect:" + LinkOrigin.returnTo(from, day, "/calendar");
+    }
+
+    /**
+     * The end's kind as its group on the form names it, singular, so the message reads as the
+     * label of the thing picked: one line under a select, with no name that could run long.
+     */
+    private static String kindWord(EndpointSource.Kind kind) {
+        return switch (kind) {
+            case HOTEL -> "Hotel";
+            case GATHERING -> "Gathering";
+            case CONFERENCE -> "Conference";
+            case PRIVATE_EVENT -> "Private event";
+            case NONE, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE ->
+                    throw new IllegalArgumentException("Not held to its days: " + kind);
+        };
     }
 
 }

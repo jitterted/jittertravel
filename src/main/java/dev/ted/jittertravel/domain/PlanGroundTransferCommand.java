@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.domain;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -70,9 +71,11 @@ public record PlanGroundTransferCommand(
         }
         originSource = originSource == null ? EndpointSource.NONE : originSource;
         destinationSource = destinationSource == null ? EndpointSource.NONE : destinationSource;
-        requireDateToFitTheEndpoints(departsAt, originWindow, destinationWindow);
-        requireTimesToFitTheLegs(departsAt, arrivesAt,
+        // Each end on its own first, so a hotel or event whose days miss the ride is reported under
+        // that end rather than as the date fitting neither place: picking the right end is the fix.
+        requireEachEndToFit(departsAt, arrivesAt,
                 originSource, originWindow, destinationSource, destinationWindow);
+        requireDateToFitTheEndpoints(departsAt, originWindow, destinationWindow);
     }
 
     @Override
@@ -91,13 +94,25 @@ public record PlanGroundTransferCommand(
      * the leg lands is allowed. Hotels and events keep the day check alone. The message names the
      * kind of leg rather than the leg, so it stays one line under a third-width field.
      * <p>
-     * Both ends are checked and every contradiction is reported, origin first.
+     * And a hotel or event end must have the ride's day among its own days
+     * ({@link EndpointSource#excludesDay}, Ted, 2026-11-27): a ride the day before a conference
+     * goes to the hotel at the venue, not to the conference.
+     * <p>
+     * Both ends are checked and every problem is reported together, origin first.
      */
-    private static void requireTimesToFitTheLegs(ZonedTimestamp departsAt, ZonedTimestamp arrivesAt,
-                                                 EndpointSource originSource,
-                                                 TransferEndpointWindow originWindow,
-                                                 EndpointSource destinationSource,
-                                                 TransferEndpointWindow destinationWindow) {
+    private static void requireEachEndToFit(ZonedTimestamp departsAt, ZonedTimestamp arrivesAt,
+                                            EndpointSource originSource,
+                                            TransferEndpointWindow originWindow,
+                                            EndpointSource destinationSource,
+                                            TransferEndpointWindow destinationWindow) {
+        LocalDate rideDay = departsAt.atEntryZone().toLocalDate();
+        List<RideOutsideEndpointDays> daysOutside = new ArrayList<>();
+        if (originSource.excludesDay(originWindow, rideDay)) {
+            daysOutside.add(outside(TransferSide.ORIGIN, originSource, originWindow));
+        }
+        if (destinationSource.excludesDay(destinationWindow, rideDay)) {
+            daysOutside.add(outside(TransferSide.DESTINATION, destinationSource, destinationWindow));
+        }
         List<LegContradiction> contradictions = new ArrayList<>();
         if (originWindow != null && isArrivalOfALeg(originSource)
             && departsAt.utc().isBefore(originWindow.start().utc())) {
@@ -109,9 +124,16 @@ public record PlanGroundTransferCommand(
             contradictions.add(new LegContradiction(TransferSide.DESTINATION,
                     "Arrives after " + legWord(destinationSource) + " departs"));
         }
-        if (!contradictions.isEmpty()) {
-            throw new TransferOffItsLeg(contradictions);
+        if (!contradictions.isEmpty() || !daysOutside.isEmpty()) {
+            throw new TransferDoesNotFitItsEnds(contradictions, daysOutside);
         }
+    }
+
+    /** The end's days in its own zone, which is how the form will say them. */
+    private static RideOutsideEndpointDays outside(TransferSide side, EndpointSource source,
+                                                   TransferEndpointWindow window) {
+        return new RideOutsideEndpointDays(side, source.kind(),
+                window.start().atEntryZone().toLocalDate(), window.end().atEntryZone().toLocalDate());
     }
 
     private static boolean isArrivalOfALeg(EndpointSource source) {

@@ -1248,6 +1248,21 @@ count is deliberately not stated here so it cannot go stale again.)
       an action that is already one button away is ceremony. So this stays deferred on purpose.
       **Trigger:** somebody actually types `/logout` and is confused by the 404, which now means
       somebody who has not seen the button.
+- [ ] **Plan Ground Transfer: narrow the other list after the first pick.** Filed 2026-11-27 (Ted)
+      with the refusal of a hotel or event endpoint whose own dates do not include the ride's day
+      (`GroundTransferEndpointReferencesPlan.md`). Ted asked why an option that will be refused is
+      listed at all. Because the lists cannot know the day in advance: the form is From, To, Date, and
+      picking an endpoint is what sets the date, so every option fits *some* day and is only wrong
+      against the other end's pick. Worked example: From = the Hamburg hotel (check-out Aug 26), To =
+      SoCraTes (Aug 27–30) is refused, because no day is inside both; the right To is the hotel booking
+      at the venue.
+      **The work, if it ever lands:** a script that, once one end is picked, drops from the other
+      list the hotels and events whose dates cannot include that end's day (`js` tier). Three costs
+      to design around: changing the first pick has to re-widen the other list under the reader; a
+      disabled `<option>` cannot say *why* on the iPad (a `title` needs a pointer), so drop rather
+      than grey; and the server refusal stays regardless, since the POST is reachable without the
+      page. Needs a mockup first.
+      **Trigger:** Ted meets the refusal on a real entry and finds it more annoying than useful.
 - [ ] **Change a ground transfer** — the other half of D11 in `archived/GroundTransferPlan.md`. Cancel
       shipped 2026-08-20 and took the urgency with it: correcting a transfer is now
       cancel-then-enter, two forms instead of one, and **nothing is lost in the round trip** —

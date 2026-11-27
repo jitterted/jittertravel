@@ -1,6 +1,7 @@
 # Ground Transfer Endpoint References — Plan
 
-*Status: planned 2026-11-17 (Ted), nothing built. Mockup: `docs/mockups/StaleGroundTransfer.html`
+*Status: planned 2026-11-17 (Ted). Slices 1–2 built 2026-11-27 (`fce2ad3`), plus the day rule of
+D2a; slice 3 is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
 (all five parts approved 2026-11-17; it is the spec for every word on these surfaces). Talk write-up of the bug:
 `docs/talks/TheFactYouDidntWriteDown.md`.*
 
@@ -42,6 +43,7 @@ canceled or moved after the transfer is planned.
 |----|----------|
 | D1 | **All referenced kinds**, not hotels only: hotel, flight leg, train end, gathering, conference, private event. |
 | D2 | **Stale means:** the end is **gone**, or it has **moved off its day**, or (for a flight or train leg) it has **moved off its time**. The time check exists because a moved leg can change what kind of transfer Ted takes. **Added 2026-11-26 (Ted): or, for a gathering or a conference, its place moved** — see "Place moved" under the staleness table. |
+| D2a | **A hotel or event end is held to its own days exactly, with no margin** (Ted, 2026-11-27). Checked against the 2026-11-26 backup before deciding: three live transfers ride to a conference venue the day before it starts or the day after it ends (seq 86, 93, 177), and in each a hotel booking at the same address covers the day. *"There's a difference between the Conference and the Hotel that the conference is at. The ground transfer must match exactly."* So the end of such a ride is the hotel, and **the plan form now refuses** a hotel or event end whose days do not include the ride's day (before, one end covering the day was enough), under that end's select: "Conference is Aug 27–30". Leaving the refused options out of the lists is filed in `Cleanup_Tasks.md`. |
 | D3 | **No backfill.** Old transfers have no reference and are never reported. After the rollout, Ted cancels and re-plans every upcoming transfer by hand (a `Pre-Push-Tasks.md` box). As of the 2026-11-15 backup that is seq 242 (Nov 20) and seq 255 (Nov 25). A confirmed backfill was considered: a new event, a command, an admin page and a one-off task, to link four ends. Rejected as not worth it. |
 | D4 | **Three surfaces:** a new problem on `/schedule-problems` (M1), a consequence line on the cancel pages (M2), and a strip on the transfer's card on `/itinerary` (M3). |
 | D5 | **The plan form refuses a time its leg contradicts** (M4). "Otherwise I might accidentally put in the wrong time for the transfer and that's what I see in my calendar." Strict: no margin. |
@@ -187,13 +189,20 @@ resolver already supplies as the end's window. So they go in the compact constru
 |-----|--------------|----------------|
 | From a flight or train **arrival** | departure time is before the leg arrives | "Leaves before Train arrives" / "Leaves before Flight arrives", under **Departure time** |
 | To a flight or train **departure** | arrival time is after the leg departs | "Arrives after Train departs" / "Arrives after Flight departs", under **Arrival time** |
+| From or to a **hotel or event** (D2a) | the ride's day is not one of its days (check-in through check-out; start through end) | "Hotel is Nov 20–23", "Conference is Aug 27–30", "Gathering is Oct 3", under **From** or **To** |
+
+Built 2026-11-27: the time rules are slice 2, the day row is `EndpointSource.excludesDay`, which the
+stale check in slice 3 calls with the end's current days. Every problem at both ends is reported in
+one response (`TransferDoesNotFitItsEnds`), and the per-end check runs before "Date must be within a
+day of both places", so a ride outside a hotel's or event's days is reported under that end rather
+than under Date.
 
 - **Strict.** Leaving exactly as the leg lands, or arriving exactly as it leaves, is allowed.
 - **The message names the kind, not the leg** (Ted, 2026-11-17): a train's description can be long,
   and the message must stay one line under a third-width field. The kind is **capitalized**, as Ted
   wrote it, so it reads as the label of the thing picked.
 - **Exactly the same rule as "off its time"** above, from the same method.
-- Hotels and events keep the day check only.
+- Hotels and events are held to their days, not their times (D2a).
 
 ## Surfaces
 

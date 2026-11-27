@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.domain;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -31,5 +32,27 @@ public record EndpointSource(Kind kind, String id) {
         if (id == null) {
             id = "";
         }
+    }
+
+    /**
+     * Whether a ride on {@code day} falls outside this end's own days: a hotel's check-in through
+     * check-out, or an event's start through end, each read in its own zone. Exact, with no margin
+     * (Ted, 2026-11-27): a ride the day before a conference goes to the hotel booked at the venue,
+     * not to the conference, so the conference is the wrong end to pick and the form refuses it.
+     * <p>
+     * Flights and trains are never held to a day here: they are held to their time instead, and an
+     * overnight landing is legitimately ridden from on the next day. A bare airport has no days.
+     * <p>
+     * One rule for two callers: the plan and change commands refuse such a ride, and the schedule
+     * reports a planned one as no longer valid once its end moves, so "no longer valid" always means
+     * "the form would refuse this ride if it were entered today".
+     *
+     * @param window the end's days as they stand, or {@code null} when nothing is known about them
+     */
+    public boolean excludesDay(TransferEndpointWindow window, LocalDate day) {
+        return switch (kind) {
+            case HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT -> window != null && !window.coversDay(day);
+            case NONE, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> false;
+        };
     }
 }

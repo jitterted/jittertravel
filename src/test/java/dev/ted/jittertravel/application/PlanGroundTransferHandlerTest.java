@@ -22,7 +22,9 @@ import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
-import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.RideOutsideEndpointDays;
+import dev.ted.jittertravel.domain.TransferDoesNotFitItsEnds;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -39,6 +41,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class PlanGroundTransferHandlerTest {
 
@@ -454,6 +457,30 @@ class PlanGroundTransferHandlerTest {
                         ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 18, 0), DENVER)));
     }
 
+    /**
+     * The conference's own days reach the rule through the real resolver: a ride from the hotel on
+     * Sep 14 to a conference that starts on the 15th is refused under To, though the hotel covers
+     * the 14th.
+     */
+    @Test
+    void aRideToAConferenceTheDayBeforeItStartsIsRefusedWithTheConferencesOwnDays() {
+        StoredEvent startsTheNextDay = stored(new ConferencePlanned(CONFERENCE, "Craft Conf",
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 15, 8, 0), DENVER),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 18, 0), DENVER),
+                "Convention Center", GATHERING_ADDRESS));
+
+        Throwable thrown = catchThrowable(() -> handler.handle(
+                request("hotel:" + BOOKING.id(), "conference:" + CONFERENCE.id(),
+                        bookedHotel(), startsTheNextDay)));
+
+        assertThat(thrown)
+                .as("the day before the conference is not one of its days")
+                .isInstanceOf(TransferDoesNotFitItsEnds.class);
+        assertThat(((TransferDoesNotFitItsEnds) thrown).daysOutside())
+                .containsExactly(new RideOutsideEndpointDays(TransferSide.DESTINATION,
+                        EndpointSource.Kind.CONFERENCE, LocalDate.of(2026, 9, 15), LocalDate.of(2026, 9, 16)));
+    }
+
     /** A declined conference's details outlive the decline; the offer must not. */
     @Test
     void aConferenceSinceDroppedIsRefusedEvenThoughItsDetailsRemain() {
@@ -504,7 +531,7 @@ class PlanGroundTransferHandlerTest {
         var fixture = new PrivateEventTransferFixture();
 
         PlanGroundTransferCommand command = handler.handle(
-                request("hotel:" + BOOKING.id(), "private-event:" + fixture.dinnerId().id(),
+                onTheDinnersDay("hotel:" + BOOKING.id(), "private-event:" + fixture.dinnerId().id(),
                         bookedHotel(), stored(fixture.dinner()), stored(fixture.matchedInAnotherCity())));
 
         assertThat(command.destinationName())
@@ -635,7 +662,7 @@ class PlanGroundTransferHandlerTest {
         PlanGroundTransferCommand toConference = handler.handle(
                 request("hotel:" + BOOKING.id(), "conference:" + CONFERENCE.id(), plannedConference()));
         PlanGroundTransferCommand toPrivateEvent = handler.handle(
-                request("hotel:" + BOOKING.id(), "private-event:" + fixture.dinnerId().id(),
+                onTheDinnersDay("hotel:" + BOOKING.id(), "private-event:" + fixture.dinnerId().id(),
                         stored(fixture.dinner()), stored(fixture.matchedInAnotherCity())));
 
         assertThat(toGathering.destinationSource())
@@ -653,7 +680,7 @@ class PlanGroundTransferHandlerTest {
         assertThatThrownBy(() -> handler.handle(requestAt(
                 "train:" + TRIP.id() + ":arrival", "airport:FRA",
                 LocalTime.of(10, 30), LocalTime.of(11, 30), bookedTrain())))
-                .isInstanceOf(TransferOffItsLeg.class)
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
                 .hasMessage("Leaves before Train arrives");
     }
 
@@ -699,13 +726,29 @@ class PlanGroundTransferHandlerTest {
     private PlanGroundTransferRequest requestAt(String origin, String destination,
                                                 LocalTime departs, LocalTime arrives,
                                                 StoredEvent... history) {
+        return requestOn(LocalDate.of(2026, 9, 14), origin, destination, departs, arrives, history);
+    }
+
+    /**
+     * The private-event fixture's dinner is on the 15th, and a ride to it has to be on one of its
+     * days (Ted, 2026-11-27), so its rides are dated there rather than on the 14th.
+     */
+    private PlanGroundTransferRequest onTheDinnersDay(String origin, String destination,
+                                                      StoredEvent... history) {
+        return requestOn(LocalDate.of(2026, 9, 15), origin, destination,
+                         LocalTime.of(12, 0), LocalTime.of(12, 45), history);
+    }
+
+    private PlanGroundTransferRequest requestOn(LocalDate date, String origin, String destination,
+                                                LocalTime departs, LocalTime arrives,
+                                                StoredEvent... history) {
         hotelDetails.handle(Stream.of(history));
         trainDetails.handle(Stream.of(history));
         gatheringDetails.handle(Stream.of(history));
         conferences.handle(Stream.of(history));
         transferEndpoints.handle(Stream.of(history));
         return new PlanGroundTransferRequest(UUID.randomUUID().toString(), origin, destination,
-                                             null, LocalDate.of(2026, 9, 14), departs, arrives);
+                                             null, date, departs, arrives);
     }
 
     private static StoredEvent bookedHotel() {

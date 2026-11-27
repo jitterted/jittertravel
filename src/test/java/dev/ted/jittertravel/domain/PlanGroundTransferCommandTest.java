@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class PlanGroundTransferCommandTest {
 
@@ -295,8 +296,8 @@ class PlanGroundTransferCommandTest {
                 denverTime(TODAY, LocalTime.of(15, 59)), denverTime(TODAY, LocalTime.of(16, 30)),
                 source(EndpointSource.Kind.TRAIN_ARRIVAL), TransferEndpointWindow.at(trainArrives),
                 EndpointSource.NONE, null))
-                .isInstanceOf(TransferOffItsLeg.class)
-                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
+                .extracting(e -> ((TransferDoesNotFitItsEnds) e).contradictions())
                 .isEqualTo(List.of(new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives")));
     }
 
@@ -320,8 +321,8 @@ class PlanGroundTransferCommandTest {
                 denverTime(TODAY, LocalTime.of(15, 30)), denverTime(TODAY, LocalTime.of(16, 30)),
                 source(EndpointSource.Kind.FLIGHT_ARRIVAL), TransferEndpointWindow.at(lands),
                 EndpointSource.NONE, null))
-                .isInstanceOf(TransferOffItsLeg.class)
-                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
+                .extracting(e -> ((TransferDoesNotFitItsEnds) e).contradictions())
                 .isEqualTo(List.of(new LegContradiction(TransferSide.ORIGIN, "Leaves before Flight arrives")));
     }
 
@@ -333,8 +334,8 @@ class PlanGroundTransferCommandTest {
                 denverTime(TODAY, LocalTime.of(10, 30)), denverTime(TODAY, LocalTime.of(11, 21)),
                 EndpointSource.NONE, null,
                 source(EndpointSource.Kind.FLIGHT_DEPARTURE), TransferEndpointWindow.at(departs)))
-                .isInstanceOf(TransferOffItsLeg.class)
-                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
+                .extracting(e -> ((TransferDoesNotFitItsEnds) e).contradictions())
                 .isEqualTo(List.of(new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs")));
     }
 
@@ -358,8 +359,8 @@ class PlanGroundTransferCommandTest {
                 denverTime(TODAY, LocalTime.of(10, 30)), denverTime(TODAY, LocalTime.of(11, 50)),
                 EndpointSource.NONE, null,
                 source(EndpointSource.Kind.TRAIN_DEPARTURE), TransferEndpointWindow.at(departs)))
-                .isInstanceOf(TransferOffItsLeg.class)
-                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
+                .extracting(e -> ((TransferDoesNotFitItsEnds) e).contradictions())
                 .isEqualTo(List.of(new LegContradiction(TransferSide.DESTINATION, "Arrives after Train departs")));
     }
 
@@ -373,8 +374,8 @@ class PlanGroundTransferCommandTest {
                 denverTime(TODAY, LocalTime.of(9, 50)), denverTime(TODAY, LocalTime.of(10, 45)),
                 source(EndpointSource.Kind.TRAIN_ARRIVAL), TransferEndpointWindow.at(trainArrives),
                 source(EndpointSource.Kind.FLIGHT_DEPARTURE), TransferEndpointWindow.at(flightDeparts)))
-                .isInstanceOf(TransferOffItsLeg.class)
-                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isInstanceOf(TransferDoesNotFitItsEnds.class)
+                .extracting(e -> ((TransferDoesNotFitItsEnds) e).contradictions())
                 .isEqualTo(List.of(
                         new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"),
                         new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs")));
@@ -395,6 +396,108 @@ class PlanGroundTransferCommandTest {
 
         assertThat(command.execute(new PlanGroundTransferContext()).toList())
                 .hasSize(1);
+    }
+
+    /**
+     * The case that raised the rule (Ted, 2026-11-27): a ride the evening before a conference is to
+     * the hotel at the venue, never to the conference. Before this the hotel the ride left from
+     * covered the day, and "one end covers it" let the conference through.
+     */
+    @Test
+    void aRideToAConferenceTheDayBeforeItStartsIsRefusedUnderTheConference() {
+        LocalDate dayBefore = LocalDate.of(2026, 8, 26);
+        var stay = new TransferEndpointWindow(
+                denverTime(dayBefore.minusDays(3), LocalTime.of(15, 0)),
+                denverTime(dayBefore, LocalTime.of(11, 0)));
+        var conference = new TransferEndpointWindow(
+                denverTime(dayBefore.plusDays(1), LocalTime.of(9, 0)),
+                denverTime(dayBefore.plusDays(4), LocalTime.of(13, 0)));
+
+        Throwable thrown = catchThrowable(() -> commandFromTo(
+                denverTime(dayBefore, LocalTime.of(11, 30)), denverTime(dayBefore, LocalTime.of(13, 0)),
+                source(EndpointSource.Kind.HOTEL), stay,
+                source(EndpointSource.Kind.CONFERENCE), conference));
+
+        assertThat(thrown)
+                .as("the conference's days do not include the ride's")
+                .isInstanceOf(TransferDoesNotFitItsEnds.class);
+        TransferDoesNotFitItsEnds refusal = (TransferDoesNotFitItsEnds) thrown;
+        assertThat(refusal.daysOutside())
+                .as("reported under the conference, with its own days")
+                .containsExactly(new RideOutsideEndpointDays(TransferSide.DESTINATION,
+                        EndpointSource.Kind.CONFERENCE, LocalDate.of(2026, 8, 27), LocalDate.of(2026, 8, 30)));
+        assertThat(refusal.contradictions())
+                .as("and nothing about times")
+                .isEmpty();
+    }
+
+    @Test
+    void aRideFromAHotelTheDayAfterCheckOutIsRefusedUnderTheHotel() {
+        LocalDate checkOut = LocalDate.of(2026, 11, 23);
+        var stay = new TransferEndpointWindow(
+                denverTime(checkOut.minusDays(3), LocalTime.of(15, 0)), denverTime(checkOut, LocalTime.of(11, 0)));
+        LocalDate dayAfter = checkOut.plusDays(1);
+
+        Throwable thrown = catchThrowable(() -> commandFromTo(
+                denverTime(dayAfter, DEPARTS), denverTime(dayAfter, ARRIVES),
+                source(EndpointSource.Kind.HOTEL), stay, EndpointSource.NONE, null));
+
+        assertThat(thrown)
+                .as("the stay is over by then")
+                .isInstanceOf(TransferDoesNotFitItsEnds.class);
+        assertThat(((TransferDoesNotFitItsEnds) thrown).daysOutside())
+                .containsExactly(new RideOutsideEndpointDays(TransferSide.ORIGIN,
+                        EndpointSource.Kind.HOTEL, LocalDate.of(2026, 11, 20), checkOut));
+    }
+
+    @Test
+    void aRideOnCheckInOrCheckOutDayIsAccepted() {
+        LocalDate checkIn = LocalDate.of(2026, 11, 20);
+        LocalDate checkOut = LocalDate.of(2026, 11, 23);
+        var stay = new TransferEndpointWindow(
+                denverTime(checkIn, LocalTime.of(15, 0)), denverTime(checkOut, LocalTime.of(11, 0)));
+
+        PlanGroundTransferCommand toTheHotel = commandFromTo(
+                denverTime(checkIn, DEPARTS), denverTime(checkIn, ARRIVES),
+                EndpointSource.NONE, null, source(EndpointSource.Kind.HOTEL), stay);
+        PlanGroundTransferCommand fromTheHotel = commandFromTo(
+                denverTime(checkOut, DEPARTS), denverTime(checkOut, ARRIVES),
+                source(EndpointSource.Kind.HOTEL), stay, EndpointSource.NONE, null);
+
+        assertThat(toTheHotel.execute(new PlanGroundTransferContext()).toList())
+                .as("check-in day is one of the stay's days")
+                .hasSize(1);
+        assertThat(fromTheHotel.execute(new PlanGroundTransferContext()).toList())
+                .as("and so is check-out day")
+                .hasSize(1);
+    }
+
+    /**
+     * Every problem in one response, across the two kinds: a leg at one end and an event at the
+     * other land on different inputs, so neither may hide the other.
+     */
+    @Test
+    void aLegContradictionAndAnEndOutsideItsDaysAreReportedTogether() {
+        ZonedTimestamp trainArrives = denverTime(TODAY, LocalTime.of(10, 0));
+        var gathering = new TransferEndpointWindow(
+                denverTime(TODAY.plusDays(1), LocalTime.of(19, 0)),
+                denverTime(TODAY.plusDays(1), LocalTime.of(22, 0)));
+
+        Throwable thrown = catchThrowable(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(9, 50)), denverTime(TODAY, LocalTime.of(10, 30)),
+                source(EndpointSource.Kind.TRAIN_ARRIVAL), TransferEndpointWindow.at(trainArrives),
+                source(EndpointSource.Kind.GATHERING), gathering));
+
+        assertThat(thrown)
+                .isInstanceOf(TransferDoesNotFitItsEnds.class);
+        TransferDoesNotFitItsEnds refusal = (TransferDoesNotFitItsEnds) thrown;
+        assertThat(refusal.contradictions())
+                .as("the time, under the departure time")
+                .containsExactly(new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"));
+        assertThat(refusal.daysOutside())
+                .as("and the gathering, under To")
+                .containsExactly(new RideOutsideEndpointDays(TransferSide.DESTINATION,
+                        EndpointSource.Kind.GATHERING, TODAY.plusDays(1), TODAY.plusDays(1)));
     }
 
     private static EndpointSource source(EndpointSource.Kind kind) {

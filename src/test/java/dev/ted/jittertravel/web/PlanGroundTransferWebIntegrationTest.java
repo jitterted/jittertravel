@@ -14,7 +14,10 @@ import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
+import dev.ted.jittertravel.domain.LegContradiction;
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
+import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -464,6 +467,32 @@ class PlanGroundTransferWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<span class=\"error\">Date must be within a day of both places</span>");
+    }
+
+    /** M4: leaving before the train gets in is the departure time's fault, and shows under it. */
+    @Test
+    void leavingBeforeTheTrainArrivesShowsUnderTheDepartureTime() {
+        willThrow(new TransferOffItsLeg(List.of(
+                new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"))))
+                .given(groundTransferPlanning).planGroundTransfer(any());
+
+        assertThat(post("airport:DEN", HOTEL_TOKEN, "12:00", "12:45"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<span class=\"error\">Leaves before Train arrives</span>");
+    }
+
+    /** M4: reaching the flight after it leaves is the arrival time's fault, and shows under it. */
+    @Test
+    void arrivingAfterTheFlightDepartsShowsUnderTheArrivalTime() {
+        willThrow(new TransferOffItsLeg(List.of(
+                new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))))
+                .given(groundTransferPlanning).planGroundTransfer(any());
+
+        assertThat(post("airport:DEN", HOTEL_TOKEN, "12:00", "12:45"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<span class=\"error\">Arrives after Flight departs</span>");
     }
 
     /**

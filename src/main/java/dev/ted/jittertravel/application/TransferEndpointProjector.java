@@ -2,6 +2,7 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.AirportCityResolver;
 import dev.ted.jittertravel.domain.AirportCode;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightCancelled;
 import dev.ted.jittertravel.domain.FlightChanged;
@@ -347,7 +348,9 @@ public class TransferEndpointProjector implements EventStreamConsumer {
     public Optional<TransferEndpoint> privateEventEndpoint(PrivateEventId privateEventId) {
         return Optional.ofNullable(privateEvents.get(privateEventId))
                 .map(event -> new TransferEndpoint("", event.venueName(), event.location(),
-                        event.startsAt().zone()));
+                        event.startsAt().zone(),
+                        new EndpointSource(EndpointSource.Kind.PRIVATE_EVENT,
+                                           privateEventId.id().toString())));
     }
 
     /**

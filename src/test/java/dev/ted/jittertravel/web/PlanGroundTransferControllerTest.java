@@ -3,11 +3,20 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.GroundTransferEndpointChoices;
 import dev.ted.jittertravel.application.GroundTransferPlanning;
 import dev.ted.jittertravel.application.SameTransferEndpoints;
+import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
+import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
+import dev.ted.jittertravel.domain.LegContradiction;
+import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.TransferSide;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -16,6 +25,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -135,6 +145,51 @@ class PlanGroundTransferControllerTest {
         assertThat(view)
                 .as("where a planned transfer lands")
                 .isEqualTo("redirect:/calendar?day=2026-09-14");
+    }
+
+    static Stream<Arguments> refusalsAndTheInputThatFixesEach() {
+        return Stream.of(
+                Arguments.of(new SameTransferEndpoints("A transfer needs two different places"),
+                             List.of("destination")),
+                Arguments.of(new InvalidGroundTransferTimeRange("Arrival time must be after departure time"),
+                             List.of("arrivalTime")),
+                Arguments.of(new InvalidGroundTransferDate("Date must be within a day of both places"),
+                             List.of("date")),
+                Arguments.of(new TransferOffItsLeg(List.of(
+                                     new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"))),
+                             List.of("departureTime")),
+                Arguments.of(new TransferOffItsLeg(List.of(
+                                     new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))),
+                             List.of("arrivalTime")),
+                Arguments.of(new TransferOffItsLeg(List.of(
+                                     new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"),
+                                     new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs"))),
+                             List.of("departureTime", "arrivalTime")));
+    }
+
+    /** The table is the specification: a new {@code catch} is a new row. */
+    @ParameterizedTest
+    @MethodSource("refusalsAndTheInputThatFixesEach")
+    void eachRefusalLandsOnTheInputThatFixesIt(RuntimeException refusal, List<String> fields) {
+        PlanGroundTransferController controller =
+                new PlanGroundTransferController(refusing(refusal), null, null, FIXED_CLOCK);
+        PlanGroundTransferRequest request = new PlanGroundTransferRequest(
+                UUID.randomUUID().toString(), "train:abc:arrival", "airport:DEN:def", "taxi",
+                LocalDate.of(2026, 9, 14), LocalTime.of(12, 0), LocalTime.of(12, 45));
+        BindingResult bindingResult = new BeanPropertyBindingResult(request, "planGroundTransfer");
+        Model model = new ConcurrentModel();
+
+        String view = controller.planGroundTransferSubmit(request, bindingResult, null, null, model);
+
+        assertThat(view)
+                .as("the form is re-rendered, not redirected away from")
+                .isEqualTo("plan-ground-transfer");
+        BindingResult carriedOver = (BindingResult) model.getAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "planGroundTransfer");
+        assertThat(carriedOver.getFieldErrors())
+                .as("each problem under the input that fixes it, and nowhere else")
+                .extracting(FieldError::getField)
+                .containsExactlyElementsOf(fields);
     }
 
     /** A service whose every transfer is refused with {@code refusal}. */

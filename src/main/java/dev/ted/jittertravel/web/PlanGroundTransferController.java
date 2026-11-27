@@ -9,6 +9,9 @@ import dev.ted.jittertravel.application.SameTransferEndpoints;
 import dev.ted.jittertravel.application.UnknownTransferEndpoint;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
+import dev.ted.jittertravel.domain.LegContradiction;
+import dev.ted.jittertravel.domain.TransferOffItsLeg;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -117,6 +120,14 @@ public class PlanGroundTransferController {
             bindingResult.rejectValue("arrivalTime", "afterDepartureTime", e.getMessage());
         } catch (InvalidGroundTransferDate e) {
             bindingResult.rejectValue("date", "dateFitsNeitherPlace", e.getMessage());
+        } catch (TransferOffItsLeg e) {
+            // Under the time that is wrong: leaving too early is the departure time's fault,
+            // arriving too late the arrival time's (M4).
+            for (LegContradiction contradiction : e.contradictions()) {
+                bindingResult.rejectValue(
+                        contradiction.side() == TransferSide.ORIGIN ? "departureTime" : "arrivalTime",
+                        "contradictsLeg", contradiction.message());
+            }
         } catch (UnknownTransferEndpoint e) {
             // Which end failed is not worth guessing at: both selects are on screen, and the
             // message names the token. A global error keeps it on the page they are looking at.

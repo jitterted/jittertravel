@@ -1,15 +1,21 @@
 package dev.ted.jittertravel.domain;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
+ * @param originSource      what the origin was picked from, carried onto the event so the transfer
+ *                          can later be told the thing went away or moved; {@link EndpointSource#NONE}
+ *                          for a bare airport
+ * @param destinationSource the destination's source
  * @param originWindow      when the origin is "there" (a landing is a window of one moment; a stay
  *                          is check-in through check-out), or {@code null} when the token named a
  *                          place with none, such as a bare {@code airport:DEN}. Never stored: it
- *                          exists only so the date rule has something to compare against, and
- *                          {@link GroundTransferPlanned} does not carry it.
+ *                          exists only so the date and time rules have something to compare against,
+ *                          and {@link GroundTransferPlanned} does not carry it.
  * @param destinationWindow the destination's window, or {@code null}
  */
 public record PlanGroundTransferCommand(
@@ -23,6 +29,8 @@ public record PlanGroundTransferCommand(
         ZonedTimestamp departsAt,
         ZonedTimestamp arrivesAt,
         String mode,
+        EndpointSource originSource,
+        EndpointSource destinationSource,
         TransferEndpointWindow originWindow,
         TransferEndpointWindow destinationWindow
 ) implements DomainCommand<PlanGroundTransferContext> {
@@ -30,7 +38,10 @@ public record PlanGroundTransferCommand(
     /** The most the two endpoints' windows may be apart — an overnight hop is still one hop. */
     private static final Duration ENDPOINTS_APART_AT_MOST = Duration.ofHours(24);
 
-    /** A transfer whose endpoints' windows are not known, so the date rule has nothing to say. */
+    /**
+     * A transfer whose ends point at nothing and whose windows are not known, so neither the date
+     * rule nor the time rule has anything to say.
+     */
     public PlanGroundTransferCommand(
             GroundTransferId groundTransferId,
             String originAirportCode, String originName, Address origin,
@@ -38,7 +49,7 @@ public record PlanGroundTransferCommand(
             ZonedTimestamp departsAt, ZonedTimestamp arrivesAt, String mode) {
         this(groundTransferId, originAirportCode, originName, origin,
                 destinationAirportCode, destinationName, destination,
-                departsAt, arrivesAt, mode, null, null);
+                departsAt, arrivesAt, mode, EndpointSource.NONE, EndpointSource.NONE, null, null);
     }
 
     /**
@@ -57,7 +68,11 @@ public record PlanGroundTransferCommand(
         if (departsAt == null || arrivesAt == null || !arrivesAt.utc().isAfter(departsAt.utc())) {
             throw new InvalidGroundTransferTimeRange("Arrival time must be after departure time");
         }
+        originSource = originSource == null ? EndpointSource.NONE : originSource;
+        destinationSource = destinationSource == null ? EndpointSource.NONE : destinationSource;
         requireDateToFitTheEndpoints(departsAt, originWindow, destinationWindow);
+        requireTimesToFitTheLegs(departsAt, arrivesAt,
+                originSource, originWindow, destinationSource, destinationWindow);
     }
 
     @Override
@@ -66,7 +81,57 @@ public record PlanGroundTransferCommand(
                 groundTransferId,
                 originAirportCode, originName, origin,
                 destinationAirportCode, destinationName, destination,
-                departsAt, arrivesAt, mode));
+                departsAt, arrivesAt, mode, originSource, destinationSource));
+    }
+
+    /**
+     * D5 (Ted, 2026-11-17): a hop from a flight or train cannot leave before it lands, and a hop to
+     * one cannot arrive after it leaves — "otherwise I might accidentally put in the wrong time for
+     * the transfer and that's what I see in my calendar." Strict, with no margin: leaving exactly as
+     * the leg lands is allowed. Hotels and events keep the day check alone. The message names the
+     * kind of leg rather than the leg, so it stays one line under a third-width field.
+     * <p>
+     * Both ends are checked and every contradiction is reported, origin first.
+     */
+    private static void requireTimesToFitTheLegs(ZonedTimestamp departsAt, ZonedTimestamp arrivesAt,
+                                                 EndpointSource originSource,
+                                                 TransferEndpointWindow originWindow,
+                                                 EndpointSource destinationSource,
+                                                 TransferEndpointWindow destinationWindow) {
+        List<LegContradiction> contradictions = new ArrayList<>();
+        if (originWindow != null && isArrivalOfALeg(originSource)
+            && departsAt.utc().isBefore(originWindow.start().utc())) {
+            contradictions.add(new LegContradiction(TransferSide.ORIGIN,
+                    "Leaves before " + legWord(originSource) + " arrives"));
+        }
+        if (destinationWindow != null && isDepartureOfALeg(destinationSource)
+            && arrivesAt.utc().isAfter(destinationWindow.end().utc())) {
+            contradictions.add(new LegContradiction(TransferSide.DESTINATION,
+                    "Arrives after " + legWord(destinationSource) + " departs"));
+        }
+        if (!contradictions.isEmpty()) {
+            throw new TransferOffItsLeg(contradictions);
+        }
+    }
+
+    private static boolean isArrivalOfALeg(EndpointSource source) {
+        return source.kind() == EndpointSource.Kind.FLIGHT_ARRIVAL
+               || source.kind() == EndpointSource.Kind.TRAIN_ARRIVAL;
+    }
+
+    private static boolean isDepartureOfALeg(EndpointSource source) {
+        return source.kind() == EndpointSource.Kind.FLIGHT_DEPARTURE
+               || source.kind() == EndpointSource.Kind.TRAIN_DEPARTURE;
+    }
+
+    /** Capitalized as Ted wrote it, so it reads as the label of the thing picked. */
+    private static String legWord(EndpointSource source) {
+        return switch (source.kind()) {
+            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE -> "Flight";
+            case TRAIN_ARRIVAL, TRAIN_DEPARTURE -> "Train";
+            case NONE, HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT ->
+                    throw new IllegalArgumentException("Not a flight or train: " + source.kind());
+        };
     }
 
     /**

@@ -269,14 +269,155 @@ class PlanGroundTransferCommandTest {
                 .isInstanceOf(InvalidGroundTransferDate.class);
     }
 
-    private static PlanGroundTransferCommand commandBetweenWindows(
+    @Test
+    void whatEachEndWasPickedFromReachesTheEvent() {
+        EndpointSource landing = new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, "flight-1");
+        EndpointSource stay = new EndpointSource(EndpointSource.Kind.HOTEL, "booking-1");
+        PlanGroundTransferCommand command = commandFromTo(
+                denverTime(TODAY, DEPARTS), denverTime(TODAY, ARRIVES),
+                landing, null, stay, null);
+
+        GroundTransferPlanned event = command.execute(new PlanGroundTransferContext()).toList().getFirst();
+
+        assertThat(event.originSource())
+                .isEqualTo(landing);
+        assertThat(event.destinationSource())
+                .isEqualTo(stay);
+    }
+
+    // D5, M4: a transfer from a leg cannot leave before it lands, nor reach one after it leaves.
+
+    @Test
+    void leavingAMinuteBeforeTheTrainArrivesIsRefusedUnderTheDepartureTime() {
+        ZonedTimestamp trainArrives = denverTime(TODAY, LocalTime.of(16, 0));
+
+        assertThatThrownBy(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(15, 59)), denverTime(TODAY, LocalTime.of(16, 30)),
+                source(EndpointSource.Kind.TRAIN_ARRIVAL), TransferEndpointWindow.at(trainArrives),
+                EndpointSource.NONE, null))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isEqualTo(List.of(new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives")));
+    }
+
+    @Test
+    void leavingExactlyAsTheLegLandsIsAccepted() {
+        ZonedTimestamp lands = denverTime(TODAY, LocalTime.of(16, 0));
+        PlanGroundTransferCommand command = commandFromTo(
+                lands, denverTime(TODAY, LocalTime.of(16, 30)),
+                source(EndpointSource.Kind.FLIGHT_ARRIVAL), TransferEndpointWindow.at(lands),
+                EndpointSource.NONE, null);
+
+        assertThat(command.execute(new PlanGroundTransferContext()).toList())
+                .hasSize(1);
+    }
+
+    @Test
+    void leavingBeforeTheFlightLandsNamesTheFlight() {
+        ZonedTimestamp lands = denverTime(TODAY, LocalTime.of(16, 0));
+
+        assertThatThrownBy(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(15, 30)), denverTime(TODAY, LocalTime.of(16, 30)),
+                source(EndpointSource.Kind.FLIGHT_ARRIVAL), TransferEndpointWindow.at(lands),
+                EndpointSource.NONE, null))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isEqualTo(List.of(new LegContradiction(TransferSide.ORIGIN, "Leaves before Flight arrives")));
+    }
+
+    @Test
+    void arrivingAMinuteAfterTheFlightDepartsIsRefusedUnderTheArrivalTime() {
+        ZonedTimestamp departs = denverTime(TODAY, LocalTime.of(11, 20));
+
+        assertThatThrownBy(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(10, 30)), denverTime(TODAY, LocalTime.of(11, 21)),
+                EndpointSource.NONE, null,
+                source(EndpointSource.Kind.FLIGHT_DEPARTURE), TransferEndpointWindow.at(departs)))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isEqualTo(List.of(new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs")));
+    }
+
+    @Test
+    void arrivingExactlyAsTheTrainDepartsIsAccepted() {
+        ZonedTimestamp departs = denverTime(TODAY, LocalTime.of(11, 20));
+        PlanGroundTransferCommand command = commandFromTo(
+                denverTime(TODAY, LocalTime.of(10, 30)), departs,
+                EndpointSource.NONE, null,
+                source(EndpointSource.Kind.TRAIN_DEPARTURE), TransferEndpointWindow.at(departs));
+
+        assertThat(command.execute(new PlanGroundTransferContext()).toList())
+                .hasSize(1);
+    }
+
+    @Test
+    void arrivingAfterTheTrainDepartsNamesTheTrain() {
+        ZonedTimestamp departs = denverTime(TODAY, LocalTime.of(11, 20));
+
+        assertThatThrownBy(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(10, 30)), denverTime(TODAY, LocalTime.of(11, 50)),
+                EndpointSource.NONE, null,
+                source(EndpointSource.Kind.TRAIN_DEPARTURE), TransferEndpointWindow.at(departs)))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isEqualTo(List.of(new LegContradiction(TransferSide.DESTINATION, "Arrives after Train departs")));
+    }
+
+    /** Every problem in one response: a hop between two legs can contradict both. */
+    @Test
+    void contradictingBothLegsReportsBothOriginFirst() {
+        ZonedTimestamp trainArrives = denverTime(TODAY, LocalTime.of(10, 0));
+        ZonedTimestamp flightDeparts = denverTime(TODAY, LocalTime.of(10, 40));
+
+        assertThatThrownBy(() -> commandFromTo(
+                denverTime(TODAY, LocalTime.of(9, 50)), denverTime(TODAY, LocalTime.of(10, 45)),
+                source(EndpointSource.Kind.TRAIN_ARRIVAL), TransferEndpointWindow.at(trainArrives),
+                source(EndpointSource.Kind.FLIGHT_DEPARTURE), TransferEndpointWindow.at(flightDeparts)))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .extracting(e -> ((TransferOffItsLeg) e).contradictions())
+                .isEqualTo(List.of(
+                        new LegContradiction(TransferSide.ORIGIN, "Leaves before Train arrives"),
+                        new LegContradiction(TransferSide.DESTINATION, "Arrives after Flight departs")));
+    }
+
+    /** Hotels and events keep the day check only (M4): leaving before check-out is the normal case. */
+    @Test
+    void aHotelOrEventEndIsNotHeldToItsTime() {
+        LocalDate day = LocalDate.of(2026, 9, 14);
+        var stay = new TransferEndpointWindow(
+                denverTime(day.minusDays(2), LocalTime.of(15, 0)), denverTime(day, LocalTime.of(11, 0)));
+        var gathering = new TransferEndpointWindow(
+                denverTime(day, LocalTime.of(19, 0)), denverTime(day, LocalTime.of(22, 0)));
+        PlanGroundTransferCommand command = commandFromTo(
+                denverTime(day, LocalTime.of(9, 0)), denverTime(day, LocalTime.of(23, 0)),
+                source(EndpointSource.Kind.HOTEL), stay,
+                source(EndpointSource.Kind.GATHERING), gathering);
+
+        assertThat(command.execute(new PlanGroundTransferContext()).toList())
+                .hasSize(1);
+    }
+
+    private static EndpointSource source(EndpointSource.Kind kind) {
+        return new EndpointSource(kind, "some-id");
+    }
+
+    private static PlanGroundTransferCommand commandFromTo(
             ZonedTimestamp departsAt, ZonedTimestamp arrivesAt,
-            TransferEndpointWindow origin, TransferEndpointWindow destination) {
+            EndpointSource originSource, TransferEndpointWindow originWindow,
+            EndpointSource destinationSource, TransferEndpointWindow destinationWindow) {
         return new PlanGroundTransferCommand(
                 GroundTransferId.random(),
                 "DEN", "", AIRPORT,
                 "", "Marriott Lone Tree", HOTEL,
-                departsAt, arrivesAt, "", origin, destination);
+                departsAt, arrivesAt, "",
+                originSource, destinationSource, originWindow, destinationWindow);
+    }
+
+    private static PlanGroundTransferCommand commandBetweenWindows(
+            ZonedTimestamp departsAt, ZonedTimestamp arrivesAt,
+            TransferEndpointWindow origin, TransferEndpointWindow destination) {
+        return commandFromTo(departsAt, arrivesAt,
+                EndpointSource.NONE, origin, EndpointSource.NONE, destination);
     }
 
     private static PlanGroundTransferCommand commandBetween(

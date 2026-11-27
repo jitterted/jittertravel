@@ -4,6 +4,7 @@ import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.AirportCityResolver;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.AirportZoneResolver;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.GatheringId;
@@ -15,6 +16,7 @@ import dev.ted.jittertravel.domain.Place;
 import dev.ted.jittertravel.domain.PrivateEventId;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
@@ -30,7 +32,8 @@ import java.util.UUID;
  *   <tr><th>Token</th><th>Resolves to</th></tr>
  *   <tr><td>{@code airport:DEN:<flightId>}<br>{@code airport:DEN}</td>
  *       <td>the code {@code DEN}, the city from {@link AirportCityResolver}, and the airport's zone.
- *           The leg is dropped: a transfer is between places, not between flights (D3)</td></tr>
+ *           The place is what the schedule matches, as ever (D3); the leg is kept only as the
+ *           endpoint's source, so the transfer can be told when that flight moves or goes</td></tr>
  *   <tr><td>{@code hotel:<bookingId>}</td>
  *       <td>the hotel's name and its {@link Address} copied <em>verbatim</em> (including
  *           {@code locationForMatching}), and the zone its address resolves to</td></tr>
@@ -58,7 +61,9 @@ import java.util.UUID;
  * <p>
  * Resolution happens server-side at submit time, and the address is <strong>snapshotted into the
  * command</strong>, never referenced live — changing the hotel later must not silently rewrite a
- * transfer already recorded.
+ * transfer already recorded. Each end also carries an {@link EndpointSource} naming the booking,
+ * leg or event it came from: the snapshot answers "what did I plan", the source "is it still true"
+ * ({@code docs/GroundTransferEndpointReferencesPlan.md}).
  */
 public class GroundTransferEndpointResolver {
 
@@ -124,8 +129,8 @@ public class GroundTransferEndpointResolver {
 
     /**
      * The token a flight leg's airport submits — {@code airport:DEN:<flightId>}. The airport is the
-     * place; the flight id says <em>which leg</em> offered it, and it exists for the form rather
-     * than for the write path — {@link #resolve} reads the code and drops the rest.
+     * place; the flight id says <em>which leg</em> offered it. It was added for the form, and is
+     * now also the source the write path records (below).
      * <p>
      * <strong>Why a leg at all, when a transfer is between places (D3).</strong> An option's
      * {@code value} is what a {@code <select>} is selected <em>by</em>. Two legs out of DEN used to
@@ -133,10 +138,12 @@ public class GroundTransferEndpointResolver {
      * {@code selected="selected"} and the browser took the last — a form preselected from a Sep 28
      * gap displayed the Oct 15 flight, while the value it submitted and the times it filled in were
      * the right ones (2026-09-12). The place cannot identify the option, so the option carries the
-     * occurrence too. Nothing about the stored event changes.
+     * occurrence too.
      * <p>
-     * A bare {@code airport:DEN} still resolves and still means the same airport, so the leg is
-     * never load-bearing. Where "is this the same place?" is asked, ask {@link #placeToken}.
+     * <strong>Since 2026-11-26 the leg is load-bearing:</strong> it becomes the end's
+     * {@link EndpointSource}, the flight whose cancellation or move makes the transfer stale. A bare
+     * {@code airport:DEN} still resolves to the same airport, pointing at no flight. Where "is this
+     * the same place?" is asked, ask {@link #placeToken}.
      */
     public static String airportToken(AirportCode airport, FlightId flightId) {
         return AIRPORT_PREFIX + airport.code() + ":" + flightId.id();
@@ -166,17 +173,33 @@ public class GroundTransferEndpointResolver {
     }
 
     /**
+     * The end the transfer leaves from. An airport left from is the airport a flight landed at, so
+     * its leg is recorded as that flight's arrival.
+     *
      * @throws UnknownTransferEndpoint when the token has no recognized prefix, or names a hotel
      *         booking that no longer exists (cancelled between GET and POST).
      * @throws ZoneResolutionException when the airport code or the hotel's address is one the
      *         curated tables do not know.
      */
-    public TransferEndpoint resolve(String token) {
+    public TransferEndpoint resolveOrigin(String token) {
+        return resolve(token, TransferSide.ORIGIN);
+    }
+
+    /** The end the transfer goes to; an airport reached is where a flight departs from. */
+    public TransferEndpoint resolveDestination(String token) {
+        return resolve(token, TransferSide.DESTINATION);
+    }
+
+    /**
+     * {@code side} matters only for an airport: a station's token names its own end, and every
+     * other kind is one place whichever side it is on.
+     */
+    private TransferEndpoint resolve(String token, TransferSide side) {
         if (token == null || token.isBlank()) {
             throw new UnknownTransferEndpoint("Pick a place for each end");
         }
         if (token.startsWith(AIRPORT_PREFIX)) {
-            return airportEndpoint(token.substring(AIRPORT_PREFIX.length()));
+            return airportEndpoint(token.substring(AIRPORT_PREFIX.length()), side);
         }
         if (token.startsWith(HOTEL_PREFIX)) {
             return hotelEndpoint(token.substring(HOTEL_PREFIX.length()));
@@ -238,7 +261,8 @@ public class GroundTransferEndpointResolver {
                 .orElseThrow(() -> new UnknownTransferEndpoint(
                         "That conference is no longer available"));
         return new TransferEndpoint("", conference.venueName(), conference.venueAddress(),
-                conference.startDate().zone());
+                conference.startDate().zone(),
+                new EndpointSource(EndpointSource.Kind.CONFERENCE, conferenceId.id().toString()));
     }
 
     private ConferenceId parseConferenceId(String rawConferenceId, String wholeToken) {
@@ -256,11 +280,13 @@ public class GroundTransferEndpointResolver {
      * which is what the transfer's own record says about a place; the title is the form's label.
      */
     private TransferEndpoint gatheringEndpoint(String rawGatheringId) {
-        GatheringDetailsView gathering = gatheringDetails.findById(parseGatheringId(rawGatheringId))
+        GatheringId gatheringId = parseGatheringId(rawGatheringId);
+        GatheringDetailsView gathering = gatheringDetails.findById(gatheringId)
                 .orElseThrow(() -> new UnknownTransferEndpoint(
                         "That gathering is no longer available"));
         return new TransferEndpoint("", gathering.venueName(), gathering.location(),
-                gathering.startsAt().zone());
+                gathering.startsAt().zone(),
+                new EndpointSource(EndpointSource.Kind.GATHERING, gatheringId.id().toString()));
     }
 
     private GatheringId parseGatheringId(String rawGatheringId) {
@@ -271,8 +297,9 @@ public class GroundTransferEndpointResolver {
         }
     }
 
-    private TransferEndpoint airportEndpoint(String rawEndpoint) {
+    private TransferEndpoint airportEndpoint(String rawEndpoint, TransferSide side) {
         AirportCode airport = parseAirportCode(codePartOf(rawEndpoint));
+        EndpointSource source = legOf(rawEndpoint, side);
         // The same derivation the gap report and the options list use, so what gets frozen into the
         // event is the place the schedule will look for when it decides the gap is closed.
         String city = Place.of(airport, airportCities).value();
@@ -283,7 +310,29 @@ public class GroundTransferEndpointResolver {
         // is what left four DEN transfers with no country (docs/LocationDataCleanupPlan.md §4.3).
         Address address = airportCities.addressFor(airport.code())
                                        .orElse(new Address("", city, "", "", "", city));
-        return new TransferEndpoint(airport.code(), "", address, airportZones.resolve(airport));
+        return new TransferEndpoint(airport.code(), "", address, airportZones.resolve(airport), source);
+    }
+
+    /**
+     * The flight an airport token's leg names, as the arrival it was left from or the departure it
+     * was reached for. A bare {@code airport:DEN} names no flight and points at nothing. The leg was
+     * only ever for the form; now it is what can be cancelled or moved under the transfer, so one
+     * that is not a flight id is refused rather than stored.
+     */
+    private static EndpointSource legOf(String rawEndpoint, TransferSide side) {
+        int leg = rawEndpoint.indexOf(':');
+        if (leg < 0) {
+            return EndpointSource.NONE;
+        }
+        try {
+            FlightId flightId = FlightId.of(UUID.fromString(rawEndpoint.substring(leg + 1)));
+            return new EndpointSource(side == TransferSide.ORIGIN
+                                              ? EndpointSource.Kind.FLIGHT_ARRIVAL
+                                              : EndpointSource.Kind.FLIGHT_DEPARTURE,
+                                      flightId.id().toString());
+        } catch (IllegalArgumentException e) {
+            throw new UnknownTransferEndpoint("Not an airport: " + AIRPORT_PREFIX + rawEndpoint);
+        }
     }
 
     /**
@@ -313,7 +362,8 @@ public class GroundTransferEndpointResolver {
         // schedule timeline matches the transfer against, so re-deriving it here could silently
         // disagree with the stay it is meant to connect to.
         return new TransferEndpoint("", hotel.hotelName(), hotel.address(),
-                locationZones.resolve(hotel.address()));
+                locationZones.resolve(hotel.address()),
+                new EndpointSource(EndpointSource.Kind.HOTEL, bookingId.id().toString()));
     }
 
     /**
@@ -335,7 +385,8 @@ public class GroundTransferEndpointResolver {
             throw new UnknownTransferEndpoint("Not a train station: " + wholeToken);
         }
         String rawTripId = rawEndpoint.substring(0, rawEndpoint.lastIndexOf(':'));
-        TrainDetailsView trip = trainDetails.findById(parseTripId(rawTripId, wholeToken))
+        TrainTripId tripId = parseTripId(rawTripId, wholeToken);
+        TrainDetailsView trip = trainDetails.findById(tripId)
                 .orElseThrow(() -> new UnknownTransferEndpoint(
                         "That train trip is no longer available"));
         TrainStationAddress station = arrival ? trip.arrivalStation() : trip.departureStation();
@@ -343,7 +394,10 @@ public class GroundTransferEndpointResolver {
         return new TransferEndpoint("", station.name(),
                 new Address("", station.city(), "", "", station.country(),
                         Place.of(station).value()),
-                moment.zone());
+                moment.zone(),
+                new EndpointSource(arrival ? EndpointSource.Kind.TRAIN_ARRIVAL
+                                           : EndpointSource.Kind.TRAIN_DEPARTURE,
+                                   tripId.id().toString()));
     }
 
     private TrainTripId parseTripId(String rawTripId, String wholeToken) {

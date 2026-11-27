@@ -35,8 +35,8 @@ public class PlanGroundTransferHandler {
                 GroundTransferEndpointResolver.placeToken(request.destination()))) {
             throw new SameTransferEndpoints("A transfer needs two different places");
         }
-        TransferEndpoint origin = endpoints.resolve(request.origin());
-        TransferEndpoint destination = endpoints.resolve(request.destination());
+        TransferEndpoint origin = endpoints.resolveOrigin(request.origin());
+        TransferEndpoint destination = endpoints.resolveDestination(request.destination());
         ZoneId zone = origin.zone();
         return new PlanGroundTransferCommand(
                 GroundTransferId.of(UUID.fromString(request.groundTransferId())),
@@ -45,6 +45,8 @@ public class PlanGroundTransferHandler {
                 ZonedTimestamp.fromLocal(request.date().atTime(request.departureTime()), zone),
                 ZonedTimestamp.fromLocal(request.date().atTime(request.arrivalTime()), zone),
                 mode(request),
+                origin.source(),
+                destination.source(),
                 endpoints.originWindow(request.origin()).orElse(null),
                 endpoints.destinationWindow(request.destination()).orElse(null)
         );

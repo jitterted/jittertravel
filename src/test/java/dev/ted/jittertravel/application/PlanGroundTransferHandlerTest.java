@@ -3,6 +3,7 @@ package dev.ted.jittertravel.application;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.AirportZoneResolver;
 import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
@@ -21,6 +22,7 @@ import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferOffItsLeg;
 import dev.ted.jittertravel.domain.ZoneResolutionException;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -268,7 +270,7 @@ class PlanGroundTransferHandlerTest {
     @Test
     void aTrainDepartureTokenResolvesToTheOtherStation() {
         PlanGroundTransferCommand command = handler.handle(
-                request("airport:DEN", "train:" + TRIP.id() + ":departure", bookedTrain()));
+                beforeTheTrainLeaves("airport:FRA", "train:" + TRIP.id() + ":departure", bookedTrain()));
 
         assertThat(command.destinationName())
                 .isEqualTo("Berlin Hbf");
@@ -294,7 +296,7 @@ class PlanGroundTransferHandlerTest {
         PlanGroundTransferCommand fromArrival = handler.handle(
                 request("train:" + TRIP.id() + ":arrival", "airport:DEN", crossZoneTrip));
         PlanGroundTransferCommand toDeparture = handler.handle(
-                request("airport:DEN", "train:" + TRIP.id() + ":departure", crossZoneTrip));
+                beforeTheTrainLeaves("airport:FRA", "train:" + TRIP.id() + ":departure", crossZoneTrip));
 
         assertThat(fromArrival.departsAt().zone())
                 .as("an origin that is the arrival station is stamped in the arrival's zone")
@@ -557,6 +559,114 @@ class PlanGroundTransferHandlerTest {
                 .hasMessage("Not a conference: conference:not-a-uuid");
     }
 
+    // What each end was picked from rides on the command, so a transfer can later be told that its
+    // hotel was cancelled or its train moved (docs/GroundTransferEndpointReferencesPlan.md).
+
+    @Test
+    void aHotelEndRemembersItsBooking() {
+        PlanGroundTransferCommand command = handler.handle(
+                request("airport:DEN", "hotel:" + BOOKING.id(), bookedHotel()));
+
+        assertThat(command.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL, BOOKING.id().toString()));
+    }
+
+    /** The airport token's leg was only ever for the form; now it says which flight can move. */
+    @Test
+    void anAirportLeftFromIsTheArrivalOfTheFlightThatLandedThere() {
+        FlightId flight = FlightId.random();
+
+        PlanGroundTransferCommand command = handler.handle(
+                request("airport:DEN:" + flight.id(), "hotel:" + BOOKING.id(), bookedHotel()));
+
+        assertThat(command.originSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, flight.id().toString()));
+    }
+
+    @Test
+    void anAirportReachedIsTheDepartureOfTheFlightThatLeavesFromThere() {
+        FlightId flight = FlightId.random();
+
+        PlanGroundTransferCommand command = handler.handle(
+                request("hotel:" + BOOKING.id(), "airport:DEN:" + flight.id(), bookedHotel()));
+
+        assertThat(command.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_DEPARTURE, flight.id().toString()));
+    }
+
+    /** A bare airport was never offered by a leg, so there is nothing that could move under it. */
+    @Test
+    void aBareAirportPointsAtNothing() {
+        PlanGroundTransferCommand command = handler.handle(
+                request("airport:DEN", "hotel:" + BOOKING.id(), bookedHotel()));
+
+        assertThat(command.originSource())
+                .isEqualTo(EndpointSource.NONE);
+    }
+
+    @Test
+    void anAirportTokenWhoseLegIsNotAFlightIdIsRejected() {
+        assertThatThrownBy(() -> handler.handle(
+                request("airport:DEN:not-a-uuid", "hotel:" + BOOKING.id(), bookedHotel())))
+                .isInstanceOf(UnknownTransferEndpoint.class)
+                .hasMessage("Not an airport: airport:DEN:not-a-uuid");
+    }
+
+    @Test
+    void eachStationEndRemembersItsTripAndWhichEndItIs() {
+        PlanGroundTransferCommand fromArrival = handler.handle(
+                request("train:" + TRIP.id() + ":arrival", "airport:DEN", bookedTrain()));
+        PlanGroundTransferCommand toDeparture = handler.handle(
+                beforeTheTrainLeaves("airport:FRA", "train:" + TRIP.id() + ":departure", bookedTrain()));
+
+        assertThat(fromArrival.originSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.TRAIN_ARRIVAL, TRIP.id().toString()));
+        assertThat(toDeparture.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.TRAIN_DEPARTURE, TRIP.id().toString()));
+    }
+
+    @Test
+    void aGatheringConferenceOrPrivateEventEndRemembersItsEvent() {
+        var fixture = new PrivateEventTransferFixture();
+
+        PlanGroundTransferCommand toGathering = handler.handle(
+                request("hotel:" + BOOKING.id(), "gathering:" + GATHERING.id(),
+                        bookedHotel(), plannedGathering()));
+        PlanGroundTransferCommand toConference = handler.handle(
+                request("hotel:" + BOOKING.id(), "conference:" + CONFERENCE.id(), plannedConference()));
+        PlanGroundTransferCommand toPrivateEvent = handler.handle(
+                request("hotel:" + BOOKING.id(), "private-event:" + fixture.dinnerId().id(),
+                        stored(fixture.dinner()), stored(fixture.matchedInAnotherCity())));
+
+        assertThat(toGathering.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.GATHERING, GATHERING.id().toString()));
+        assertThat(toConference.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.CONFERENCE, CONFERENCE.id().toString()));
+        assertThat(toPrivateEvent.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.PRIVATE_EVENT,
+                                              fixture.dinnerId().id().toString()));
+    }
+
+    /** The source and the window meet in the command: a real train token is held to its arrival. */
+    @Test
+    void leavingTheStationBeforeTheTrainGetsInIsRefused() {
+        assertThatThrownBy(() -> handler.handle(requestAt(
+                "train:" + TRIP.id() + ":arrival", "airport:FRA",
+                LocalTime.of(10, 30), LocalTime.of(11, 30), bookedTrain())))
+                .isInstanceOf(TransferOffItsLeg.class)
+                .hasMessage("Leaves before Train arrives");
+    }
+
+    /** A hand-made POST in capitals still names the same booking, so it is stored as the form spells it. */
+    @Test
+    void aSourceIdIsStoredInTheCaseTheFormOffersIt() {
+        PlanGroundTransferCommand command = handler.handle(
+                request("airport:DEN", "hotel:" + BOOKING.id().toString().toUpperCase(), bookedHotel()));
+
+        assertThat(command.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL, BOOKING.id().toString()));
+    }
+
     private static StoredEvent plannedConference() {
         return stored(new ConferencePlanned(CONFERENCE, "Craft Conf",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 8, 0), DENVER),
@@ -573,14 +683,29 @@ class PlanGroundTransferHandlerTest {
     }
 
     private PlanGroundTransferRequest request(String origin, String destination, StoredEvent... history) {
+        return requestAt(origin, destination, LocalTime.of(12, 0), LocalTime.of(12, 45), history);
+    }
+
+    /**
+     * A hop that reaches the train before its 05:00 departure, in the station's own zone — which is
+     * why the origin is a German airport: the transfer is stamped in the origin's zone, and from
+     * Denver no time on the 14th is early enough.
+     */
+    private PlanGroundTransferRequest beforeTheTrainLeaves(String origin, String destination,
+                                                           StoredEvent... history) {
+        return requestAt(origin, destination, LocalTime.of(4, 0), LocalTime.of(4, 30), history);
+    }
+
+    private PlanGroundTransferRequest requestAt(String origin, String destination,
+                                                LocalTime departs, LocalTime arrives,
+                                                StoredEvent... history) {
         hotelDetails.handle(Stream.of(history));
         trainDetails.handle(Stream.of(history));
         gatheringDetails.handle(Stream.of(history));
         conferences.handle(Stream.of(history));
         transferEndpoints.handle(Stream.of(history));
         return new PlanGroundTransferRequest(UUID.randomUUID().toString(), origin, destination,
-                                             null, LocalDate.of(2026, 9, 14),
-                                             LocalTime.of(12, 0), LocalTime.of(12, 45));
+                                             null, LocalDate.of(2026, 9, 14), departs, arrives);
     }
 
     private static StoredEvent bookedHotel() {

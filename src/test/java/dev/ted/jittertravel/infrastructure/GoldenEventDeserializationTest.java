@@ -18,6 +18,7 @@ import dev.ted.jittertravel.domain.FlightItineraryBooked;
 import dev.ted.jittertravel.domain.FlightItineraryCancelled;
 import dev.ted.jittertravel.domain.FlightItineraryChanged;
 import dev.ted.jittertravel.domain.FlightItineraryRebooked;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightChanged;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
@@ -1032,6 +1033,60 @@ class GoldenEventDeserializationTest {
                 .as("this sample predates the mode field, and a payload without one is not broken "
                     + "by it — that is what makes the addition an additive change")
                 .isEmpty();
+        assertThat(event.originSource())
+                .as("this sample predates the endpoint sources too: a transfer planned before them "
+                    + "points at nothing, and is never reported as stale")
+                .isEqualTo(EndpointSource.NONE);
+        assertThat(event.destinationSource())
+                .isEqualTo(EndpointSource.NONE);
+    }
+
+    /**
+     * The same event once it remembers what each end was picked from. The samples above are left
+     * as they were: together they say that a transfer stored before the sources existed reads back
+     * as pointing at nothing, and one stored after reads back pointing at its hotel and flight.
+     */
+    @Test
+    void groundTransferPlannedWithEndpointSourcesSampleDeserializes() {
+        String json = """
+                {
+                  "groundTransferId": {"id": "77777777-7777-7777-7777-777777777777"},
+                  "originAirportCode": "DEN",
+                  "originName": "",
+                  "origin": {
+                    "street": "",
+                    "city": "Denver",
+                    "region": "",
+                    "postalCode": "",
+                    "country": "",
+                    "locationForMatching": "Denver"
+                  },
+                  "destinationAirportCode": "",
+                  "destinationName": "Marriott Lone Tree",
+                  "destination": {
+                    "street": "10345 Park Meadows Dr",
+                    "city": "Lone Tree",
+                    "region": "CO",
+                    "postalCode": "80124",
+                    "country": "US",
+                    "locationForMatching": "Lone Tree"
+                  },
+                  "departsAt": {"utc": "2026-09-14T18:00:00Z", "zone": "America/Denver"},
+                  "arrivesAt": {"utc": "2026-09-14T18:45:00Z", "zone": "America/Denver"},
+                  "mode": "A16 hotel shuttle",
+                  "originSource": {"kind": "FLIGHT_ARRIVAL", "id": "88888888-8888-8888-8888-888888888888"},
+                  "destinationSource": {"kind": "HOTEL", "id": "99999999-9999-9999-9999-999999999999"}
+                }
+                """;
+
+        GroundTransferPlanned event = deserialize(json, GroundTransferPlanned.class);
+
+        assertThat(event.originSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL,
+                                              "88888888-8888-8888-8888-888888888888"));
+        assertThat(event.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL,
+                                              "99999999-9999-9999-9999-999999999999"));
     }
 
     /**

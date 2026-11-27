@@ -25,6 +25,12 @@ package dev.ted.jittertravel.domain;
  * nothing branches on it. Blank means "not recorded". It never reaches the anonymous calendar:
  * a line name is a service identifier, like a train's {@code serviceId}, and "Susan is driving" is
  * a third party — {@code PublicCalendarProjector} does not read this field.
+ * <p>
+ * <strong>{@code originSource}/{@code destinationSource} say what each end was picked from</strong>
+ * (see {@link EndpointSource}), so a transfer can be reported when the hotel, leg or event at one of
+ * its ends is cancelled or moves. Additive, like {@code mode}: a payload stored before them binds
+ * null, read as {@link EndpointSource#NONE}. They are private too — a booking id would tie a public
+ * transfer to a private hotel — and {@code PublicCalendarProjector} does not read them.
  */
 public record GroundTransferPlanned(
         GroundTransferId groundTransferId,
@@ -36,7 +42,9 @@ public record GroundTransferPlanned(
         Address destination,
         ZonedTimestamp departsAt,
         ZonedTimestamp arrivesAt,
-        String mode
+        String mode,
+        EndpointSource originSource,
+        EndpointSource destinationSource
 ) implements Event {
     public GroundTransferPlanned {
         originAirportCode = blankWhenNull(originAirportCode);
@@ -48,6 +56,22 @@ public record GroundTransferPlanned(
         // compares, so a stray space costs nothing. The fields that *are* compared normalize
         // themselves — see Address, which both endpoints are.
         mode = blankWhenNull(mode);
+        // Same story: null is a payload from before the sources existed, which points at nothing.
+        originSource = originSource == null ? EndpointSource.NONE : originSource;
+        destinationSource = destinationSource == null ? EndpointSource.NONE : destinationSource;
+    }
+
+    /**
+     * Convenience overload for call sites that are not about endpoint sources: both ends point at
+     * nothing. Not used by Jackson, which binds through the canonical constructor.
+     */
+    public GroundTransferPlanned(GroundTransferId groundTransferId,
+                                 String originAirportCode, String originName, Address origin,
+                                 String destinationAirportCode, String destinationName, Address destination,
+                                 ZonedTimestamp departsAt, ZonedTimestamp arrivesAt, String mode) {
+        this(groundTransferId, originAirportCode, originName, origin,
+             destinationAirportCode, destinationName, destination, departsAt, arrivesAt, mode,
+             EndpointSource.NONE, EndpointSource.NONE);
     }
 
     private static String blankWhenNull(String value) {

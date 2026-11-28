@@ -1,0 +1,449 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Mockup for docs/HomeAreaPlan.md.
+     Decided 2026-11-27 (Ted): per place; hotel nights in the home area are banded as away; the fix is
+     one more option, labelled "Home area"; configured cities stay in config. Parts A and B show those.
+     B corrected the same day: two fixes are two chips on a calendar band (wrapping when narrow), never a menu.
+     Also decided: C2 (the confirmation page lists what it clears) and D1 (Remove is a button that posts at once,
+     and PlaceRemovedFromHomeArea records removedAt in its payload).
+     JavaOne 2027 and Redwood Shores are public calendar facts; nothing here names a hotel. -->
+<title>Home Area Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one section per surface, each a picture of the real page at real width; before/after or options side by side. */
+:root {
+  --bg: #f6f7f9;
+  --fg: #1c2230;
+  --muted: #5b6475;
+  --rule: #dde1e8;
+  --panel: #ffffff;
+  --pick: #b45309;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The app previews are pictures of the real (light-only) pages, so their colours are fixed. */
+  --app-bg: #ffffff;
+  --app-text: #212529;
+  --app-muted: #495057;
+  --app-accent: #4f46e5;
+  --app-border: #dee2e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26; --pick: #fb923c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26; --pick: #fb923c;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; }
+p { margin: 0; max-width: 70ch; }
+.intro { display: grid; gap: 12px; }
+.status { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.status ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
+.surface { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.surface-head { display: grid; gap: 6px; }
+.why { color: var(--muted); font-size: 0.92rem; }
+.tag { justify-self: start; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.tag--q { color: var(--pick); border-color: var(--pick); }
+.compare { display: flex; flex-wrap: wrap; gap: 18px; }
+.side { display: grid; gap: 8px; flex: 1 1 300px; min-width: 0; align-content: start; }
+.side-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.side-label.rec { color: var(--pick); }
+.side-note { font-size: 0.85rem; color: var(--muted); }
+.side-note strong { color: var(--fg); }
+.notes ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; max-width: 74ch; }
+code { font-size: 0.88em; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; }
+.table-scroll { overflow-x: auto; }
+table.facts { border-collapse: collapse; font-size: 0.88rem; min-width: 560px; }
+table.facts th, table.facts td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.facts th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* ---- Shared app frame ---- */
+.app { background: var(--app-bg); color: var(--app-text); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; min-width: 0; }
+.app-url { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.72rem; color: var(--app-muted); margin-bottom: 8px; overflow-wrap: anywhere; }
+.app h1 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1.5rem; margin: 0 0 0.6rem; }
+
+/* ---- /schedule-problems list, copied from ScheduleProblemsRenderer.CSS ---- */
+.column-heading { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 0.6rem; }
+.column-heading--travel { color: #92400e; }
+.column-heading--hotel { color: #1e40af; }
+.problem-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.problem-card { border-left: 4px solid transparent; border-radius: 0 6px 6px 0; padding: 0.6rem 0.85rem; }
+.problem-card--missing-travel { border-left-color: #b45309; background: #fef3c7; }
+.problem-card--missing-hotel { border-left-color: #1d4ed8; background: #dbeafe; }
+.problem-title { font-weight: 600; font-size: 0.9rem; color: #1f2937; }
+.problem-detail { font-size: 0.82rem; color: #374151; margin-top: 0.15rem; }
+.fix-slot { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; color: #1f2937; background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.15); border-radius: 5px; padding: 0.15rem 0.5rem; }
+a.fix-summary { color: #1f2937; text-decoration: none; }
+.new-item { outline: 2px dashed #b45309; outline-offset: 1px; }
+
+/* ---- DisclosureMenu.CSS ---- */
+.disclosure-menu { position: relative; }
+.disclosure-menu > summary { display: block; list-style: none; cursor: pointer; }
+.disclosure-menu > summary::-webkit-details-marker { display: none; }
+.disclosure-menu-list { position: absolute; top: 100%; left: 0; z-index: 5; min-width: 160px; margin-top: 2px; padding: 4px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid darkgray; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+.disclosure-menu:not([open]) .disclosure-menu-list { display: none; }
+.disclosure-menu-item { padding: 8px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; color: #495057; text-decoration: none; white-space: nowrap; }
+.menu-room { padding-bottom: 150px; }
+
+/* ---- /schedule-problems?view=calendar, copied from ProblemCalendarRenderer.CSS ---- */
+.pc-scroll { overflow-x: auto; max-width: 820px; box-sizing: border-box; }
+/* New: a band with two or three fixes carries one chip per fix, wrapping under the text when the band is narrow. */
+.pc-band { flex-wrap: wrap; }
+.pc-band-fixes { display: flex; flex-wrap: wrap; gap: 3px; }
+a.pc-band-fix { color: inherit; text-decoration: none; }
+/* With no link or menu wrapping it, the band itself must fill its anchor's grid span. */
+.pc-band-anchor > .pc-band { flex: 1; min-width: 0; }
+.pc-container { border-left: 1px solid darkgray; border-top: 1px solid darkgray; border-bottom: 1px solid darkgray; min-width: 620px; }
+.pc-header, .pc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.pc-header div { text-align: center; font-weight: 600; font-size: 0.9rem; padding: 10px 0; color: #495057; background: #f8f9fa; border-bottom: 1px solid #dee2e6; border-right: 1px solid #dee2e6; }
+.pc-day-cell { grid-row: 1; min-height: 32px; padding: 4px 6px; box-sizing: border-box; border-top: 1px solid darkgray; border-bottom: 1px solid #dee2e6; border-right: 1px solid #dee2e6; }
+.pc-day-number { font-size: 0.85rem; font-weight: 700; color: #495057; }
+.pc-lane-cell { min-height: 26px; box-sizing: border-box; border-right: 1px solid #dee2e6; }
+.pc-context { display: flex; align-items: flex-end; overflow: hidden; margin: 2px 3px; border-radius: 5px; background: rgba(107,114,128,0.14); border: 1px solid rgba(107,114,128,0.35); }
+.pc-context-label { min-width: 0; padding: 0 5px 3px; font-size: 0.7rem; color: #4b5563; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-band { display: flex; align-items: center; gap: 4px; margin: 2px 3px; padding: 3px 6px; border-radius: 5px; border-left: 4px solid transparent; overflow-wrap: anywhere; background: rgba(254,243,199,0.85); color: #78350f; }
+.pc-band--to-right { margin-right: 0; border-radius: 5px 0 0 5px; }
+.pc-band--bed { border-left-color: #1d4ed8; }
+.pc-band--travel { border-left-color: #b45309; }
+.pc-band-text { flex: 1; min-width: 0; }
+.pc-band-title { font-weight: 600; font-size: 0.82rem; }
+.pc-band-detail { font-size: 0.75rem; margin-top: 0.1rem; }
+.pc-band-fix { flex-shrink: 0; white-space: nowrap; font-size: 0.68rem; font-weight: 700; line-height: 1.5; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.2); border-radius: 4px; padding: 0 4px; }
+.pc-band-anchor { position: relative; display: flex; }
+.pc-band-anchor > .disclosure-menu { display: flex; flex: 1; min-width: 0; }
+.pc-band-summary { display: flex; flex: 1; min-width: 0; cursor: pointer; }
+.pc-band-summary > .pc-band { flex: 1; min-width: 0; }
+.pc-band-link { display: flex; flex: 1; min-width: 0; text-decoration: none; color: inherit; }
+.pc-band-link > .pc-band { flex: 1; min-width: 0; }
+
+/* ---- site.css: problem-context banner and form button ---- */
+.problem-context { background: #fef3c7; color: #78350f; border-left: 4px solid #b45309; border-radius: 6px; padding: 0.6rem 0.8rem; margin-bottom: 1rem; font-size: 0.85rem; }
+.problem-context--bed { border-left-color: #1d4ed8; }
+.problem-context-title { font-weight: 600; }
+.problem-context-detail { margin-top: 2px; }
+.problem-context-causes { margin: 0.4rem 0 0; padding-left: 1.1rem; opacity: 0.9; }
+.problem-context-back { display: inline-block; margin-top: 0.5rem; color: #78350f; text-decoration: none; font-weight: 600; }
+.app-button { background: var(--app-accent); color: #fff; border: none; border-radius: 6px; padding: 0.45rem 1.4rem; font-size: 0.95rem; font-family: inherit; cursor: pointer; }
+.app-button--small { padding: 0.2rem 0.8rem; font-size: 0.82rem; }
+.app-link { color: var(--app-accent); text-decoration: underline; font-size: 0.85rem; }
+.app p { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.app ul.clears { margin: 0 0 0.8rem; padding-left: 1.2rem; font-size: 0.9rem; }
+.app .hint { color: var(--app-muted); font-size: 0.85rem; }
+
+/* ---- /home-area list (new) ---- */
+.home-list { list-style: none; margin: 0 0 0.8rem; padding: 0; border-top: 1px solid var(--app-border); }
+.home-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.5rem 0.2rem; border-bottom: 1px solid var(--app-border); font-size: 0.95rem; }
+.home-list .configured { color: var(--app-muted); font-size: 0.8rem; }
+.home-section { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--app-muted); margin: 0.8rem 0 0.4rem; }
+.bin { width: 18px; height: 18px; fill: var(--app-muted); }
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Home area</h1>
+    <p>Mockup for <code>docs/HomeAreaPlan.md</code>. The example is JavaOne 2027 in Redwood Shores, Mar 23–25, between two SFO flights, with no hotel booked. That is probe A in the plan: two travel problems and nine nights of missing hotel.</p>
+  </div>
+
+  <div class="status">
+    <strong>Already decided (Ted, 2026-11-27)</strong>
+    <ul>
+      <li>The fact is about a place: "Redwood Shores is in my home area".</li>
+      <li>The fix is labelled <strong>Home area</strong>, and it is one more option. Up to three fixes are links, and above three a menu (parts A and B).</li>
+      <li>Hotel nights in the home area still show the away band. The configured cities stay in config.</li>
+    </ul>
+    <strong>Decided from this mockup</strong>
+    <ul>
+      <li><strong>C2</strong>: the confirmation page lists the problems it clears.</li>
+      <li><strong>D1</strong>: Remove is a button that posts at once, and the event records when (<code>removedAt</code>).</li>
+    </ul>
+  </div>
+
+  <!-- ===================== A: list view ===================== -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">A · decided</span>
+      <h2>/schedule-problems, list view</h2>
+      <p class="why">Missing travel already has three links, so a fourth fix turns the row into the <code>Fix ▾</code> menu (shown open). Missing hotel goes from one link to two. The new item has a dashed outline here only.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label">Today</div>
+        <div class="app">
+          <p class="column-heading column-heading--travel">Missing Travel</p>
+          <div class="problem-list">
+            <div class="problem-card problem-card--missing-travel">
+              <div class="problem-title">San Francisco → Redwood Shores</div>
+              <div class="problem-detail">Nothing booked — needed by Mar 23, 9:00 AM</div>
+              <div class="fix-slot">
+                <a class="fix-summary" href="#">Book flight →</a>
+                <a class="fix-summary" href="#">Book train →</a>
+                <a class="fix-summary" href="#">Ground transfer →</a>
+              </div>
+            </div>
+          </div>
+          <p class="column-heading column-heading--hotel" style="margin-top:1rem">Missing Hotel</p>
+          <div class="problem-list">
+            <div class="problem-card problem-card--missing-hotel">
+              <div class="problem-title">Redwood Shores — for JavaOne 2027</div>
+              <div class="problem-detail">No hotel covering checking in on Mar 23, 2027 through check out on Apr 1, 2027</div>
+              <div class="fix-slot"><a class="fix-summary" href="#">Book hotel →</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="side-label rec">With this plan</div>
+        <div class="app menu-room">
+          <p class="column-heading column-heading--travel">Missing Travel</p>
+          <div class="problem-list">
+            <div class="problem-card problem-card--missing-travel">
+              <div class="problem-title">San Francisco → Redwood Shores</div>
+              <div class="problem-detail">Nothing booked — needed by Mar 23, 9:00 AM</div>
+              <div class="fix-slot">
+                <details class="disclosure-menu" open>
+                  <summary class="fix-summary">Fix &#9662;</summary>
+                  <div class="disclosure-menu-list">
+                    <a class="disclosure-menu-item" href="#">Book flight</a>
+                    <a class="disclosure-menu-item" href="#">Book train</a>
+                    <a class="disclosure-menu-item" href="#">Ground transfer</a>
+                    <a class="disclosure-menu-item new-item" href="#">Home area</a>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app">
+          <p class="column-heading column-heading--hotel">Missing Hotel</p>
+          <div class="problem-list">
+            <div class="problem-card problem-card--missing-hotel">
+              <div class="problem-title">Redwood Shores — for JavaOne 2027</div>
+              <div class="problem-detail">No hotel covering checking in on Mar 23, 2027 through check out on Apr 1, 2027</div>
+              <div class="fix-slot">
+                <a class="fix-summary" href="#">Book hotel →</a>
+                <a class="fix-summary new-item" href="#">Home area →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="side-note">Shown only where it means something: on a missing hotel always, and on missing travel only when exactly one end is home. Lone Tree → Centennial would not get it.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== B: calendar view ===================== -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">B · decided</span>
+      <h2>/schedule-problems, calendar view</h2>
+      <p class="why">The week of Mar 21, 2027, at iPad portrait width (820px). Today the hotel band is a single link: the whole band is "Book hotel". With two fixes the band carries two chips, each its own link, and the band itself is no longer a link. The travel band has four fixes, so it stays a menu and gains one item. (This replaces the first version, which turned the hotel band into a menu.)</p>
+    </div>
+    <div class="side-label">Today</div>
+    <div class="app pc-scroll">
+      <div class="pc-container">
+        <div class="pc-header"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+        <div class="pc-week">
+          <div class="pc-day-cell" style="grid-column:1"><span class="pc-day-number">21</span></div>
+          <div class="pc-day-cell" style="grid-column:2"><span class="pc-day-number">22</span></div>
+          <div class="pc-day-cell" style="grid-column:3"><span class="pc-day-number">23</span></div>
+          <div class="pc-day-cell" style="grid-column:4"><span class="pc-day-number">24</span></div>
+          <div class="pc-day-cell" style="grid-column:5"><span class="pc-day-number">25</span></div>
+          <div class="pc-day-cell" style="grid-column:6"><span class="pc-day-number">26</span></div>
+          <div class="pc-day-cell" style="grid-column:7"><span class="pc-day-number">27</span></div>
+          <div class="pc-context" style="grid-column:3 / span 3; grid-row:2;"><span class="pc-context-label">JavaOne 2027, Redwood Shores</span></div>
+          <div class="pc-band-anchor" style="grid-column:3 / span 1; grid-row:3;">
+            <details class="disclosure-menu"><summary class="pc-band-summary"><div class="pc-band pc-band--travel"><div class="pc-band-text"><div class="pc-band-title">No travel — San Francisco → Redwood Shores</div><div class="pc-band-detail">Nothing booked · needed by 9:00 AM</div></div><span class="pc-band-fix">Fix &#9662;</span></div></summary>
+              <div class="disclosure-menu-list"><a class="disclosure-menu-item" href="#">Book flight</a><a class="disclosure-menu-item" href="#">Book train</a><a class="disclosure-menu-item" href="#">Ground transfer</a></div></details>
+          </div>
+          <div class="pc-band-anchor" style="grid-column:3 / span 5; grid-row:4;">
+            <a class="pc-band-link" href="#"><div class="pc-band pc-band--bed pc-band--to-right"><div class="pc-band-text"><div class="pc-band-title">No hotel — Redwood Shores</div><div class="pc-band-detail">9 nights · JavaOne 2027</div></div><span class="pc-band-fix">Book hotel →</span></div></a>
+          </div>
+          <div class="pc-lane-cell" style="grid-column:1; grid-row:2 / span 3;"></div>
+          <div class="pc-lane-cell" style="grid-column:2; grid-row:2 / span 3;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="side-label rec">With this plan (tap the travel band to open its menu)</div>
+    <div class="app pc-scroll" style="padding-bottom:150px">
+      <div class="pc-container">
+        <div class="pc-header"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+        <div class="pc-week">
+          <div class="pc-day-cell" style="grid-column:1"><span class="pc-day-number">21</span></div>
+          <div class="pc-day-cell" style="grid-column:2"><span class="pc-day-number">22</span></div>
+          <div class="pc-day-cell" style="grid-column:3"><span class="pc-day-number">23</span></div>
+          <div class="pc-day-cell" style="grid-column:4"><span class="pc-day-number">24</span></div>
+          <div class="pc-day-cell" style="grid-column:5"><span class="pc-day-number">25</span></div>
+          <div class="pc-day-cell" style="grid-column:6"><span class="pc-day-number">26</span></div>
+          <div class="pc-day-cell" style="grid-column:7"><span class="pc-day-number">27</span></div>
+          <div class="pc-context" style="grid-column:3 / span 3; grid-row:2;"><span class="pc-context-label">JavaOne 2027, Redwood Shores</span></div>
+          <div class="pc-band-anchor" style="grid-column:3 / span 1; grid-row:3;">
+            <details class="disclosure-menu"><summary class="pc-band-summary"><div class="pc-band pc-band--travel"><div class="pc-band-text"><div class="pc-band-title">No travel — San Francisco → Redwood Shores</div><div class="pc-band-detail">Nothing booked · needed by 9:00 AM</div></div><span class="pc-band-fix">Fix &#9662;</span></div></summary>
+              <div class="disclosure-menu-list"><a class="disclosure-menu-item" href="#">Book flight</a><a class="disclosure-menu-item" href="#">Book train</a><a class="disclosure-menu-item" href="#">Ground transfer</a><a class="disclosure-menu-item new-item" href="#">Home area</a></div></details>
+          </div>
+          <div class="pc-band-anchor" style="grid-column:3 / span 5; grid-row:4;">
+            <div class="pc-band pc-band--bed pc-band--to-right"><div class="pc-band-text"><div class="pc-band-title">No hotel — Redwood Shores</div><div class="pc-band-detail">9 nights · JavaOne 2027</div></div><span class="pc-band-fixes"><a class="pc-band-fix" href="#">Book hotel →</a><a class="pc-band-fix new-item" href="#">Home area →</a></span></div>
+          </div>
+          <div class="pc-lane-cell" style="grid-column:1; grid-row:2 / span 3;"></div>
+          <div class="pc-lane-cell" style="grid-column:2; grid-row:2 / span 3;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="side-label rec">A one-night band: the chips wrap and the band grows taller</div>
+    <div class="app pc-scroll">
+      <div class="pc-container">
+        <div class="pc-header"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+        <div class="pc-week">
+          <div class="pc-day-cell" style="grid-column:1"><span class="pc-day-number">9</span></div>
+          <div class="pc-day-cell" style="grid-column:2"><span class="pc-day-number">10</span></div>
+          <div class="pc-day-cell" style="grid-column:3"><span class="pc-day-number">11</span></div>
+          <div class="pc-day-cell" style="grid-column:4"><span class="pc-day-number">12</span></div>
+          <div class="pc-day-cell" style="grid-column:5"><span class="pc-day-number">13</span></div>
+          <div class="pc-day-cell" style="grid-column:6"><span class="pc-day-number">14</span></div>
+          <div class="pc-day-cell" style="grid-column:7"><span class="pc-day-number">15</span></div>
+          <div class="pc-context" style="grid-column:4 / span 1; grid-row:2;"><span class="pc-context-label">Meetup, San Leandro</span></div>
+          <div class="pc-band-anchor" style="grid-column:4 / span 1; grid-row:3;">
+            <div class="pc-band pc-band--bed"><div class="pc-band-text"><div class="pc-band-title">No hotel — San Leandro</div><div class="pc-band-detail">1 night</div></div><span class="pc-band-fixes"><a class="pc-band-fix" href="#">Book hotel →</a><a class="pc-band-fix new-item" href="#">Home area →</a></span></div>
+          </div>
+          <div class="pc-lane-cell" style="grid-column:1; grid-row:2 / span 2;"></div>
+          <div class="pc-lane-cell" style="grid-column:2; grid-row:2 / span 2;"></div>
+          <div class="pc-lane-cell" style="grid-column:3; grid-row:2 / span 2;"></div>
+          <div class="pc-lane-cell" style="grid-column:5; grid-row:2 / span 2;"></div>
+          <div class="pc-lane-cell" style="grid-column:6; grid-row:2 / span 2;"></div>
+          <div class="pc-lane-cell" style="grid-column:7; grid-row:2 / span 2;"></div>
+        </div>
+      </div>
+    </div>
+    <p class="side-note">An invented one-night case (a meetup in San Leandro, Apr 2027), to show the narrowest band. Rule for every band: <strong>up to three fixes are chips, above three a <code>Fix ▾</code> menu</strong>, the same rule as the list. Each chip is a link with a border and fill at rest, so nothing relies on hover.</p>
+  </section>
+
+  <!-- ===================== C: confirmation page ===================== -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">C · decided: C2</span>
+      <h2>The page "Home area" opens</h2>
+      <p class="why"><code>/home-area/add?place=Redwood%20Shores&amp;problem=…</code>, owner-only. The report never POSTs, so the fix opens this page and its button records <code>PlaceAddedToHomeArea</code>. The problem banner at the top is the shared fragment every fix page carries. This is a recording page, so it wants identification and consequences and nothing more. The question is how much of the consequences to spell out.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label">C1 · One sentence</div>
+        <div class="app">
+          <div class="app-url">/home-area/add?place=Redwood Shores</div>
+          <div class="problem-context problem-context--bed">
+            <div class="problem-context-title">No hotel — Redwood Shores</div>
+            <div class="problem-context-detail">9 nights · JavaOne 2027</div>
+            <a class="problem-context-back" href="#">← Back to schedule problems</a>
+          </div>
+          <h1>Add Redwood Shores to home area</h1>
+          <p>Anything in Redwood Shores will need no hotel and no travel from home.</p>
+          <button class="app-button" type="button">Add to home area</button>
+        </div>
+        <p class="side-note">Shortest. It doesn't say which problems go away, so the report is the first place to check that it worked.</p>
+      </div>
+      <div class="side">
+        <div class="side-label rec">C2 · What it clears (recommended)</div>
+        <div class="app">
+          <div class="app-url">/home-area/add?place=Redwood Shores</div>
+          <div class="problem-context problem-context--bed">
+            <div class="problem-context-title">No hotel — Redwood Shores</div>
+            <div class="problem-context-detail">9 nights · JavaOne 2027</div>
+            <a class="problem-context-back" href="#">← Back to schedule problems</a>
+          </div>
+          <h1>Add Redwood Shores to home area</h1>
+          <p>This clears 3 problems:</p>
+          <ul class="clears">
+            <li>No hotel — Redwood Shores, Mar 23 – Apr 1</li>
+            <li>No travel — San Francisco → Redwood Shores, Mar 23</li>
+            <li>No travel — Redwood Shores → San Francisco, Mar 25</li>
+          </ul>
+          <p class="hint">From now on, nothing in Redwood Shores needs a hotel or travel from home. A hotel you book there still counts.</p>
+          <button class="app-button" type="button">Add to home area</button>
+        </div>
+        <p class="side-note">Says exactly what the tap does, in the report's own wording, before it is done. One fix often clears both travel rows <strong>and</strong> the hotel row, which C1 leaves to discovery. The list comes from <code>ScheduleGapProjector.problems(now)</code>, filtered to the place.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== D: /home-area list ===================== -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">D · decided: D1</span>
+      <h2>/home-area, the way back</h2>
+      <p class="why">Owner-only, linked from Settings. The configured cities are listed but can't be removed here: they come from config. Removing a place records <code>PlaceRemovedFromHomeArea</code>, and its problems come back. It isn't red, because the next problem's "Home area" fix puts it back, and nothing stored is destroyed.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label rec">D1 · Remove button, posts at once (recommended)</div>
+        <div class="app">
+          <div class="app-url">/home-area</div>
+          <h1>Home area</h1>
+          <p class="hint">Nothing here needs a hotel or travel from home.</p>
+          <p class="home-section">Added from schedule problems</p>
+          <ul class="home-list">
+            <li><span>Redwood Shores</span><button class="app-button app-button--small" type="button">Remove</button></li>
+          </ul>
+          <p class="home-section">Configured</p>
+          <ul class="home-list">
+            <li><span>San Francisco</span><span class="configured">Configured</span></li>
+            <li><span>San Jose</span><span class="configured">Configured</span></li>
+            <li><span>Oakland</span><span class="configured">Configured</span></li>
+          </ul>
+        </div>
+        <p class="side-note">A real button that looks like one, and every Remove is in the same place on its row. No confirmation step, because it is easy to undo.</p>
+      </div>
+      <div class="side">
+        <div class="side-label">D2 · Remove link to a confirmation page</div>
+        <div class="app">
+          <div class="app-url">/home-area</div>
+          <h1>Home area</h1>
+          <p class="hint">Nothing here needs a hotel or travel from home.</p>
+          <p class="home-section">Added from schedule problems</p>
+          <ul class="home-list">
+            <li><span>Redwood Shores</span><a class="app-link" href="#">Remove</a></li>
+          </ul>
+          <p class="home-section">Configured</p>
+          <ul class="home-list">
+            <li><span>San Francisco</span><span class="configured">Configured</span></li>
+            <li><span>San Jose</span><span class="configured">Configured</span></li>
+            <li><span>Oakland</span><span class="configured">Configured</span></li>
+          </ul>
+        </div>
+        <p class="side-note">The mirror of C2: a second page saying "this brings back 3 problems". Lighter on the list, but one more step for something that is easy to undo.</p>
+      </div>
+    </div>
+    <p class="side-note">Not offered: a bin icon. A bin means cancel or remove, which fits, but every bin in the app today is a red, no-undo action. A neutral bin here would teach that bins sometimes mean "easy to undo".</p>
+  </section>
+
+  <!-- ===================== E: behaviour ===================== -->
+  <section class="surface notes">
+    <div class="surface-head">
+      <span class="tag">E · behaviour, no UI</span>
+      <h2>What the schedule says afterwards</h2>
+      <p class="why">From the probe in the plan, with the decided away-band rule applied.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="facts">
+        <thead><tr><th>Redwood Shores in the home area, and…</th><th>Problems</th><th>Away band</th></tr></thead>
+        <tbody>
+          <tr><td>no hotel</td><td>none</td><td>none</td></tr>
+          <tr><td>a hotel booked Mar 22–26</td><td>none</td><td>Mar 22–26 (hotel nights, plus checkout day)</td></tr>
+          <tr><td>later removed again</td><td>the three in C2 come back</td><td>Mar 23 – Apr 1, as today</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

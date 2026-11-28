@@ -1,0 +1,203 @@
+# Plan: Home area — places that need no travel and no hotel
+
+> **Status: `planned`** — written 2026-11-27 (Ted), nothing built. Every question was settled the
+> same day: per place, hotel nights banded, label "Home area", fix chips up to three and a menu
+> above, configured cities stay in config, `addedAt`/`removedAt` in the payload. The approved
+> mockup is `mockups/HomeArea.html` (C2, D1). **Next: slice 1.**
+
+## Context
+
+JavaOne 2027 (event 102 in `jittertravel-backup-production-2026-11-26T193523Z.json`) is at the
+Oracle Exec Center, city **"Redwood Shores"**, `locationForMatching` "Redwood Shores", within an easy drive of home. He will sleep at home and
+drive. (This repo is public, so the doc says no more than that about where home is.) The schedule does not know that, so
+`/schedule-problems` will demand a hotel and two journeys (see probe A below).
+
+The only notion of home today is `jittertravel.home-cities=San Francisco,San Jose,Oakland`
+(`application.properties:63`), read into `HomeCities`. A night there needs no bed, and any two home
+cities are one place for travel. **Adding towns to that property does not scale** (Ted,
+2026-11-27): the Bay Area has dozens of towns he would commute to (San Mateo, Burlingame, San
+Carlos, Mountain View, Palo Alto, Sunnyvale, Emeryville, Atherton, Alameda, San Leandro…), plus
+places like Redwood Shores that are not towns at all. And a config change needs a deploy.
+
+### Rejected: a 90-minute drive radius
+
+Ted asked whether the app could work this out from drive time. It could, but it shouldn't:
+
+1. **Venues have no coordinates.** JavaOne's address is city, region and country, with an empty
+   street and postcode. Every venue would need geocoding through an outside service.
+2. **Drive time needs a routing service** (Google Distance Matrix, Mapbox or similar): a new
+   dependency, an API key, a Railway variable, and an outside call on the path that builds the
+   schedule.
+3. **The answer depends on when you leave.** Bay Area drive times double at rush hour, so
+   "90 minutes" would be a guess the app presents as fact.
+4. **Ted already knows the answer** at the moment the problem appears. The app's job is to record
+   it (see "A recording surface needs no decision-support information" in `CLAUDE.md`).
+
+## The nearby-hotel case (probed 2026-11-27)
+
+Ted's position on undo: *"if I decide I want to stay at a hotel nearby, then I just book it, no?"*
+The probe checked that against the real `ScheduleGapProjector`. It was a throwaway test, deleted
+after the run. The scenario:
+
+- home cities as configured
+- a flight landing at SFO on Mar 1 2027
+- JavaOne in Redwood Shores, Mar 23–25 2027
+- a flight out of SFO on Apr 1
+- with and without a Redwood Shores hotel for Mar 22–26.
+
+"Per-event" simulates the per-event fix by treating the conference's venue as home. "Per-place"
+simulates it by adding Redwood Shores to the home cities.
+
+| Case | Problems reported | Away band |
+|---|---|---|
+| A — today, no hotel | SF → Redwood Shores; **missing hotel Mar 23 – Apr 1** (9 nights, carried to the next flight); Redwood Shores → SF | Mar 23 – Apr 1 |
+| B — today, hotel booked | SF → Redwood Shores; Redwood Shores → SF; missing hotel Mar 26 – Apr 1 | Mar 22 – Apr 1 |
+| **E — per-event, no hotel** | none | none |
+| **F — per-event, then hotel booked** | **SF → Redwood Shores *and* Redwood Shores → SF, both on Mar 22–23** | Mar 22–23 only |
+| **C — per-place, no hotel** | none | none |
+| **D — per-place, then hotel booked** | none | none |
+
+**So "just book it" holds only for the per-place design.** Under per-event, booking the hotel
+produces a hotel in a city that isn't home next to a venue that is. The walk reads that as driving
+out to the hotel and back home for the conference, and reports both journeys. Fixing that would
+need rules for when a booking overrides the per-event fact. Under per-place the hotel just covers
+nights that never needed covering, and nothing is reported.
+
+Case A also shows how loud the problem is today: one local conference fills nine nights of amber,
+because the walk keeps Ted in Redwood Shores until the next flight.
+
+## Design (recommended)
+
+**The fact is about a place, not an event: "Redwood Shores is in my home area."** It is recorded
+from the fix list the first time a place shows up in a problem, so the list grows one tap at a time
+and only with places that actually appear in his schedule. That answers the scaling objection:
+Ted never types a list, and no deploy is needed.
+
+### D1 — Two events, recorded from the problem report
+
+- `PlaceAddedToHomeArea(String place, Instant addedAt)`
+- `PlaceRemovedFromHomeArea(String place, Instant removedAt)`
+
+These are past-tense facts, not CRUD. **`addedAt` and `removedAt` are in the payload** (Ted,
+2026-11-27). Nothing displays `addedAt` yet, but a date that is not recorded now can never be
+recovered: when
+something important happened is recorded in the event itself, because nothing may read the
+envelope's insert time (R11, R13). It comes from the injected `Clock` at the controller. Standing
+rule from the same day: every new event, or change to one, gets the question "does it need a
+timestamp?". `place` is the `Place` value (an address's
+`locationForMatching`, or a station's city), normalized through `Place` the way every compared
+city is. That keeps event 92's trailing-space bug from coming back.
+
+### D2 — The fix links
+
+| Problem | New fix | Place it records |
+|---|---|---|
+| `MissingHotel` | **Home area** | `city` |
+| `MissingTravel` with exactly one home end | **Home area** | the end that is not home |
+
+Not offered on a `MissingTravel` with no home end (Lone Tree → Centennial). That is a short hop
+between two away places, and its fix is the existing matching-location override.
+
+**Why per-place needs no cause-linking and per-event does.** A `MissingTravel` knows its two
+cities but not which entry raised them (`ProblemFix.java`, the comment on `SchedulingConflict`;
+`ProblemCauseLinkingPlan.md`). A per-event fix has to name the event, so it would need that plan
+built first, and that plan touches the timeline's core walk. A per-place fix needs only the city
+the problem already carries.
+
+The link goes to a small OWNER-only confirmation page (`/home-area/add?place=…`, with the
+problem-context banner like every fix target). It does not POST from the report, because the
+report never POSTs. **The page lists the problems the tap will clear**, in the report's own
+wording, then "A hotel you book there still counts." (mockup C2, Ted 2026-11-27). The list is
+`ScheduleGapProjector.problems(now)` narrowed to the ones that place would clear.
+
+### D3 — Where it is read
+
+`ScheduleGapProjector` folds the two events itself, so the rule that a read model is built from
+events alone (R12) holds. Its home area is the configured cities plus the added places. That one
+set feeds all four answers that care: `missingHotels`, `missingTravel` (through `sameLocation`),
+`awayDays` and `homeByLastFactOfDay`.
+
+**The configured property stays**, for two jobs no event replaces:
+
+- `primaryCity()`, the name used when a gap must say "home" out loud
+- `ItineraryChangeNews`'s airport equivalence: SFO, SJC and OAK are one origin in a family email.
+
+Neither of those should see an added place. `ItineraryChangeNews` compares airports, and no airport
+is in Redwood Shores.
+
+### D4 — Undo is a list with Remove, and it is not red
+
+A misclick on "Home area" would silently clear real problems, and booking a hotel does not
+bring them back. That was never the intent, so there needs to be a way back. The way back is an
+OWNER-only `/home-area` page that lists the configured cities (read-only, labelled as configured)
+and the added places, each added place with a **Remove** button that posts at once, with no
+confirmation step (mockup D1, Ted 2026-11-27). Removing records `PlaceRemovedFromHomeArea`, and
+adding the place again from the next problem puts it back. Both
+directions can be redone inside the app, so neither is red. Nothing stored is destroyed, so there
+is no typed word either.
+
+### D5 — Redaction
+
+- The home-area list says roughly where Ted lives. **OWNER-only**, both the page and the fix
+  target, added to `SecurityConfig` and the `AuthorizationMatrixTest` matrix in the same change.
+- `PublicCalendarProjector` is untouched.
+- The **away band is public**, and this removes stripes on days Ted is now known to be home. Fewer
+  stripes say less, not more, so it is not a new disclosure. But it changes what strangers see on
+  `/calendar`, so it is named here.
+
+### Losses, named
+
+- A place in the home area **never demands a hotel**, whatever the event. A 9pm keynote in
+  Sunnyvale that Ted would rather sleep near is his call: he books it, and per probe D nothing
+  complains.
+- Home-area places are **one place for travel**, like the three airports are today. A daytime
+  conference in Redwood Shores and an evening gathering in San Leandro raise no gap between them,
+  which is right when he drives.
+
+## Decisions taken (Ted, 2026-11-27)
+
+- **Q1 — Per place.** Probe F settled it; per-event would also have needed cause-linking first.
+- **Q2 — A booked stay in the home area is banded as away.** "Away means sleeping away from home",
+  and a hotel bed is not home. So probe D's expected away band is **Mar 22–26** (the stay's nights,
+  plus checkout day under the existing trailing-day rule), not none. This needs a new rule in
+  `ScheduleTimeline.awayDays()`: a night covered by a stay is away even when the walk places it in
+  the home area. **It applies to the configured cities too.** A hotel in San Francisco bands as
+  away, where today it does not. That is consistent with the rule, and it is visible on the public
+  `/calendar`, which is why it is written down.
+- **Q3 — It is one more option, and the dropdown rule decides each surface on its own.** Up to
+  three fixes are links, and a menu appears only above three or where space is genuinely
+  constrained. (Corrected 2026-11-27: the first version of this entry let the problem calendar's
+  current "two or more fixes is a menu" behaviour stand in for a decision. Ted: there is room for
+  two.)
+  - **Missing travel** has four fixes, so it is a `Fix ▾` menu on both views. On the list that
+    changes three links into the menu. On the calendar the band was already a menu and gains an
+    item.
+  - **Missing hotel** has two fixes, so it shows **two links on both views**. On the list:
+    `Book hotel →` · `Home area →`. On the calendar the band stops being one big link and carries
+    **two chips**, each its own link. The chips **wrap** inside the band when they do not fit, and
+    that happens on a one-night band (one day column, about 115px on the iPad in portrait): the
+    band grows taller rather than turning into a menu. That is a change to
+    `ProblemCalendarViewBuilder.renderBandSegment`, which today turns any band with 2+ fixes into
+    a menu. The new rule there is links up to three, and a menu above that.
+- **Q4 — Label "Home area"**, the same on both problems. It is shortened from "In my home area" (Ted:
+  "of course it's 'my' home area, because I'm the one clicking links").
+- **Q5 — The configured cities stay in config.** The home area is the configured cities plus the
+  added places. `/home-area` lists the three as read-only "configured" rows, and only added places
+  get Remove.
+- **Mockup `mockups/HomeArea.html`: C2 and D1** — the confirmation page lists what it clears, and
+  Remove is a button that posts at once, recording `removedAt`.
+
+- **Q6 — `PlaceAddedToHomeArea` carries `addedAt` too**, asked under the standing timestamp rule. It
+  is recorded but not displayed.
+
+## Slices
+
+1. **Events and the fold.** `PlaceAddedToHomeArea` / `PlaceRemovedFromHomeArea`, their golden
+   samples, the `ScheduleGapProjector` fold, and the Q2 away-band rule. Propagation tests for all
+   three read models it reaches (missing travel, missing hotel, away band) on the JavaOne scenario,
+   including probe D (hotel booked after, banded Mar 22–26) and the remove-then-problems-return case.
+2. **Fix link and confirmation page.** `ProblemFix` rows per D2, `/home-area/add` with the
+   problem-context fragment (`TEMPLATE_FOR_PATH`), OWNER-only.
+3. **`/home-area` list with Remove**, plus a link from Settings.
+
+The mockup is `mockups/HomeArea.html`, and it is the spec for slices 2 and 3. 

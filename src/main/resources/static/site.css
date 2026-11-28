@@ -89,6 +89,7 @@ body {
    1. It needs an OPAQUE BACKGROUND — content scrolls behind it — and PADDING rather than
       margin for the horizontal inset, so that background runs the full content width.
    2. Z-INDEX SCALE. Keep new values on it:
+           90  the local-dev frame round the viewport (EnvironmentStylesheetController; never hosted)
            50  popups anchored to content (DisclosureMenu's day and fix menus)
            30  this nav
            10  the calendar's weekday header, which parks under the nav

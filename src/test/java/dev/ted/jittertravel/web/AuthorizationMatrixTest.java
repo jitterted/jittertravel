@@ -91,6 +91,9 @@ class AuthorizationMatrixTest {
                 // route,                          OWNER,            FAMILY,               ANONYMOUS
                 arguments("/",                     Outcome.OK,       Outcome.OK,           Outcome.OK),
                 arguments("/login",                Outcome.OK,       Outcome.OK,           Outcome.OK),
+                // Linked from every page, the login page and the anonymous calendar included. It is
+                // empty when hosted and only says "local dev" otherwise, so it holds nothing private.
+                arguments("/environment.css",      Outcome.OK,       Outcome.OK,           Outcome.OK),
                 arguments("/calendar",             Outcome.OK,       Outcome.OK,           Outcome.OK),
                 arguments("/itinerary",            Outcome.OK,       Outcome.OK,           Outcome.LOGIN),
                 // Calendar feed: permitAll at the security layer for everyone (the URL token, not

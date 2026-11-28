@@ -7,8 +7,6 @@ import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import jakarta.annotation.Nullable;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.info.BuildProperties;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,7 +27,6 @@ class GeneralController {
     private final OneOffTasks oneOffTasks;
     private final EventStore eventStore;
     private final Clock clock;
-    private final Environment environment;
     @Nullable
     private final BuildProperties buildProperties;
 
@@ -38,21 +35,17 @@ class GeneralController {
                       OneOffTasks oneOffTasks,
                       EventStore eventStore,
                       Clock clock,
-                      Environment environment,
                       @Nullable BuildProperties buildProperties) {
         this.persister = persister;
         this.scheduleGapProjector = scheduleGapProjector;
         this.oneOffTasks = oneOffTasks;
         this.eventStore = eventStore;
         this.clock = clock;
-        this.environment = environment;
         this.buildProperties = buildProperties;
     }
 
     @GetMapping("/")
     public String home(Model model, HttpServletRequest request) {
-        boolean isRunningLocally = environment.acceptsProfiles(Profiles.of("prod-preview"));
-
         // Nav visibility mirrors the route rules in SecurityConfig: roles come from the
         // authenticated user (locally you log in via the secured chain, just like production).
         boolean isOwner = request.isUserInRole("OWNER");
@@ -70,7 +63,6 @@ class GeneralController {
         // rather than the two role flags so a future role is signed out too, not stranded.
         model.addAttribute("signedIn", request.getRemoteUser() != null);
         model.addAttribute("readOnly", eventStore.isReadOnly());
-        model.addAttribute("runningLocally", isRunningLocally);
         model.addAttribute("showDataEntryNav", isOwner);
         model.addAttribute("showBookingsNav", isOwner);
         model.addAttribute("showItineraryNav", showItineraryNav);

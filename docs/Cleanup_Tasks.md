@@ -1064,6 +1064,19 @@ redone with it on 2026-10-08 (`ed28779`, `eb0c47f`), and it is the worked exampl
       `Page.viewNav(NavAudience, activePath)`, which already does exactly this job for the eight
       j2html view pages.
 
+- [ ] **Give every page one common `<head>` and nav bar** (Ted, 2026-11-27). Wider than the item
+      above: there is no shared layout anywhere. The j2html renderers share `Page.head`, but each
+      of the 42 Thymeleaf templates writes its own `<head>`, and eight of them (`index`, `read-only`
+      and six admin pages) do not load `site.css` at all. It surfaced while adding the local-dev
+      banner. That banner had to be a separate stylesheet linked by hand from all 42 templates,
+      with `EnvironmentStylesheetConventionTest` there to catch a template that forgets, because
+      there was nowhere to put it once. Consolidate into one Thymeleaf head fragment (charset,
+      viewport, title, `site.css`, `/environment.css`) plus the nav, mirroring `Page.head` and
+      `Page.viewNav` for the j2html pages. Then replace the convention test's per-template scan with
+      a check that each template uses the fragment. Watch the eight pages without `site.css`:
+      linking it changes their `body` margin and fonts, so screenshot each one. Subsumes the admin
+      nav item above.
+
 ## Deferred (until needed)
 
 Items with a known shape and a named trigger, deliberately **not** queued: the cost of carrying

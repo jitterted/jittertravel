@@ -158,16 +158,6 @@ class GeneralControllerTest {
     }
 
     @Test
-    void homeHasNoLocalBadgeByDefault() {
-        given(persister.countPendingCommands()).willReturn(0);
-
-        assertThat(mockMvc.get().uri("/"))
-                .hasStatusOk()
-                .bodyText()
-                .doesNotContain("JitterTravel Running Locally");
-    }
-
-    @Test
     void scheduleProblemsCardIsAmberAndCountedWhenProblemsExist() {
         given(persister.countPendingCommands()).willReturn(0);
         given(scheduleGapProjector.problems(any())).willReturn(problems(3));

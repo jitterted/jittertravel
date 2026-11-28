@@ -80,22 +80,6 @@
             color: var(--text-primary);
         }
 
-        .local-badge {
-            position: fixed;
-            top: 0.75rem;
-            right: 0.75rem;
-            z-index: 1000;
-            background: #fde047;
-            color: #713f12;
-            border: 1px solid #ca8a04;
-            border-radius: 6px;
-            padding: 0.35rem 0.7rem;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-        }
-
         .pending-banner {
             display: flex;
             align-items: center;
@@ -363,6 +347,7 @@
             border-top: 1px solid var(--border);
         }
     </style>
+    <link rel="stylesheet" href="/environment.css">
 </head>
 <body>
 
@@ -381,7 +366,6 @@
     <span>A startup or save error occurred, so changes are disabled and some data may be missing. Check the server logs.</span>
 </div>
 
-<div th:if="${runningLocally}" class="local-badge" role="status">JitterTravel Running Locally</div>
 
 <a th:if="${outstandingTaskCount != null and outstandingTaskCount > 0}"
    th:href="@{/admin/tasks}" class="tasks-banner" role="alert">

@@ -126,14 +126,17 @@ public final class Page {
      * The document {@code <head>}: UTF-8 charset, {@code title}, the shared
      * {@code site.css} stylesheet, and {@code pageCss} inlined as a
      * {@code <style>} block for view-specific rules — <strong>with its comments
-     * removed</strong>, see {@link #withoutComments}.
+     * removed</strong>, see {@link #withoutComments} — and, last, the
+     * {@link EnvironmentStylesheetController environment stylesheet} that draws the
+     * local-dev banner (empty in production).
      */
     public static DomContent head(String title, String pageCss) {
         return TagCreator.head(
                 meta().withCharset("UTF-8"),
                 title(title),
                 link().withRel("stylesheet").withHref("/site.css"),
-                rawHtml("<style>" + withoutComments(pageCss) + "</style>")
+                rawHtml("<style>" + withoutComments(pageCss) + "</style>"),
+                link().withRel("stylesheet").withHref(EnvironmentStylesheetController.PATH)
         );
     }
 

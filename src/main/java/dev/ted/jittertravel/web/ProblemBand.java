@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
@@ -68,6 +69,8 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
         DUPLICATE(Lane.DUPLICATE),
         TRAVEL(Lane.TRAVEL),
         TRAVEL_OVERLAP(Lane.TRAVEL),
+        /** A planned ride whose endpoint no longer fits: travel, so it shares the travel lane. */
+        OUTDATED_TRANSFER(Lane.TRAVEL),
         CLASH_CITY(Lane.CLASH),
         CLASH_SCHEDULING(Lane.CLASH);
 
@@ -99,7 +102,19 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
             case ScheduleProblem.OverlappingTravel overlap -> travelOverlapBand(overlap);
             case ScheduleProblem.SchedulingConflict overlap -> schedulingClashBand(overlap);
             case ScheduleProblem.DifferentCityConflict cityConflict -> cityClashBand(cityConflict);
+            case OutdatedTransferEndpoint outdated -> outdatedTransferBand(outdated);
         };
+    }
+
+    /**
+     * One day wide, on the ride's own day: the card's sentence as the title and the route as the
+     * detail (plan D2e), so the band, the list and the banner on the fix page read the same.
+     */
+    private static ProblemBand outdatedTransferBand(OutdatedTransferEndpoint outdated) {
+        LocalDate rideDay = outdated.departsAt().localDateTime().toLocalDate();
+        return new ProblemBand(Marker.OUTDATED_TRANSFER, rideDay, rideDay,
+                OutdatedEndpointSentence.of(outdated), outdated.route(),
+                ProblemFix.forProblem(outdated, LinkOrigin.PROBLEM_CALENDAR));
     }
 
     /**

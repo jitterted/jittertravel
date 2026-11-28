@@ -20,7 +20,8 @@ import java.util.List;
 public sealed interface ScheduleProblem extends TemporalView
         permits ScheduleProblem.MissingTravel, ScheduleProblem.MissingHotel,
                 ScheduleProblem.DuplicateHotel, ScheduleProblem.OverlappingTravel,
-                ScheduleProblem.SchedulingConflict, ScheduleProblem.DifferentCityConflict {
+                ScheduleProblem.SchedulingConflict, ScheduleProblem.DifferentCityConflict,
+                OutdatedTransferEndpoint {
 
     /**
      * "Anywhere on Earth" (UTC-12) — the westmost civil offset. Day-granularity problems

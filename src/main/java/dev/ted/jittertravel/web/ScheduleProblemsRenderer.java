@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import j2html.tags.DomContent;
 
@@ -81,6 +82,18 @@ public class ScheduleProblemsRenderer {
                a card with no vocabulary at all. */
             .fix-summary--disabled { color: var(--muted-text); cursor: default; opacity: 0.75; }
             .fix-summary--disabled:hover { background: rgba(255, 255, 255, 0.75); }
+            /* Outdated ground transfers (docs/mockups/StaleGroundTransfer.html, M1): the problem
+               amber like Missing Travel, and the itinerary's own taxi and GROUND TRANSFER label,
+               so the card is recognized as the transfer it is on both pages. */
+            .column-heading--outdated { color: #92400e; }
+            .outdated-section { margin-bottom: 2rem; }
+            .problem-card--outdated-transfer { border-left-color: #b45309; background: #fef3c7; }
+            .problem-kind {
+                display: flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem;
+                font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+                letter-spacing: 0.08em; color: #854d0e;
+            }
+            .problem-kind svg { width: 13px; height: 13px; flex-shrink: 0; }
             """;
 
     public static String render(List<ScheduleProblem> problems) {
@@ -91,6 +104,7 @@ public class ScheduleProblemsRenderer {
         List<ScheduleProblem.OverlappingTravel> overlaps = sections.overlaps();
         List<ScheduleProblem.SchedulingConflict> scheduling = sections.scheduling();
         List<ScheduleProblem.DifferentCityConflict> cityConflicts = sections.cityConflicts();
+        List<OutdatedTransferEndpoint> outdated = sections.outdated();
 
         return "<!DOCTYPE html>\n" + html(
                 Page.head("Schedule Problems", CSS + DisclosureMenu.CSS),
@@ -101,7 +115,7 @@ public class ScheduleProblemsRenderer {
                                 ProblemViewToggle.render(ProblemView.LIST),
                                 problems.isEmpty()
                                         ? renderNoProblems()
-                                        : renderProblems(travel, hotel, duplicates, overlaps,
+                                        : renderProblems(outdated, travel, hotel, duplicates, overlaps,
                                                          scheduling, cityConflicts)
                         ),
                         rawHtml("<script>" + DisclosureMenu.SCRIPT + "</script>")
@@ -114,6 +128,7 @@ public class ScheduleProblemsRenderer {
     }
 
     private static DomContent renderProblems(
+            List<OutdatedTransferEndpoint> outdated,
             List<ScheduleProblem.MissingTravel> travel,
             List<ScheduleProblem.MissingHotel> hotel,
             List<ScheduleProblem.DuplicateHotel> duplicates,
@@ -121,6 +136,11 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.SchedulingConflict> scheduling,
             List<ScheduleProblem.DifferentCityConflict> cityConflicts) {
         return div().with(
+                // First, above the columns (Ted, 2026-11-27): a ride already planned that is now
+                // wrong sits on the itinerary as if it were fine, which makes it the most urgent.
+                outdated.isEmpty()
+                        ? span()
+                        : renderOutdatedTransfersSection(outdated),
                 div().withClass("problem-columns").with(
                         renderTravelColumn(travel),
                         renderHotelColumn(hotel)
@@ -233,6 +253,40 @@ public class ScheduleProblemsRenderer {
      * pair is to go and look at one of them. That is a text link and not a pencil, so it does not
      * touch the "an icon means one thing" rule; the whole surface is OWNER-only.
      */
+    /**
+     * M1 of {@code docs/mockups/StaleGroundTransfer.html}: the change leads, as the card's title in
+     * the same sentence the band and the itinerary strip use; then the taxi and GROUND TRANSFER,
+     * the route and the ride's day and times.
+     */
+    private static DomContent renderOutdatedTransfersSection(List<OutdatedTransferEndpoint> outdated) {
+        return div().withClass("outdated-section").with(
+                p("Outdated Ground Transfers").withClass("column-heading column-heading--outdated"),
+                div().withClass("problem-list").with(
+                        each(outdated, problem -> div().withClass("problem-card problem-card--outdated-transfer").with(
+                                div(OutdatedEndpointSentence.of(problem)).withClass("problem-title"),
+                                div().withClass("problem-kind").with(
+                                        rawHtml(ItineraryRenderer.TRANSFER_SVG), span("Ground transfer")),
+                                div(problem.route()).withClass("problem-detail"),
+                                div().withClass("problem-detail").with(rideTimes(problem)),
+                                fixSlot(problem)
+                        ))
+                )
+        );
+    }
+
+    /**
+     * "Fri, Nov 20, 4:00–5:00 PM", in the ride's own zone, as the mockup writes it: the first time
+     * drops its AM/PM when both share one, which only a ride crossing noon or midnight does not.
+     */
+    private static DomContent rideTimes(OutdatedTransferEndpoint problem) {
+        boolean sameHalfOfTheDay = problem.departsAt().localDateTime().getHour() / 12
+                                   == problem.arrivesAt().localDateTime().getHour() / 12;
+        return span(
+                ZonedTimeTag.render(problem.departsAt(), sameHalfOfTheDay ? "EEE, MMM d, h:mm" : DAY_DATE_TIME_FORMAT),
+                rawHtml("&ndash;"),
+                ZonedTimeTag.render(problem.arrivesAt(), TIME_FORMAT));
+    }
+
     private static DomContent renderOverlappingTravelSection(
             List<ScheduleProblem.OverlappingTravel> overlaps) {
         return div().withStyle("margin-top: 2rem;").with(
@@ -378,7 +432,8 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.DuplicateHotel> duplicates,
             List<ScheduleProblem.OverlappingTravel> overlaps,
             List<ScheduleProblem.SchedulingConflict> scheduling,
-            List<ScheduleProblem.DifferentCityConflict> cityConflicts) {
+            List<ScheduleProblem.DifferentCityConflict> cityConflicts,
+            List<OutdatedTransferEndpoint> outdated) {
 
         static Sections of(List<ScheduleProblem> problems) {
             List<ScheduleProblem.MissingTravel> travel = new ArrayList<>();
@@ -387,6 +442,7 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.OverlappingTravel> overlaps = new ArrayList<>();
             List<ScheduleProblem.SchedulingConflict> scheduling = new ArrayList<>();
             List<ScheduleProblem.DifferentCityConflict> cityConflicts = new ArrayList<>();
+            List<OutdatedTransferEndpoint> outdated = new ArrayList<>();
             for (ScheduleProblem problem : problems) {
                 switch (problem) {
                     case ScheduleProblem.MissingTravel p -> travel.add(p);
@@ -395,10 +451,12 @@ public class ScheduleProblemsRenderer {
                     case ScheduleProblem.OverlappingTravel p -> overlaps.add(p);
                     case ScheduleProblem.SchedulingConflict p -> scheduling.add(p);
                     case ScheduleProblem.DifferentCityConflict p -> cityConflicts.add(p);
+                    case OutdatedTransferEndpoint p -> outdated.add(p);
                 }
             }
             return new Sections(List.copyOf(travel), List.copyOf(hotel), List.copyOf(duplicates),
-                    List.copyOf(overlaps), List.copyOf(scheduling), List.copyOf(cityConflicts));
+                    List.copyOf(overlaps), List.copyOf(scheduling), List.copyOf(cityConflicts),
+                    List.copyOf(outdated));
         }
     }
 

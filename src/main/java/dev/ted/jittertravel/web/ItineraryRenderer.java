@@ -24,8 +24,9 @@ public class ItineraryRenderer {
     private static final String TRAIN_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#9a3412\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"14\" rx=\"3\"/><path d=\"M4 11h16M8 3v8M16 3v8M7 17l-2 4M17 17l2 4\"/><circle cx=\"8.5\" cy=\"14.5\" r=\"1\" fill=\"#9a3412\" stroke=\"none\"/><circle cx=\"15.5\" cy=\"14.5\" r=\"1\" fill=\"#9a3412\" stroke=\"none\"/></svg>";
     private static final String HOTEL_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#166534\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20\"/><path d=\"M6 8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2\"/></svg>";
     // Taxi, from the travel-icons row on the home page — a ground transfer is whatever comes next,
-    // so the taxi stands for the whole category.
-    private static final String TRANSFER_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#854d0e\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11\"/><path d=\"M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2\"/><circle cx=\"7\" cy=\"13.5\" r=\"1\" fill=\"#854d0e\" stroke=\"none\"/><circle cx=\"17\" cy=\"13.5\" r=\"1\" fill=\"#854d0e\" stroke=\"none\"/></svg>";
+    // so the taxi stands for the whole category. Package-private: an outdated transfer's card on
+    // Schedule Problems wears this same icon, so the two are recognized as one thing.
+    static final String TRANSFER_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#854d0e\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11\"/><path d=\"M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2\"/><circle cx=\"7\" cy=\"13.5\" r=\"1\" fill=\"#854d0e\" stroke=\"none\"/><circle cx=\"17\" cy=\"13.5\" r=\"1\" fill=\"#854d0e\" stroke=\"none\"/></svg>";
     // Home, in the same hand and the same lodging green as the hotel: both rows answer "where do
     // you sleep tonight", and only the answer differs.
     // The same hotel, drawn in amber: the row still means lodging, it just means the missing kind.

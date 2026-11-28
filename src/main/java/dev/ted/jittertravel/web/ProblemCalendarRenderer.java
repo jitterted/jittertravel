@@ -56,6 +56,7 @@ public class ProblemCalendarRenderer {
                 --pc-duplicate-border: #c2410c;
                 --pc-clash-city-border: #7c3aed;
                 --pc-clash-scheduling-border: #dc2626;
+                --pc-outdated-transfer-border: #854d0e;
                 /* One grey for every kind of context; the kind is named in the label. */
                 --pc-context-bg: rgba(107, 114, 128, 0.14);
                 --pc-context-border: rgba(107, 114, 128, 0.35);
@@ -130,6 +131,8 @@ public class ProblemCalendarRenderer {
             .pc-band--duplicate        { border-left-color: var(--pc-duplicate-border); }
             .pc-band--clash-city       { border-left-color: var(--pc-clash-city-border); }
             .pc-band--clash-scheduling { border-left-color: var(--pc-clash-scheduling-border); }
+            /* The ground-transfer brown, the kind's own hue on the itinerary (mockup M7). */
+            .pc-band--outdated-transfer { border-left-color: var(--pc-outdated-transfer-border); }
             /* The words take what is left after the chip, and may wrap; the chip never shrinks
                and never wraps, so the narrowest one-day band still shows its whole action. */
             .pc-band-text   { flex: 1; min-width: 0; }

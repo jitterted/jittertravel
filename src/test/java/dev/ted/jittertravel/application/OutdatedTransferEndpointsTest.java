@@ -458,6 +458,19 @@ class OutdatedTransferEndpointsTest {
                 .isEmpty();
     }
 
+    /** Slice 4: they are schedule problems, so every page that lists problems lists them. */
+    @Test
+    void anOutdatedEndIsOneOfTheSchedulesProblems() {
+        given(hotelBooked(berlin(20, 15, 0), berlin(23, 11, 0)),
+              ride(PALACE_TOUR, toTheHotel(), berlin(20, 16, 0), berlin(20, 17, 0)),
+              new HotelBookingCancelled(HOTEL, ""));
+
+        assertThat(projector.problems())
+                .as("the same one the check found")
+                .containsAll(projector.outdatedTransferEndpoints())
+                .hasAtLeastOneElementOfType(OutdatedTransferEndpoint.class);
+    }
+
     @Test
     void anOutdatedEndStopsMatteringOnceTheRideWouldHaveArrived() {
         given(hotelBooked(berlin(20, 15, 0), berlin(23, 11, 0)),

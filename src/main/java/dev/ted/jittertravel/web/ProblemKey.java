@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 
 import java.util.List;
@@ -71,6 +72,10 @@ public record ProblemKey(String value) {
             case ScheduleProblem.SchedulingConflict clash -> join(
                     "clash", clash.first().name(), clash.first().startsAt().utc().toString(),
                     clash.second().name(), clash.second().startsAt().utc().toString());
+            // The ride and the end, and nothing about why: the reason can change (cancelled after
+            // it moved) while the problem stays the same one, and a fix link must still find it.
+            case OutdatedTransferEndpoint outdated -> join(
+                    "outdated", outdated.groundTransferId().id().toString(), outdated.side().name());
         });
     }
 

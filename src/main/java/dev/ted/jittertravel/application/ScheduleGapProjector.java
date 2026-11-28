@@ -95,9 +95,8 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     // same batch, and the necessary other half of the away band — see atHomeOn.
     private volatile NavigableMap<LocalDate, Boolean> cachedHomeByLastFact = Collections.emptyNavigableMap();
 
-    // The fifth: every planned ride end that no longer fits what it was picked from. Not yet one of
-    // the problems above: joining it there means answering every exhaustive switch over
-    // ScheduleProblem, which is slice 4 of the plan.
+    // The fifth: every planned ride end that no longer fits what it was picked from. Computed before
+    // the problems, which include it.
     private volatile List<OutdatedTransferEndpoint> cachedOutdatedEndpoints = List.of();
 
     public ScheduleGapProjector(AirportCityResolver cityResolver) {
@@ -250,18 +249,17 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         // computed from the same state in the same pass, so a problem and its context cannot
         // describe two different versions of the schedule.
         ScheduleTimeline timeline = timeline();
+        cachedOutdatedEndpoints = computeOutdatedEndpoints();
         cachedProblems = computeProblems(timeline);
         cachedContext = computeContext();
         cachedAwayDays = Set.copyOf(timeline.awayDays());
         cachedHomeByLastFact = Collections.unmodifiableNavigableMap(timeline.homeByLastFactOfDay());
-        cachedOutdatedEndpoints = computeOutdatedEndpoints();
     }
 
     /**
      * Every planned ride end that no longer fits what it was picked from, unfiltered by {@code now}
-     * like {@link #problems()}, sorted by the ride's departure, origin before destination.
-     * Package-private until slice 4 joins these into {@link #problems()}: until then nothing outside
-     * the tests may read them, so nothing can show half a feature.
+     * like {@link #problems()}, sorted by the ride's departure, origin before destination. The same
+     * ones {@link #problems()} holds; kept apart for the tests, which ask about these alone.
      */
     List<OutdatedTransferEndpoint> outdatedTransferEndpoints() {
         return cachedOutdatedEndpoints;
@@ -505,6 +503,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         problems.addAll(timeline.overlappingTravel());
         problems.addAll(overlappingOccupancies());
         problems.addAll(differentCityConflicts());
+        problems.addAll(cachedOutdatedEndpoints);
 
         return problems.stream()
                 .sorted(Comparator.comparing(this::firstDate))
@@ -519,6 +518,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
             case ScheduleProblem.OverlappingTravel ot -> ot.first().departure().localDateTime().toLocalDate();
             case ScheduleProblem.SchedulingConflict sc -> sc.first().startsAt().localDateTime().toLocalDate();
             case ScheduleProblem.DifferentCityConflict dc -> dc.date();
+            case OutdatedTransferEndpoint outdated -> outdated.departsAt().localDateTime().toLocalDate();
         };
     }
 

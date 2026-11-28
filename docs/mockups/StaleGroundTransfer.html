@@ -8,8 +8,11 @@
      messages capitalized ("Leaves before Train arrives"); M5 the Change form, banner line "Currently:".
      M6 (place moved) added and APPROVED 2026-11-26: two sentences ("is now at" / "'s address is
      now"), the moved end stays selected on the Change form, and the M2 warning on the venue forms.
+     2026-11-27: renamed "Outdated Ground Transfers" (plan D2e); M7 (a time moved more than two
+     hours, and Still fine) APPROVED the same day: sentence C ("instead of"), Still fine on the
+     itinerary strip too, and a green "Kept" line where the card was.
      Names are the anonymized ones from docs/talks/TheFactYouDidntWriteDown.md: this repo is public. -->
-<title>Stale Ground Transfers</title>
+<title>Outdated Ground Transfers</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -153,12 +156,32 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
 .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; font-size: 0.88rem; color: var(--muted); }
 .steps strong { color: var(--fg); }
 
+/* ---- M7: Still fine. A POST that records something, so a real button: solid accent fill at rest. ---- */
+.fix-button { display: inline-block; font-size: 0.78rem; font-weight: 600; color: #ffffff; background: var(--site-accent); border: 1px solid var(--site-accent); border-radius: 5px; padding: 0.15rem 0.6rem; }
+.strip-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.strip-button { display: inline-block; font-size: 0.75rem; font-weight: 600; color: #ffffff; background: var(--site-accent); border-radius: 4px; padding: 0 0.45rem; line-height: 1.45; white-space: nowrap; }
+.rec { color: var(--pick); }
+.kept-note { background: #ecfdf5; border-left: 4px solid #047857; border-radius: 0 6px 6px 0; padding: 0.5rem 0.8rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: #065f46; }
+
+/* ---- /schedule-problems?view=calendar, copied from ProblemCalendarRenderer.CSS ---- */
+.pc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid #d1d5db; border-top: 1px solid #d1d5db; background: #ffffff; }
+.pc-day-cell { grid-row: 1; min-height: 28px; padding: 4px 6px; box-sizing: border-box; border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; }
+.pc-day-number { font-size: 0.85rem; font-weight: 700; color: #6b7280; }
+.pc-lane-cell { grid-row: 2; min-height: 26px; box-sizing: border-box; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #d1d5db; }
+.pc-band { grid-row: 2; display: flex; align-items: center; gap: 4px; margin: 2px 3px; padding: 3px 6px; border-radius: 5px; border-left: 4px solid #854d0e; overflow-wrap: anywhere; background: rgba(254, 243, 199, 0.85); color: #78350f; }
+.pc-band-text { flex: 1; min-width: 0; }
+.pc-band-title { font-weight: 600; font-size: 0.82rem; }
+.pc-band-detail { font-size: 0.75rem; margin-top: 0.1rem; }
+.pc-band-fix { flex-shrink: 0; white-space: nowrap; font-size: 0.68rem; font-weight: 700; line-height: 1.5; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 4px; padding: 0 4px; }
+.pc-scroll { overflow-x: auto; }
+.pc-scroll .pc-week { min-width: 560px; }
+
 @media (max-width: 640px) { .side { flex-basis: 100%; } }
 </style>
 <div class="wrap">
   <header class="intro">
-    <h1>Stale Ground Transfers</h1>
-    <p>Mockup for <code>docs/GroundTransferEndpointReferencesPlan.md</code>. A ground transfer is stale when the hotel, flight, train or event it was planned from or to is canceled, or has moved off the transfer's day or (for a flight or train) off its time, or (for a gathering or conference) has moved to another place. Each surface below is drawn with the real page's CSS. The example is Nov 20: the transfer from the palace tour still goes to the Berlin hotel that was canceled and replaced.</p>
+    <h1>Outdated Ground Transfers</h1>
+    <p>Mockup for <code>docs/GroundTransferEndpointReferencesPlan.md</code>. An endpoint of a ground transfer is no longer valid when the hotel, flight, train or event it was planned from or to is canceled, its days no longer include the ride's day, its time has moved to the wrong side of the ride or more than two hours, or (for a gathering or conference) it has moved to another place. Each surface below is drawn with the real page's CSS. The example is Nov 20: the transfer from the palace tour still goes to the Berlin hotel that was canceled and replaced.</p>
     <div class="status">
       <strong>Where each part stands</strong>
       <ul>
@@ -168,6 +191,8 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
         <li><strong>M4, Plan Ground Transfer:</strong> approved.</li>
         <li><strong>M5, Change Ground Transfer:</strong> approved, with "Currently:" in the banner.</li>
         <li><strong>M6, place moved:</strong> approved (Ted, 2026-11-26), including the M2 line on the venue forms.</li>
+        <li><strong>Names:</strong> "Stale Ground Transfers" is now "Outdated Ground Transfers", and the M3 groups "Off its day" / "Off its time" are "Days moved" / "Time moved" (Ted, 2026-11-27, plan D2e). No sentence changed.</li>
+        <li><strong>M7, a time moved more than two hours, and Still fine:</strong> approved (Ted, 2026-11-27): sentence C, Still fine on the strip too, and a "Kept" line where the card was.</li>
       </ul>
     </div>
   </header>
@@ -183,7 +208,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
       <div class="side">
         <div class="side-label">Icon + kind label, as on the itinerary</div>
         <div class="app">
-          <p class="column-heading column-heading--stale">Stale Ground Transfers</p>
+          <p class="column-heading column-heading--stale">Outdated Ground Transfers</p>
           <div class="problem-list">
             <div class="problem-card problem-card--stale-transfer">
               <div class="problem-title">Motel One Berlin-Alexanderplatz was canceled</div>
@@ -294,7 +319,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
     </div>
 
     <div class="group">
-      <div class="group-head"><h3>Off its day</h3><p>The thing still exists, but the transfer's day is no longer one of its days. The sentence names whichever end moved, with its new date.</p></div>
+      <div class="group-head"><h3>Days moved</h3><p>The thing still exists, but the transfer's day is no longer one of its days. The sentence names whichever end moved, with its new date.</p></div>
       <div class="variants">
         <div class="variant"><div class="variant-label">Hotel check-in moved later</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Palace tour&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">4:00 PM&nbsp;&rarr;&nbsp;5:00 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Leonardo Hotel Berlin Mitte now checks in Sat, Nov 21. <a>Change transfer &rarr;</a></span></div></div></div></div>
         <div class="variant"><div class="variant-label">Hotel check-out moved earlier</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Hbf</div><div class="entry-detail">10:30 AM&nbsp;&rarr;&nbsp;11:00 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Leonardo Hotel Berlin Mitte now checks out Sun, Nov 22. <a>Change transfer &rarr;</a></span></div></div></div></div>
@@ -304,7 +329,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
     </div>
 
     <div class="group">
-      <div class="group-head"><h3>Off its time</h3><p>Flights and trains only. The leg is still on the same day, but at a time this transfer no longer fits.</p></div>
+      <div class="group-head"><h3>Time moved: no longer fits the ride</h3><p>Flights and trains: the leg now lands after the ride leaves, or leaves before it gets there, however small the move. A move of more than two hours that the ride still fits is in M7.</p></div>
       <div class="variants">
         <div class="variant"><div class="variant-label">Arrival now later than the pickup</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Darmstadt Hbf&nbsp;&rarr;&nbsp;Hotel Darmstadt Mitte</div><div class="entry-detail">4:30 PM&nbsp;&rarr;&nbsp;4:50 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Train ICE 571 now arrives 6:10 PM, after this transfer leaves. <a>Change transfer &rarr;</a></span></div></div></div></div>
         <div class="variant"><div class="variant-label">Departure now earlier than the drop-off</div><div class="app"><div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;BER</div><div class="entry-detail">11:00 AM&nbsp;&rarr;&nbsp;11:50 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now leaves 11:20 AM, before this transfer gets there. <a>Change transfer &rarr;</a></span></div></div></div></div>
@@ -315,7 +340,7 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
       <li>Every sentence starts with the thing that changed, by the name the itinerary already shows for it, and the strip uses the same words as Schedule Problems.</li>
       <li>Flights and trains say "Flight" or "Train" before the number, because "LH 1234 was canceled" alone doesn't say what LH 1234 is.</li>
       <li>"No longer on the schedule" covers a declined conference and one dropped after a rejection, without saying which (the decline wasn't the organizer's doing, so "canceled" would be wrong).</li>
-      <li>If both ends are stale, the card shows two strips, the origin's first.</li>
+      <li>If both ends are outdated, the card shows two strips, the origin's first.</li>
     </ul></div>
   </section>
 
@@ -389,6 +414,214 @@ a.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; col
       <li><strong>Two sentences.</strong> A new venue name says "{thing} is now at {venue}". The same venue name with a different street or city says "{venue}&rsquo;s address is now {street}" (or "{city}" when only the city changed), because "is now at Darmstadtium" would read as no change at all.</li>
       <li>Family sees the strip on the itinerary, like the others. The venue is already on their itinerary, so the sentence discloses nothing new.</li>
       <li>Only for a transfer that has a reference (plan D3: no backfill). Gatherings get it as soon as this plan ships; conferences when the venue change in <code>ChangeConferenceNameVenueLinkPlan.md</code> ships.</li>
+    </ul></div>
+  </section>
+
+  <!-- M7. A time moved more than two hours, and Still fine (added 2026-11-27, to approve) -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Approved</span>
+      <h2>M7. A time moved more than two hours, and Still fine</h2>
+      <p class="why">A flight, train or event whose time moves more than two hours from the one the ride was planned around is reported even when the ride still fits, because you would probably take a different ride (plan D2b). When it still fits on the same day, one tap on <strong>Still fine</strong> keeps the ride as it is and the report goes away (D2d). A move onto another day gets no Still fine: a ride waiting a day for a flight is almost certainly a mistake, so keeping it takes Change transfer. The example: LH 1234 was planned to land Fri, Nov 20 at 6:00 PM, and the ride from BER leaves at 7:30 PM.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>1. The sentence</h3><p>It starts with the thing that changed and its new time, like every sentence in M3. The three ways differ only in what follows the new time. Drawn as the itinerary strip; the Schedule Problems card title uses the same words.</p></div>
+      <div class="compare">
+        <div class="side">
+          <div class="side-label">A. New time only</div>
+          <div class="app">
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Hbf</div><div class="entry-detail">9:30 AM&nbsp;&rarr;&nbsp;10:00 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Train ICE 571 now leaves 1:15 PM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Crafters Meetup</div><div class="entry-detail">5:45 PM&nbsp;&rarr;&nbsp;6:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Berlin Crafters Meetup now starts 9:30 PM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives Thu, Nov 19, 6:00 PM. <a>Change transfer &rarr;</a></span></div></div>
+          </div>
+          <p class="side-note">Shortest. To see what changed you have to remember the old time, or read the ride's own times above the strip and work it out.</p>
+        </div>
+        <div class="side">
+          <div class="side-label">B. How far it moved</div>
+          <div class="app">
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM, 3 hours earlier. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Hbf</div><div class="entry-detail">9:30 AM&nbsp;&rarr;&nbsp;10:00 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Train ICE 571 now leaves 1:15 PM, 2 hours 45 minutes later. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Crafters Meetup</div><div class="entry-detail">5:45 PM&nbsp;&rarr;&nbsp;6:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Berlin Crafters Meetup now starts 9:30 PM, 3 hours later. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives Thu, Nov 19, 6:00 PM, a day earlier. <a>Change transfer &rarr;</a></span></div></div>
+          </div>
+          <p class="side-note">Says how big the move is, which is what decides whether the ride still works. Odd amounts get long ("2 hours 45 minutes"), and the old time is still not shown.</p>
+        </div>
+        <div class="side">
+          <div class="side-label rec">C. Instead of the old time (chosen)</div>
+          <div class="app">
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Hbf</div><div class="entry-detail">9:30 AM&nbsp;&rarr;&nbsp;10:00 AM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Train ICE 571 now leaves 1:15 PM instead of 10:30 AM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">Leonardo Hotel Berlin Mitte&nbsp;&rarr;&nbsp;Berlin Crafters Meetup</div><div class="entry-detail">5:45 PM&nbsp;&rarr;&nbsp;6:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Berlin Crafters Meetup now starts 9:30 PM instead of 6:30 PM. <a>Change transfer &rarr;</a></span></div></div>
+            <div class="entry-card entry-card--ground-transfer"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives Thu, Nov 19, 6:00 PM instead of Fri, Nov 20. <a>Change transfer &rarr;</a></span></div></div>
+          </div>
+          <p class="side-note"><strong>Chosen:</strong> both times are there, so the change reads at a glance and needs no arithmetic or rounding. It also matches M5's "Was Motel One…": the old value stated, not implied.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>2. Still fine on Schedule Problems (M1)</h3><p>Only on a card whose move the ride still fits on the same day. Drawn with sentence C.</p></div>
+      <div class="compare">
+        <div class="side">
+          <div class="side-label">Same day: Still fine offered</div>
+          <div class="app">
+            <p class="column-heading column-heading--stale">Outdated Ground Transfers</p>
+            <div class="problem-list">
+              <div class="problem-card problem-card--stale-transfer">
+                <div class="problem-title">Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM</div>
+                <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+                <div class="problem-detail">BER &rarr; Leonardo Hotel Berlin Mitte</div>
+                <div class="problem-detail">Fri, Nov 20, 7:30&ndash;8:15 PM</div>
+                <div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a><span class="fix-button">&#10003; Still fine</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="side-label">Another day: no Still fine</div>
+          <div class="app">
+            <p class="column-heading column-heading--stale">Outdated Ground Transfers</p>
+            <div class="problem-list">
+              <div class="problem-card problem-card--stale-transfer">
+                <div class="problem-title">Flight LH 1234 now arrives Thu, Nov 19, 6:00 PM instead of Fri, Nov 20</div>
+                <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+                <div class="problem-detail">BER &rarr; Leonardo Hotel Berlin Mitte</div>
+                <div class="problem-detail">Fri, Nov 20, 7:30&ndash;8:15 PM</div>
+                <div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a></div>
+              </div>
+            </div>
+          </div>
+          <p class="side-note">Absent, not greyed: a ride a day away from its flight is not a fair "still fine", so there is no state in which this card would offer it (the state-machine rule).</p>
+        </div>
+      </div>
+      <div class="notes"><ul>
+        <li><strong>Still fine is a button</strong>, solid at rest, because tapping it records something right there. Change transfer and Cancel transfer stay links that open another page.</li>
+        <li><strong>It comes last</strong>, so Change transfer and Cancel transfer sit in the same place on every card whether or not Still fine is there.</li>
+        <li>Three actions are still links and a button side by side: no menu (the three-choice rule).</li>
+      </ul></div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>2b. A checkmark on Still fine: plain &#10003; (approved)</h3><p>Approved by Ted, 2026-11-27, over the &#9989; emoji. The app already uses a plain &#10003; to mean "this is OK" or "done" ("&#10003; match", "&#10003; Migration complete and verified", a sent email), so it keeps one meaning here.</p></div>
+      <div class="compare">
+        <div class="side">
+          <div class="side-label rec">Plain &#10003; (chosen)</div>
+          <div class="app">
+            <div class="problem-card problem-card--stale-transfer"><div class="problem-title">Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM</div><div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a><span class="fix-button">&#10003; Still fine</span></div></div>
+            <div class="entry-card entry-card--ground-transfer" style="margin-top:0.6rem"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM. <span class="strip-actions"><a>Change transfer &rarr;</a><span class="strip-button">&#10003; Still fine</span></span></span></div></div>
+          </div>
+          <p class="side-note">Takes the button's white, like every other &#10003; in the app, and looks the same on every device.</p>
+        </div>
+        <div class="side">
+          <div class="side-label">&#9989; emoji</div>
+          <div class="app">
+            <div class="problem-card problem-card--stale-transfer"><div class="problem-title">Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM</div><div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a><span class="fix-button">&#9989; Still fine</span></div></div>
+            <div class="entry-card entry-card--ground-transfer" style="margin-top:0.6rem"><div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div><div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div><div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM. <span class="strip-actions"><a>Change transfer &rarr;</a><span class="strip-button">&#9989; Still fine</span></span></span></div></div>
+          </div>
+          <p class="side-note">A colour emoji: a green box on the indigo button, drawn differently on each device (Apple's on the iPad). Used nowhere else in the app's pages.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>3. Still fine on the itinerary strip (M3)</h3><p>The itinerary is where you look during the trip, on the iPad. Owner only; family sees the sentence and no controls, as in M3.</p></div>
+      <div class="compare">
+        <div class="side">
+          <div class="side-label rec">i. On the strip too (chosen)</div>
+          <div class="app"><div class="day-header">Fri, Nov 20</div>
+            <div class="entry-card entry-card--ground-transfer">
+              <div class="entry-header"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span class="entry-kind entry-kind--ground-transfer">Ground transfer</span></div>
+              <div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div>
+              <div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div>
+              <div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM. <span class="strip-actions"><a>Change transfer &rarr;</a><span class="strip-button">&#10003; Still fine</span></span></span></div>
+            </div>
+          </div>
+          <p class="side-note">One tap where you already are. The strip wraps to a second line on a narrow card; nothing else on the card moves.</p>
+        </div>
+        <div class="side">
+          <div class="side-label">ii. Schedule Problems only</div>
+          <div class="app"><div class="day-header">Fri, Nov 20</div>
+            <div class="entry-card entry-card--ground-transfer">
+              <div class="entry-header"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span class="entry-kind entry-kind--ground-transfer">Ground transfer</span></div>
+              <div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte</div>
+              <div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div>
+              <div class="stale-strip"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM. <a>Change transfer &rarr;</a></span></div>
+            </div>
+          </div>
+          <p class="side-note">The strip stays as M3 approved it. Saying "still fine" takes a trip to Schedule Problems.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>4. After the tap</h3><p>The page comes back where you were. The question is whether the card just disappears.</p></div>
+      <div class="compare">
+        <div class="side">
+          <div class="side-label rec">a. A line where the card was (chosen)</div>
+          <div class="app">
+            <p class="column-heading column-heading--stale">Outdated Ground Transfers</p>
+            <div class="kept-note">Kept BER &rarr; Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM.</div>
+            <div class="problem-list">
+              <div class="problem-card problem-card--stale-transfer">
+                <div class="problem-title">Leonardo Hotel Berlin Mitte now checks out Sun, Nov 22</div>
+                <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+                <div class="problem-detail">Leonardo Hotel Berlin Mitte &rarr; Berlin Hbf</div>
+                <div class="problem-detail">Mon, Nov 23, 10:30&ndash;11:00 AM</div>
+                <div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a></div>
+              </div>
+            </div>
+          </div>
+          <p class="side-note">Says which ride was kept and what it was kept with, in the slot the card left, so a tap on the wrong card is noticed at once. Gone on the next visit. On the itinerary the same line replaces the strip.</p>
+        </div>
+        <div class="side">
+          <div class="side-label">b. The card is simply gone</div>
+          <div class="app">
+            <p class="column-heading column-heading--stale">Outdated Ground Transfers</p>
+            <div class="problem-list">
+              <div class="problem-card problem-card--stale-transfer">
+                <div class="problem-title">Leonardo Hotel Berlin Mitte now checks out Sun, Nov 22</div>
+                <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+                <div class="problem-detail">Leonardo Hotel Berlin Mitte &rarr; Berlin Hbf</div>
+                <div class="problem-detail">Mon, Nov 23, 10:30&ndash;11:00 AM</div>
+                <div class="fix-slot"><a class="fix-summary">Change transfer &rarr;</a><a class="fix-summary">Cancel transfer &rarr;</a></div>
+              </div>
+            </div>
+          </div>
+          <p class="side-note">Nothing to build. The card below moves up into the place you just tapped, which on an iPad is where your finger still is.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>5. The problem calendar band</h3><p>Decided (D2e): the band's title is the card's sentence and its detail line is the route. A band one day wide is genuinely short of space, so its fixes stay behind the existing <strong>Fix &#9662;</strong> chip, the way other bands with several fixes work. The left edge is the ground-transfer brown, the kind's own hue.</p></div>
+      <div class="app pc-scroll">
+        <div class="pc-week">
+          <div class="pc-day-cell" style="grid-column:1"><span class="pc-day-number">16</span></div>
+          <div class="pc-day-cell" style="grid-column:2"><span class="pc-day-number">17</span></div>
+          <div class="pc-day-cell" style="grid-column:3"><span class="pc-day-number">18</span></div>
+          <div class="pc-day-cell" style="grid-column:4"><span class="pc-day-number">19</span></div>
+          <div class="pc-day-cell" style="grid-column:5"><span class="pc-day-number">20</span></div>
+          <div class="pc-day-cell" style="grid-column:6"><span class="pc-day-number">21</span></div>
+          <div class="pc-day-cell" style="grid-column:7"><span class="pc-day-number">22</span></div>
+          <div class="pc-lane-cell" style="grid-column:1"></div>
+          <div class="pc-lane-cell" style="grid-column:2"></div>
+          <div class="pc-lane-cell" style="grid-column:3"></div>
+          <div class="pc-lane-cell" style="grid-column:4"></div>
+          <div class="pc-band" style="grid-column:5"><div class="pc-band-text"><div class="pc-band-title">Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM</div><div class="pc-band-detail">BER &rarr; Leonardo Hotel Berlin Mitte</div></div><span class="pc-band-fix">Fix &#9662;</span></div>
+          <div class="pc-lane-cell" style="grid-column:6"></div>
+          <div class="pc-lane-cell" style="grid-column:7"></div>
+        </div>
+      </div>
+      <p class="side-note">The menu holds Change transfer, Cancel transfer and, where it applies, Still fine, in that order.</p>
+    </div>
+
+    <div class="notes"><ul>
+      <li>Times are in the endpoint's own zone, like every other time on the itinerary.</li>
+      <li>A ride <em>from</em> an event reads "now ends": "Dev Summit now ends 3:00 PM instead of 5:00 PM".</li>
+      <li>A move to the wrong side of the ride keeps the approved M3 sentences ("now arrives 6:10 PM, after this transfer leaves") and never offers Still fine.</li>
+      <li>Still fine records an event of its own, never a change that changes nothing: accepting a moved time is not editing the ride (D2d).</li>
     </ul></div>
   </section>
 

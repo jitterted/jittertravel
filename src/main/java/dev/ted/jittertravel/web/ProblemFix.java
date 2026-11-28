@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.application.TravelLeg;
 
@@ -98,6 +99,10 @@ public record ProblemFix(String label, String href) {
             // does it exists (/planned-private-events/{id}/matching-location). That second,
             // sharper case is what the plan was written for.
             case ScheduleProblem.SchedulingConflict ignored -> List.of();
+            // Cancel only, for now: Change transfer arrives with its form (plan slice 5) and Still
+            // fine with its event (slice 5b), each in the position M1 and M7 give it.
+            case OutdatedTransferEndpoint outdated -> List.of(new ProblemFix("Cancel transfer",
+                    "/ground-transfers/" + outdated.groundTransferId().id() + "/cancel"));
         };
     }
 

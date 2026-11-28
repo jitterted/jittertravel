@@ -882,6 +882,16 @@ they can be done in one pass. They are as wanted as anything in **Open**. Form v
 in Open even though they show on a form, because their substance is which rule fires and where the
 error lands. A UI item that is waiting on a trigger stays in **Deferred**.
 
+- [ ] **The Overlapping Travel band has no kind edge on the problem calendar.** Found 2026-11-27
+      while adding the outdated-transfer band. `ProblemBand.Marker.TRAVEL_OVERLAP` gives the band the
+      class `pc-band--travel-overlap`, and `ProblemCalendarRenderer.CSS` has no rule for it, so its
+      4px left edge stays `transparent`: the one band whose kind is not on its edge, against the
+      "problem colouring beats taxonomy" rule that keeps the kind there. **The fix:** a
+      `--pc-travel-overlap-border` token in the hue the list uses for that section (`#a16207`, the
+      card's border in `ScheduleProblemsRenderer`) and the `.pc-band--travel-overlap` rule beside the
+      others. A test that every `Marker` has its rule would have caught it and would catch the next
+      one; `cssModifier()` makes that a loop over `Marker.values()`.
+
 **Use the `modern-web-guidance` skill before writing CSS for any of these.** `/booked-flights` was
 redone with it on 2026-10-08 (`ed28779`, `eb0c47f`), and it is the worked example for the first item.
 

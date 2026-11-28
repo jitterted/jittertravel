@@ -33,7 +33,7 @@ public record OutdatedTransferEndpoint(
         EndpointSource.Kind kind,
         String endpointName,
         Reason reason
-) implements TemporalView {
+) implements ScheduleProblem {
 
     /** It stops mattering once the ride would have happened. */
     @Override

@@ -15,7 +15,10 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -59,6 +62,21 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     private final Map<PrivateEventId, ScheduleTimeline.Occupancy> privateEvents = new ConcurrentHashMap<>();
     private final Set<ClearedConflict> clearedConflicts = new HashSet<>();
 
+    // For the outdated-endpoint check (docs/GroundTransferEndpointReferencesPlan.md). A ride keeps
+    // the whole event, because its snapshot and its sources are what get compared; what was
+    // cancelled keeps the name it went by and how it went, since the ride must still say "Motel One
+    // Berlin-Alexanderplatz was canceled" after the stay itself has left the maps above. And the
+    // venue of whatever can move to another building under the ride (M6).
+    private final Map<GroundTransferId, GroundTransferPlanned> plannedTransfers = new ConcurrentHashMap<>();
+    private final Map<HotelBookingId, TransferEndpointCheck.Gone> cancelledHotels = new ConcurrentHashMap<>();
+    private final Map<FlightId, TransferEndpointCheck.Gone> cancelledFlights = new ConcurrentHashMap<>();
+    private final Map<TrainTripId, TransferEndpointCheck.Gone> cancelledTrains = new ConcurrentHashMap<>();
+    private final Map<ConferenceId, TransferEndpointCheck.Gone> droppedConferences = new ConcurrentHashMap<>();
+    private final Map<PrivateEventId, TransferEndpointCheck.Gone> cancelledPrivateEvents = new ConcurrentHashMap<>();
+    private final Map<GatheringId, TransferEndpointCheck.Venue> gatheringVenues = new ConcurrentHashMap<>();
+    private final Map<ConferenceId, TransferEndpointCheck.Venue> conferenceVenues = new ConcurrentHashMap<>();
+    private final TransferEndpointCheck endpointCheck = new TransferEndpointCheck();
+
     // The read model. Problem detection depends only on event-derived state (no clock, no viewer),
     // so it is computed while events are handled and served from here — never re-derived on read.
     // volatile: handle() runs on the append/replay thread, problems() on a web thread.
@@ -76,6 +94,11 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     // The fourth: where the schedule's last word of each day left him, home or not. Same state,
     // same batch, and the necessary other half of the away band — see atHomeOn.
     private volatile NavigableMap<LocalDate, Boolean> cachedHomeByLastFact = Collections.emptyNavigableMap();
+
+    // The fifth: every planned ride end that no longer fits what it was picked from. Not yet one of
+    // the problems above: joining it there means answering every exhaustive switch over
+    // ScheduleProblem, which is slice 4 of the plan.
+    private volatile List<OutdatedTransferEndpoint> cachedOutdatedEndpoints = List.of();
 
     public ScheduleGapProjector(AirportCityResolver cityResolver) {
         this(cityResolver, new HomeCities(List.of()));
@@ -99,7 +122,11 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                         e.departureAirport(), e.departureDateTime(),
                         e.arrivalAirport(), e.arrivalDateTime()));
                 // Same reason as TrainCancelled below: a leftover leg relocates the walk.
-                case FlightCancelled e -> flightLegs.remove(e.flightId());
+                case FlightCancelled e -> remember(flightLegs.remove(e.flightId()), leg ->
+                        cancelledFlights.put(e.flightId(), new TransferEndpointCheck.Gone(leg.leg().label(),
+                                e.cause() == FlightCancellationCause.REBOOKED
+                                        ? OutdatedTransferEndpoint.EndpointGone.How.REBOOKED
+                                        : OutdatedTransferEndpoint.EndpointGone.How.CANCELLED)));
                 case TrainBooked e -> trainLegs.put(e.tripId(), trainLeg(
                         e.tripId(), e.serviceId(), e.departureStation(), e.departureDateTime(),
                         e.arrivalStation(), e.arrivalDateTime()));
@@ -110,31 +137,46 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 // travelled between two cities, and left in place its arrival becomes the walk's
                 // last word on where he is — inventing a city that then feeds the missing-hotel
                 // sweep, the away band and atHomeOn.
-                case TrainCancelled e -> trainLegs.remove(e.tripId());
+                case TrainCancelled e -> remember(trainLegs.remove(e.tripId()), leg ->
+                        cancelledTrains.put(e.tripId(), cancelled(leg.leg().label())));
                 // The whole point of a ground transfer: it is a leg like any other, so the gap it
                 // fills stops being reported. Both ends are Places — the hotel's own, or the
                 // airport's city — which is what the timeline matches conferences and stays against.
-                case GroundTransferPlanned e -> groundTransfers.put(e.groundTransferId(),
-                        transferLeg(e.groundTransferId(),
-                                e.origin(), e.departsAt(), e.destination(), e.arrivesAt()));
+                case GroundTransferPlanned e -> {
+                    groundTransfers.put(e.groundTransferId(), transferLeg(e.groundTransferId(),
+                            e.origin(), e.departsAt(), e.destination(), e.arrivesAt()));
+                    plannedTransfers.put(e.groundTransferId(), e);
+                }
                 // The point of cancelling: a wrong transfer must stop asserting that the hop
                 // happened, or it goes on masking the missing-travel gap it was entered to close.
-                case GroundTransferCancelled e -> groundTransfers.remove(e.groundTransferId());
+                // And a ride no longer planned has no ends to be outdated.
+                case GroundTransferCancelled e -> {
+                    groundTransfers.remove(e.groundTransferId());
+                    plannedTransfers.remove(e.groundTransferId());
+                }
                 case HotelBooked e -> hotelStays.put(e.hotelBookingId(), new ScheduleTimeline.Stay(
                         e.hotelBookingId(), e.hotelName(), Place.of(e.address()).value(),
                         e.address().country(), e.checkIn(), e.checkOut(), e.bookingIntent()));
                 case HotelChanged e -> hotelStays.put(e.hotelBookingId(), new ScheduleTimeline.Stay(
                         e.hotelBookingId(), e.hotelName(), Place.of(e.address()).value(),
                         e.address().country(), e.checkIn(), e.checkOut(), e.bookingIntent()));
-                case HotelBookingCancelled e -> hotelStays.remove(e.hotelBookingId());
+                case HotelBookingCancelled e -> remember(hotelStays.remove(e.hotelBookingId()), stay ->
+                        cancelledHotels.put(e.hotelBookingId(), cancelled(stay.hotelName())));
                 // A planned conference occupies the schedule immediately, whatever Ted has
                 // committed to — see the class comment on why only a *dropped* one leaves.
-                case ConferencePlanned e -> conferences.put(e.conferenceId(), new TrackedConference(
-                        new ScheduleTimeline.Occupancy(e.name(), Place.of(e.venueAddress()).value(),
-                                e.venueAddress().country(), e.startDate(), e.endDate(), ScheduleTimeline.Occupancy.Kind.CONFERENCE),
-                        ConferenceState.planned(e.format())));
+                case ConferencePlanned e -> {
+                    conferences.put(e.conferenceId(), new TrackedConference(
+                            new ScheduleTimeline.Occupancy(e.name(), Place.of(e.venueAddress()).value(),
+                                    e.venueAddress().country(), e.startDate(), e.endDate(), ScheduleTimeline.Occupancy.Kind.CONFERENCE),
+                            ConferenceState.planned(e.format())));
+                    // Nothing moves it yet; ConferenceVenueChanged (ChangeConferenceNameVenueLinkPlan)
+                    // will put a new one here, and the ride check picks it up with no other change.
+                    conferenceVenues.put(e.conferenceId(),
+                            new TransferEndpointCheck.Venue(e.venueName(), e.venueAddress()));
+                }
                 // The organizers called it off: there is no event to be at, so it does not come back.
-                case ConferenceCancelled e -> conferences.remove(e.conferenceId());
+                case ConferenceCancelled e -> remember(conferences.remove(e.conferenceId()), tracked ->
+                        droppedConferences.put(e.conferenceId(), cancelled(tracked.occupancy().name())));
                 // The organizers moved it: the gaps and the away band follow it to its new days.
                 case ConferenceDatesChanged e -> conferences.computeIfPresent(e.conferenceId(),
                         (id, tracked) -> tracked.during(e.startDate(), e.endDate()));
@@ -152,14 +194,20 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 case TalkRejected e -> moveConference(e.conferenceId(), ConferenceState::rejected);
                 case TalkWithdrawn e -> moveConference(e.conferenceId(), ConferenceState::withdrawn);
                 case InvitedToSpeak e -> moveConference(e.conferenceId(), ConferenceState::invited);
-                case GatheringPlanned e -> gatherings.put(e.gatheringId(),
-                        new ScheduleTimeline.Occupancy(e.title(), Place.of(e.location()).value(),
-                                e.location().country(), e.startsAt(), e.endsAt(),
-                                ScheduleTimeline.Occupancy.Kind.GATHERING));
-                case GatheringChanged e -> gatherings.put(e.gatheringId(),
-                        new ScheduleTimeline.Occupancy(e.title(), Place.of(e.location()).value(),
-                                e.location().country(), e.startsAt(), e.endsAt(),
-                                ScheduleTimeline.Occupancy.Kind.GATHERING));
+                case GatheringPlanned e -> {
+                    gatherings.put(e.gatheringId(),
+                            new ScheduleTimeline.Occupancy(e.title(), Place.of(e.location()).value(),
+                                    e.location().country(), e.startsAt(), e.endsAt(),
+                                    ScheduleTimeline.Occupancy.Kind.GATHERING));
+                    gatheringVenues.put(e.gatheringId(), new TransferEndpointCheck.Venue(e.venueName(), e.location()));
+                }
+                case GatheringChanged e -> {
+                    gatherings.put(e.gatheringId(),
+                            new ScheduleTimeline.Occupancy(e.title(), Place.of(e.location()).value(),
+                                    e.location().country(), e.startsAt(), e.endsAt(),
+                                    ScheduleTimeline.Occupancy.Kind.GATHERING));
+                    gatheringVenues.put(e.gatheringId(), new TransferEndpointCheck.Venue(e.venueName(), e.location()));
+                }
                 // A private event places Ted somewhere exactly as a gathering does; only who may
                 // see it differs, and that is the redactor's problem, not this one's.
                 case PrivateEventPlanned e -> privateEvents.put(e.privateEventId(),
@@ -190,7 +238,8 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 // The point of cancelling, and the reason cancel was built before edit: a wrong
                 // private event must stop asserting Ted is in that city, or it goes on shaping
                 // away days and hiding the night it appears to account for.
-                case PrivateEventCancelled e -> privateEvents.remove(e.privateEventId());
+                case PrivateEventCancelled e -> remember(privateEvents.remove(e.privateEventId()), occupancy ->
+                        cancelledPrivateEvents.put(e.privateEventId(), cancelled(occupancy.name())));
                 case DifferentCityConflictCleared e ->
                         clearedConflicts.add(new ClearedConflict(e.gatheringId(), e.conferenceId()));
                 default -> {}
@@ -205,6 +254,92 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         cachedContext = computeContext();
         cachedAwayDays = Set.copyOf(timeline.awayDays());
         cachedHomeByLastFact = Collections.unmodifiableNavigableMap(timeline.homeByLastFactOfDay());
+        cachedOutdatedEndpoints = computeOutdatedEndpoints();
+    }
+
+    /**
+     * Every planned ride end that no longer fits what it was picked from, unfiltered by {@code now}
+     * like {@link #problems()}, sorted by the ride's departure, origin before destination.
+     * Package-private until slice 4 joins these into {@link #problems()}: until then nothing outside
+     * the tests may read them, so nothing can show half a feature.
+     */
+    List<OutdatedTransferEndpoint> outdatedTransferEndpoints() {
+        return cachedOutdatedEndpoints;
+    }
+
+    private List<OutdatedTransferEndpoint> computeOutdatedEndpoints() {
+        return plannedTransfers.values().stream()
+                .sorted(Comparator.comparing((GroundTransferPlanned transfer) -> transfer.departsAt().utc())
+                                .thenComparing(transfer -> transfer.groundTransferId().id()))
+                .flatMap(transfer -> endpointCheck.check(transfer, this::endNow).stream())
+                .toList();
+    }
+
+    /**
+     * What the thing an end was picked from is now: still there, with its current days and venue,
+     * or gone, with the name it went by. Empty for an id this projector never saw, which the plan
+     * form cannot produce, so there is nothing true to say about it.
+     */
+    private Optional<TransferEndpointCheck.EndNow> endNow(EndpointSource source) {
+        UUID id;
+        try {
+            id = UUID.fromString(source.id());
+        } catch (IllegalArgumentException notAnId) {
+            return Optional.empty();
+        }
+        return switch (source.kind()) {
+            case NONE -> Optional.empty();
+            case HOTEL -> presentOrGone(HotelBookingId.of(id), hotelStays, cancelledHotels,
+                    stay -> new TransferEndpointCheck.Present(stay.hotelName(),
+                            new TransferEndpointWindow(stay.checkIn(), stay.checkOut()), null));
+            case FLIGHT_ARRIVAL -> presentOrGone(FlightId.of(id), flightLegs, cancelledFlights,
+                    leg -> legAt(leg, leg.arrival()));
+            case FLIGHT_DEPARTURE -> presentOrGone(FlightId.of(id), flightLegs, cancelledFlights,
+                    leg -> legAt(leg, leg.departure()));
+            case TRAIN_ARRIVAL -> presentOrGone(TrainTripId.of(id), trainLegs, cancelledTrains,
+                    leg -> legAt(leg, leg.arrival()));
+            case TRAIN_DEPARTURE -> presentOrGone(TrainTripId.of(id), trainLegs, cancelledTrains,
+                    leg -> legAt(leg, leg.departure()));
+            // A gathering has no cancel, so it is never gone (mockup M3).
+            case GATHERING -> presentOrGone(GatheringId.of(id), gatherings, Map.of(),
+                    gathering -> occupancyWithVenue(gathering, gatheringVenues.get(GatheringId.of(id))));
+            case CONFERENCE -> presentOrGone(ConferenceId.of(id), conferences, droppedConferences,
+                    tracked -> occupancyWithVenue(tracked.occupancy(), conferenceVenues.get(ConferenceId.of(id))));
+            // Its venue has no event that moves it, so it is not watched for a move.
+            case PRIVATE_EVENT -> presentOrGone(PrivateEventId.of(id), privateEvents, cancelledPrivateEvents,
+                    privateEvent -> occupancyWithVenue(privateEvent, null));
+        };
+    }
+
+    private static <K, V> Optional<TransferEndpointCheck.EndNow> presentOrGone(
+            K id, Map<K, V> present, Map<K, TransferEndpointCheck.Gone> gone,
+            Function<V, TransferEndpointCheck.EndNow> asPresent) {
+        V value = present.get(id);
+        if (value != null) {
+            return Optional.of(asPresent.apply(value));
+        }
+        return Optional.ofNullable(gone.get(id));
+    }
+
+    private static TransferEndpointCheck.EndNow legAt(ScheduleTimeline.Movement leg, ZonedTimestamp moment) {
+        return new TransferEndpointCheck.Present(leg.leg().label(), TransferEndpointWindow.at(moment), null);
+    }
+
+    private static TransferEndpointCheck.EndNow occupancyWithVenue(ScheduleTimeline.Occupancy occupancy,
+                                                                   TransferEndpointCheck.Venue venue) {
+        return new TransferEndpointCheck.Present(occupancy.name(),
+                new TransferEndpointWindow(occupancy.startsAt(), occupancy.endsAt()), venue);
+    }
+
+    private static TransferEndpointCheck.Gone cancelled(String name) {
+        return new TransferEndpointCheck.Gone(name, OutdatedTransferEndpoint.EndpointGone.How.CANCELLED);
+    }
+
+    /** Runs {@code then} with what a {@code remove} took out, when it took anything. */
+    private static <V> void remember(V removed, Consumer<V> then) {
+        if (removed != null) {
+            then.accept(removed);
+        }
     }
 
     /** The whole read model: every detected problem, past ones included. */
@@ -291,7 +426,14 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                                 UnaryOperator<ConferenceState> change) {
         conferences.computeIfPresent(conferenceId, (id, tracked) -> {
             ConferenceState moved = change.apply(tracked.state());
-            return moved.dropped() ? null : tracked.movedTo(moved);
+            if (moved.dropped()) {
+                // Not "canceled": a decline is Ted's doing, and a rejection's drop is derived, so the
+                // ride says the conference is no longer on the schedule without saying which (M3).
+                droppedConferences.put(id, new TransferEndpointCheck.Gone(tracked.occupancy().name(),
+                        OutdatedTransferEndpoint.EndpointGone.How.NO_LONGER_ON_THE_SCHEDULE));
+                return null;
+            }
+            return tracked.movedTo(moved);
         });
     }
 

@@ -84,7 +84,11 @@ public record PlanGroundTransferCommand(
                 groundTransferId,
                 originAirportCode, originName, origin,
                 destinationAirportCode, destinationName, destination,
-                departsAt, arrivesAt, mode, originSource, destinationSource));
+                departsAt, arrivesAt, mode, originSource, destinationSource,
+                // What the ride was planned around, written down so a later move can be measured
+                // against it (D2b). The windows themselves are still never stored.
+                originSource.momentFor(TransferSide.ORIGIN, originWindow),
+                destinationSource.momentFor(TransferSide.DESTINATION, destinationWindow)));
     }
 
     /**
@@ -114,19 +118,30 @@ public record PlanGroundTransferCommand(
             daysOutside.add(outside(TransferSide.DESTINATION, destinationSource, destinationWindow));
         }
         List<LegContradiction> contradictions = new ArrayList<>();
-        if (originWindow != null && isArrivalOfALeg(originSource)
-            && departsAt.utc().isBefore(originWindow.start().utc())) {
-            contradictions.add(new LegContradiction(TransferSide.ORIGIN,
-                    "Leaves before " + legWord(originSource) + " arrives"));
+        if (originSource.isContradictedBy(originSource.momentFor(TransferSide.ORIGIN, originWindow),
+                                          departsAt, arrivesAt)) {
+            contradictions.add(new LegContradiction(TransferSide.ORIGIN, contradiction(originSource)));
         }
-        if (destinationWindow != null && isDepartureOfALeg(destinationSource)
-            && arrivesAt.utc().isAfter(destinationWindow.end().utc())) {
-            contradictions.add(new LegContradiction(TransferSide.DESTINATION,
-                    "Arrives after " + legWord(destinationSource) + " departs"));
+        if (destinationSource.isContradictedBy(
+                destinationSource.momentFor(TransferSide.DESTINATION, destinationWindow),
+                departsAt, arrivesAt)) {
+            contradictions.add(new LegContradiction(TransferSide.DESTINATION, contradiction(destinationSource)));
         }
         if (!contradictions.isEmpty() || !daysOutside.isEmpty()) {
             throw new TransferDoesNotFitItsEnds(contradictions, daysOutside);
         }
+    }
+
+    /** Capitalized as Ted wrote it, so the kind reads as the label of the thing picked. */
+    private static String contradiction(EndpointSource source) {
+        return switch (source.kind()) {
+            case FLIGHT_ARRIVAL -> "Leaves before Flight arrives";
+            case TRAIN_ARRIVAL -> "Leaves before Train arrives";
+            case FLIGHT_DEPARTURE -> "Arrives after Flight departs";
+            case TRAIN_DEPARTURE -> "Arrives after Train departs";
+            case NONE, HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT ->
+                    throw new IllegalArgumentException("Not a flight or train: " + source.kind());
+        };
     }
 
     /** The end's days in its own zone, which is how the form will say them. */
@@ -136,25 +151,6 @@ public record PlanGroundTransferCommand(
                 window.start().atEntryZone().toLocalDate(), window.end().atEntryZone().toLocalDate());
     }
 
-    private static boolean isArrivalOfALeg(EndpointSource source) {
-        return source.kind() == EndpointSource.Kind.FLIGHT_ARRIVAL
-               || source.kind() == EndpointSource.Kind.TRAIN_ARRIVAL;
-    }
-
-    private static boolean isDepartureOfALeg(EndpointSource source) {
-        return source.kind() == EndpointSource.Kind.FLIGHT_DEPARTURE
-               || source.kind() == EndpointSource.Kind.TRAIN_DEPARTURE;
-    }
-
-    /** Capitalized as Ted wrote it, so it reads as the label of the thing picked. */
-    private static String legWord(EndpointSource source) {
-        return switch (source.kind()) {
-            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE -> "Flight";
-            case TRAIN_ARRIVAL, TRAIN_DEPARTURE -> "Train";
-            case NONE, HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT ->
-                    throw new IllegalArgumentException("Not a flight or train: " + source.kind());
-        };
-    }
 
     /**
      * Both halves apply only to the windows that are known: with two, they must be no more than a

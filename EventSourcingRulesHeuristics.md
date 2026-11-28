@@ -24,7 +24,8 @@ tree is `FamilyNotificationActuator`: it folds the last `FamilyNotified` and the
 conference's standing, and issues `NotifyFamily` — an Actuator, renamed from
 `…Translator` on 2026-10-05 when the distinction was drawn. Prose in
 `docs/FamilyEmailNotificationsPlan.md` written before that still says
-"Translator" and carries a note to read it as the actuator.
+"Translator" and carries a note to read it as the actuator. **When to reach for
+one at all is H9**: a state machine alone is not the reason.
 
 ---
 
@@ -695,3 +696,50 @@ in on read (`now`, viewer, date) — never folded from the stream. If a "filter"
 needs no such caller-supplied criterion and instead recomputes from the
 event-shaped state, it is projection wearing a filter's clothes — move it into
 `handle`.
+
+---
+
+### H9. A state machine is not a reason for an Actuator: write down what a person decided, derive what the app infers.
+
+Something that moves through states as events arrive (a ground transfer's
+endpoint going valid → outdated → valid again) can be folded by a **projector**
+or driven by an **Actuator** that issues a command and records the transition as
+an event. Both hold the same state and track the same events — an Actuator does
+not see more than a projector folding the same types by id. What differs is
+whether the *inferred* transition is written to the log. Decided with Ted,
+2026-11-27, for outdated ground transfers
+(`docs/GroundTransferEndpointReferencesPlan.md`): detection stays in
+`ScheduleGapProjector`.
+
+**Split the transitions by who makes them:**
+
+- **A person's answer is an event.** "Change transfer" records
+  `GroundTransferChanged`; "the longer wait is fine" is a fact Ted states and gets
+  an event of its own. Nothing else can know these.
+- **An inference is a projection.** "This endpoint no longer fits the ride" is
+  recomputed from the events on every boot.
+
+**Why not write the inference:**
+
+- **It becomes permanent.** Change the rule (the exact-day rule and the 2-hour
+  rule both moved within one session) and every event already written stays as it
+  was; fixing one takes a compensating event. A projector applies the new rule to
+  all history on the next replay.
+- **It must un-infer too.** A flight moved three hours and then back, or a hotel
+  changed back to its dates, needs a second automated "valid again" event, with the
+  same permanence.
+- **It owes idempotency and replay safety**, a record of what it has already
+  written (`FamilyNotified` exists for exactly this), and it runs off the append
+  thread, so it must decide from a fold of the log and never from a read model
+  (R1), and for a moment after the triggering append nothing has caught up.
+
+**When an Actuator *is* the right shape:** when the state has to make something
+**happen** — send an email or a push, call out to another system — or when a
+command must follow automatically. Even then it sits downstream: it reads the same
+derived state and issues the action (`NotifyFamily`), and the derivation stays
+where it can be rebuilt. `FamilyNotificationActuator` is that case.
+
+The talk notes argue the same from the other direction
+(`docs/talks/TheFactYouDidntWriteDown.md`, "Three processors, compared"): prefer
+the processor that writes nothing until the human has a way to say the fact
+themselves.

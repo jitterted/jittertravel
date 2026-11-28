@@ -31,6 +31,13 @@ package dev.ted.jittertravel.domain;
  * its ends is cancelled or moves. Additive, like {@code mode}: a payload stored before them binds
  * null, read as {@link EndpointSource#NONE}. They are private too — a booking id would tie a public
  * transfer to a private hotel — and {@code PublicCalendarProjector} does not read them.
+ * <p>
+ * <strong>{@code originTimeAsPlanned}/{@code destinationTimeAsPlanned} are the moments the ride was
+ * planned around</strong> (D2b): a leg's arrival or departure, an event's end (ride from it) or start
+ * (ride to it). A move of more than two hours from them is reported. {@code null} for a hotel (held
+ * to its days, never a time), a bare airport, and every payload stored before them, which is then
+ * never checked for a move. Private like the sources: a clock time of a booking is exactly what the
+ * anonymous calendar must not show.
  */
 public record GroundTransferPlanned(
         GroundTransferId groundTransferId,
@@ -44,7 +51,9 @@ public record GroundTransferPlanned(
         ZonedTimestamp arrivesAt,
         String mode,
         EndpointSource originSource,
-        EndpointSource destinationSource
+        EndpointSource destinationSource,
+        ZonedTimestamp originTimeAsPlanned,
+        ZonedTimestamp destinationTimeAsPlanned
 ) implements Event {
     public GroundTransferPlanned {
         originAirportCode = blankWhenNull(originAirportCode);
@@ -71,7 +80,7 @@ public record GroundTransferPlanned(
                                  ZonedTimestamp departsAt, ZonedTimestamp arrivesAt, String mode) {
         this(groundTransferId, originAirportCode, originName, origin,
              destinationAirportCode, destinationName, destination, departsAt, arrivesAt, mode,
-             EndpointSource.NONE, EndpointSource.NONE);
+             EndpointSource.NONE, EndpointSource.NONE, null, null);
     }
 
     private static String blankWhenNull(String value) {

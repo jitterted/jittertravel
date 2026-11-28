@@ -2,7 +2,7 @@
 
 ## Architecture Rules
 
-**Event-sourcing rules live in `EventSourcingRulesHeuristics.md`** (repo root) — R1–R13 and H1–H8,
+**Event-sourcing rules live in `EventSourcingRulesHeuristics.md`** (repo root) — R1–R13 and H1–H9,
 the numbered rules a dozen plan docs cite by number. Read it before designing anything that touches
 events, commands, projectors or a schema migration. The ones most often needed: **R1** never decide
 from an asynchronous projection (until LSN-seen and conditional appends exist; R3 says which source

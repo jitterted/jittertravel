@@ -500,6 +500,44 @@ class PlanGroundTransferCommandTest {
                         EndpointSource.Kind.GATHERING, TODAY.plusDays(1), TODAY.plusDays(1)));
     }
 
+    /** D2b: the moments the ride was planned around are written on the event; a hotel's is not. */
+    @Test
+    void theEventRecordsTheTimesTheRideWasPlannedAround() {
+        ZonedTimestamp lands = denverTime(TODAY, LocalTime.of(10, 0));
+        var stay = new TransferEndpointWindow(
+                denverTime(TODAY, LocalTime.of(15, 0)), denverTime(TODAY.plusDays(2), LocalTime.of(11, 0)));
+
+        GroundTransferPlanned event = commandFromTo(
+                denverTime(TODAY, LocalTime.of(10, 30)), denverTime(TODAY, LocalTime.of(11, 15)),
+                source(EndpointSource.Kind.FLIGHT_ARRIVAL), TransferEndpointWindow.at(lands),
+                source(EndpointSource.Kind.HOTEL), stay)
+                .execute(new PlanGroundTransferContext()).toList().getFirst();
+
+        assertThat(event.originTimeAsPlanned())
+                .as("the landing the ride leaves after")
+                .isEqualTo(lands);
+        assertThat(event.destinationTimeAsPlanned())
+                .as("a hotel is held to its days, never to a time")
+                .isNull();
+    }
+
+    @Test
+    void aRideToAnEventRecordsItsStart() {
+        var meetup = new TransferEndpointWindow(
+                denverTime(TODAY, LocalTime.of(18, 30)), denverTime(TODAY, LocalTime.of(21, 0)));
+
+        GroundTransferPlanned event = commandFromTo(
+                denverTime(TODAY, LocalTime.of(17, 45)), denverTime(TODAY, LocalTime.of(18, 15)),
+                EndpointSource.NONE, null, source(EndpointSource.Kind.GATHERING), meetup)
+                .execute(new PlanGroundTransferContext()).toList().getFirst();
+
+        assertThat(event.destinationTimeAsPlanned())
+                .isEqualTo(denverTime(TODAY, LocalTime.of(18, 30)));
+        assertThat(event.originTimeAsPlanned())
+                .as("a bare airport has no time to plan around")
+                .isNull();
+    }
+
     private static EndpointSource source(EndpointSource.Kind kind) {
         return new EndpointSource(kind, "some-id");
     }

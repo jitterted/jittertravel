@@ -1039,6 +1039,11 @@ class GoldenEventDeserializationTest {
                 .isEqualTo(EndpointSource.NONE);
         assertThat(event.destinationSource())
                 .isEqualTo(EndpointSource.NONE);
+        assertThat(event.originTimeAsPlanned())
+                .as("nor does it know the times it was planned around, so it is never checked for a move")
+                .isNull();
+        assertThat(event.destinationTimeAsPlanned())
+                .isNull();
     }
 
     /**
@@ -1075,7 +1080,9 @@ class GoldenEventDeserializationTest {
                   "arrivesAt": {"utc": "2026-09-14T18:45:00Z", "zone": "America/Denver"},
                   "mode": "A16 hotel shuttle",
                   "originSource": {"kind": "FLIGHT_ARRIVAL", "id": "88888888-8888-8888-8888-888888888888"},
-                  "destinationSource": {"kind": "HOTEL", "id": "99999999-9999-9999-9999-999999999999"}
+                  "destinationSource": {"kind": "HOTEL", "id": "99999999-9999-9999-9999-999999999999"},
+                  "originTimeAsPlanned": {"utc": "2026-09-14T17:30:00Z", "zone": "America/Denver"},
+                  "destinationTimeAsPlanned": null
                 }
                 """;
 
@@ -1087,6 +1094,13 @@ class GoldenEventDeserializationTest {
         assertThat(event.destinationSource())
                 .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL,
                                               "99999999-9999-9999-9999-999999999999"));
+        assertThat(event.originTimeAsPlanned())
+                .as("the flight's landing the ride was planned around (D2b)")
+                .isEqualTo(ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 11, 30),
+                                                    ZoneId.of("America/Denver")));
+        assertThat(event.destinationTimeAsPlanned())
+                .as("a hotel is held to its days, never to a time")
+                .isNull();
     }
 
     /**

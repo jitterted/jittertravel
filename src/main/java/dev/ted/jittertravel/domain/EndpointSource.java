@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.domain;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -54,5 +55,81 @@ public record EndpointSource(Kind kind, String id) {
             case HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT -> window != null && !window.coversDay(day);
             case NONE, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> false;
         };
+    }
+
+    /**
+     * The moment of this end a ride on {@code side} is planned around (D2b): a leg's own moment (its
+     * arrival when ridden from, its departure when ridden to), an event's end when ridden from and its
+     * start when ridden to. {@code null} for a hotel, which is held to its days and never to a time,
+     * for a bare airport, and when the end's window is not known.
+     */
+    public ZonedTimestamp momentFor(TransferSide side, TransferEndpointWindow window) {
+        if (window == null) {
+            return null;
+        }
+        return switch (kind) {
+            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> window.start();
+            case GATHERING, CONFERENCE, PRIVATE_EVENT -> side == TransferSide.ORIGIN ? window.end() : window.start();
+            case NONE, HOTEL -> null;
+        };
+    }
+
+    /**
+     * D5 (Ted, 2026-11-17): whether the ride's times put it on the wrong side of this leg's moment —
+     * it leaves before the leg it is picked up from has landed, or reaches the leg it is dropped at
+     * after that leg has left. Strict: leaving exactly as the leg lands is allowed. Only a flight or
+     * train is held to its time this way.
+     * <p>
+     * One rule for two callers, like {@link #excludesDay}: the commands refuse such a ride, and the
+     * schedule reports a planned one whose leg has since moved to the wrong side of it.
+     */
+    public boolean isContradictedBy(ZonedTimestamp legMoment, ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
+        if (legMoment == null) {
+            return false;
+        }
+        return switch (kind) {
+            case FLIGHT_ARRIVAL, TRAIN_ARRIVAL -> departsAt.utc().isBefore(legMoment.utc());
+            case FLIGHT_DEPARTURE, TRAIN_DEPARTURE -> arrivesAt.utc().isAfter(legMoment.utc());
+            case NONE, HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT -> false;
+        };
+    }
+
+    /** More than this, either way, and Ted would probably take a different ride (D2b). */
+    private static final Duration MOVED_AT_MOST = Duration.ofHours(2);
+
+    /**
+     * Whether this end's moment has moved more than two hours, earlier or later, from the one the
+     * ride was planned around (D2b, Ted, 2026-11-27): "I would probably take a different transfer."
+     * Exactly two hours is still the same ride. A hotel never moves this way, being held to its days,
+     * and an end with no moment as planned (one recorded before D2b) is never checked.
+     */
+    public boolean hasMovedTooFar(ZonedTimestamp asPlanned, ZonedTimestamp now) {
+        if (asPlanned == null || now == null) {
+            return false;
+        }
+        return switch (kind) {
+            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE,
+                 GATHERING, CONFERENCE, PRIVATE_EVENT ->
+                    Duration.between(asPlanned.utc(), now.utc()).abs().compareTo(MOVED_AT_MOST) > 0;
+            case NONE, HOTEL -> false;
+        };
+    }
+
+    /**
+     * How this end's moment has moved against the ride, for the schedule's report and for the "Still
+     * fine" command, which must refuse what the page would not offer (D2d). The wrong side comes
+     * first, because it holds however small the move. The day is read in the end's own zone.
+     */
+    public EndpointMove moveOf(ZonedTimestamp asPlanned, ZonedTimestamp now,
+                               ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
+        if (isContradictedBy(now, departsAt, arrivesAt)) {
+            return EndpointMove.NO_LONGER_FITS_THE_RIDE;
+        }
+        if (!hasMovedTooFar(asPlanned, now)) {
+            return EndpointMove.WITHIN_TWO_HOURS;
+        }
+        return asPlanned.atEntryZone().toLocalDate().equals(now.atEntryZone().toLocalDate())
+                ? EndpointMove.MOVED_THE_SAME_DAY
+                : EndpointMove.MOVED_TO_ANOTHER_DAY;
     }
 }

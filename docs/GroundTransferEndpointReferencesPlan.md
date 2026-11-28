@@ -44,6 +44,10 @@ canceled or moved after the transfer is planned.
 | D1 | **All referenced kinds**, not hotels only: hotel, flight leg, train end, gathering, conference, private event. |
 | D2 | **Stale means:** the end is **gone**, or it has **moved off its day**, or (for a flight or train leg) it has **moved off its time**. The time check exists because a moved leg can change what kind of transfer Ted takes. **Added 2026-11-26 (Ted): or, for a gathering or a conference, its place moved** — see "Place moved" under the staleness table. |
 | D2a | **A hotel or event end is held to its own days exactly, with no margin** (Ted, 2026-11-27). Checked against the 2026-11-26 backup before deciding: three live transfers ride to a conference venue the day before it starts or the day after it ends (seq 86, 93, 177), and in each a hotel booking at the same address covers the day. *"There's a difference between the Conference and the Hotel that the conference is at. The ground transfer must match exactly."* So the end of such a ride is the hotel, and **the plan form now refuses** a hotel or event end whose days do not include the ride's day (before, one end covering the day was enough), under that end's select: "Conference is Aug 27–30". Leaving the refused options out of the lists is filed in `Cleanup_Tasks.md`. |
+| D2b | **A time moved more than 2 hours is reported** (Ted, 2026-11-27), for flights and trains *and* for gatherings, conferences and private events. *"I would probably take a different transfer."* Measured from the endpoint's time **as planned**: a leg's arrival (ride from it) or departure (ride to it), an event's end (ride from it) or start (ride to it). Exactly 2 hours is still valid. A move to the wrong side of the ride (lands after it leaves, leaves before it gets there) is reported however small. Hotels stay day-only. **The time as planned is written on the ride's event**, additive like the sources (`originTimeAsPlanned`, `destinationTimeAsPlanned`): it is the fact Ted planned around, and deriving it from log order would leave it only inside a projector. A ride recorded without it is never checked for a move. |
+| D2c | **One problem per endpoint, the most serious reason first:** gone, then days or time moved, then place moved (Ted, 2026-11-27). A wrong day makes the ride itself wrong, and the Change form shows the new venue anyway. |
+| D2d | **"Still fine" is a one-tap fix** (Ted, 2026-11-27), beside Change transfer and Cancel transfer: Ted says the longer wait is fine and the report goes away. It records an event of its own that makes the endpoint's current time the new time as planned. **Its own event, never a `GroundTransferChanged` that changes nothing** (Ted, 2026-11-27): accepting a moved endpoint is a different intention from editing the ride, and a no-op change would put the wrong fact in the log for anyone tracing why the report went away. Offered **only** for a time moved more than 2 hours that the ride still fits **on the same calendar day** (the endpoint's own zone): for an endpoint gone, on the wrong side of the ride, off its days or at a new place it would be false, and **a move onto another day is withheld** (Ted, 2026-11-27: *try to prevent mistakes for choices that are no longer reasonable*; a ride waiting a day for a flight almost certainly is one). The edge was accepted with it: a flight planned for 12:30 AM that moves to 10:00 PM the evening before is another day, so no Still fine. Change transfer stays as the deliberate way to keep such a ride. The rule is `EndpointSource.moveOf` → `EndpointMove.canBeKeptAsItIs()`, in the domain because the Still fine POST must refuse what the page would not offer. Wording and placement wait on mockup M7. |
+| D2e | **Names** (Ted, 2026-11-27): the section is **"Outdated Ground Transfers"**, replacing M1's approved "Stale Ground Transfers". In code the problem is `OutdatedTransferEndpoint`, with reasons `EndpointGone`, `EndpointDaysMoved`, `EndpointTimeMoved` and `EndpointPlaceMoved`. "Stale" and "off its day" are retired from this plan's vocabulary. On the problem calendar the band's title is the card's sentence and its detail line the route. |
 | D3 | **No backfill.** Old transfers have no reference and are never reported. After the rollout, Ted cancels and re-plans every upcoming transfer by hand (a `Pre-Push-Tasks.md` box). As of the 2026-11-15 backup that is seq 242 (Nov 20) and seq 255 (Nov 25). A confirmed backfill was considered: a new event, a command, an admin page and a one-off task, to link four ends. Rejected as not worth it. |
 | D4 | **Three surfaces:** a new problem on `/schedule-problems` (M1), a consequence line on the cancel pages (M2), and a strip on the transfer's card on `/itinerary` (M3). |
 | D5 | **The plan form refuses a time its leg contradicts** (M4). "Otherwise I might accidentally put in the wrong time for the transfer and that's what I see in my calendar." Strict: no margin. |
@@ -318,8 +322,8 @@ What this deliberately does **not** do:
 - **Old transfers** are never reported (D3) until they are changed or re-planned.
 - **A changed name or address** is not reported. The snapshot shows the old one until the transfer
   is changed.
-- **Hotel and event times** are only checked by day. A check-in moved from 15:00 to 22:00 on the
-  same day is not reported.
+- **Hotel times** are only checked by day. A check-in moved from 15:00 to 22:00 on the same day is
+  not reported. (Event times are checked since D2b.)
 - **"Probably replaced by…"**, the guess from the talk doc, is not attempted. Ted picks the new end.
 - **No automatic fix of any kind.** The app reports; Ted decides.
 
@@ -327,12 +331,18 @@ What this deliberately does **not** do:
 
 1. `EndpointSource` + the event field + golden samples.
 2. Resolver, command and handler carry the source. D5's rule on the plan form (M4).
-3. Extract the date rule and the time rule; `StaleGroundTransfer` in `ScheduleGapProjector` and
-   through every switch.
-4. M1: the `/schedule-problems` section and the problem-calendar band, with **Cancel transfer**
-   only.
-5. `GroundTransferChanged` + the Change form (M5) + its route; add **Change transfer** to M1.
-6. M3: the itinerary strip.
+3. The time as planned on `GroundTransferPlanned` (D2b); the day, wrong-side and moved-2-hours rules
+   as domain methods shared with the commands; detection in `ScheduleGapProjector`, tested, but not
+   yet joined into `problems()` (built 2026-11-27, so each commit is honest: joining it means
+   answering every switch, which is slice 4).
+4. **Mockup M7 first** (the moved-more-than-2-hours sentences, and "Still fine", D2d). Then
+   `OutdatedTransferEndpoint` joins `problems()` and every switch; M1: the `/schedule-problems`
+   section and the problem-calendar band, with **Cancel transfer** only.
+5. `GroundTransferChanged` + the Change form (M5) + its route; add **Change transfer** to M1. Its
+   payload carries the time as planned as well (D2b), re-read when the form resolves both ends.
+5b. **Still fine** (D2d): its event, command and OWNER-only POST route (`SecurityConfig` and
+   `AuthorizationMatrixTest` in the same change), the fix on M1, golden sample and propagation case.
+6. M3: the itinerary strip (with Still fine beside Change transfer if M7 puts it there).
 7. `TransfersByEndpointProjector` + the cancel-page line (M2).
 8. Redaction tests, `Pre-Push-Tasks.md` box, `Backlog.md` status, and the `Cleanup_Tasks.md`
    "Change a ground transfer" item moved to Done.

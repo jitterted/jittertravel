@@ -34,6 +34,15 @@ class InboundEmailProbeRendererTest {
     }
 
     @Test
+    void eachDeliveryLinksToItsBodyAsAFile() {
+        String html = renderer.render(true, List.of(delivery("{}")));
+
+        assertThat(html)
+                .contains("<a class=\"download\" href=\"/admin/inbound-email-probe/1795512600000.json\""
+                          + " download=\"brevo-delivery-2026-11-24T093000Z.json\">Download JSON</a>");
+    }
+
+    @Test
     void aBodyThatIsNotJsonIsShownVerbatimAndEscaped() {
         String html = renderer.render(true, List.of(delivery("<script>alert(1)</script> not json")));
 

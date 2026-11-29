@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.web;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -67,6 +68,27 @@ public class InboundEmailProbeController {
     public ResponseEntity<String> page() {
         return ResponseEntity.ok().contentType(HTML)
                 .body(renderer.render(!configuredToken.isBlank(), log.deliveries()));
+    }
+
+    /**
+     * One delivery's body exactly as Brevo sent it, as a file to save (Ted, 2026-11-28): copying it
+     * off the page loses nothing but is clumsy for a 60 KB body, and a file can be handed to whoever
+     * writes the parser. Named by its arrival instant rather than its place in the list, because the
+     * list shifts each time another delivery arrives. A delivery forgotten since (a restart, or ten
+     * newer ones) is 404. Under {@code /admin/**}, so OWNER-only like the page.
+     */
+    @GetMapping(PAGE + "/{receivedAtMillis}.json")
+    public ResponseEntity<String> download(@PathVariable long receivedAtMillis) {
+        return log.deliveries().stream()
+                .filter(delivery -> delivery.receivedAt().toEpochMilli() == receivedAtMillis)
+                .findFirst()
+                .map(delivery -> ResponseEntity.ok()
+                        .contentType(new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8))
+                        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                                .filename(InboundEmailProbeRenderer.fileName(delivery))
+                                .build().toString())
+                        .body(delivery.body()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private static List<Map.Entry<String, String>> headerList(HttpHeaders headers) {

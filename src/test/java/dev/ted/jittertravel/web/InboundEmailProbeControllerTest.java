@@ -96,6 +96,33 @@ class InboundEmailProbeControllerTest {
     }
 
     @Test
+    void aDeliveryDownloadsAsTheBodyExactlyAsSent() {
+        controller("s3cret-token-value").receive("s3cret-token-value", headers(), "{\"items\":[ ]}");
+
+        ResponseEntity<String> download = controller("s3cret-token-value").download(NOW.toEpochMilli());
+
+        assertThat(download.getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(download.getBody())
+                .as("byte for byte, not the page's pretty-printed copy")
+                .isEqualTo("{\"items\":[ ]}");
+        assertThat(download.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .as("saved as a file named for when it arrived")
+                .isEqualTo("attachment; filename=\"brevo-delivery-2026-11-24T093000Z.json\"");
+        assertThat(download.getHeaders().getContentType())
+                .hasToString("application/json;charset=UTF-8");
+    }
+
+    @Test
+    void aDeliveryNoLongerHeldIs404() {
+        controller("s3cret-token-value").receive("s3cret-token-value", headers(), "{}");
+
+        assertThat(controller("s3cret-token-value").download(NOW.toEpochMilli() + 1).getStatusCode())
+                .as("forgotten on restart, or pushed out by newer ones")
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void aDeliveryWithNoBodyIsRecordedAsEmpty() {
         controller("s3cret-token-value").receive("s3cret-token-value", headers(), null);
 

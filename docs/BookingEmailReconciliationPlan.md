@@ -243,6 +243,9 @@ through the mechanism the feature exists to provide, each tested against a redac
      original `.eml` from Brevo).
    - **Retries on a non-2xx: still unknown.** That needs a wrong-token delivery and a look at
      Brevo's logs.
+   Each delivery on the probe page has a **Download JSON** link (2026-11-28), which saves the body
+   exactly as sent as `brevo-delivery-<arrival>.json`, so a delivery is handed over as a file rather
+   than copied off the page.
    The probe is removed once slice 1 replaces it.
 1. Inbound webhook (D5), the source table (D13), the list with Link / Record new / Dismiss (D4,
    D16), and the D12 to-do with its prompt. The prompt's wording is approved by Ted first.

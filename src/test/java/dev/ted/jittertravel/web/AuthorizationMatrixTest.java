@@ -107,6 +107,8 @@ class AuthorizationMatrixTest {
                 arguments("/inbound/brevo/anytoken", Outcome.OK,     Outcome.OK,           Outcome.OK),
                 // What arrived there is real booking email, so the page showing it is OWNER-only.
                 arguments("/admin/inbound-email-probe", Outcome.OK,  Outcome.DENIED_HOME,  Outcome.LOGIN),
+                // ...and so is each delivery's body as a file: the same booking email, downloadable.
+                arguments("/admin/inbound-email-probe/1795931438666.json", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
                 // The admin card that surfaces the token stays OWNER-only under /admin/**.
                 arguments("/admin/calendar-feed",  Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // A POST-only route, and it sends real mail: the matcher is by path, so this row

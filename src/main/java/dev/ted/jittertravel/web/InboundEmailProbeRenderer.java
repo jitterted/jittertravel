@@ -21,6 +21,8 @@ class InboundEmailProbeRenderer {
 
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'").withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter FILE_WHEN =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
 
     /* A body is one long line of JSON as sent; pre-wrap keeps it inside the page rather than
        scrolling sideways, and break-word is what wraps a long token or URL with no spaces in it. */
@@ -33,6 +35,7 @@ class InboundEmailProbeRenderer {
                 border: 1px solid var(--border-color);
                 padding: 0.75rem;
             }
+            .delivery a.download { color: var(--accent-color); text-decoration: underline; }
             .delivery table { border-collapse: collapse; }
             .delivery td { padding: 0.15rem 0.75rem 0.15rem 0; vertical-align: top; overflow-wrap: anywhere; }
             """;
@@ -66,11 +69,24 @@ class InboundEmailProbeRenderer {
     private DomContent delivery(InboundEmailProbeLog.Delivery delivery) {
         return section().withClass("delivery").with(
                 h2(WHEN.format(delivery.receivedAt())),
+                p(a("Download JSON").withClass("download")
+                          .withHref(downloadHref(delivery))
+                          .attr("download", fileName(delivery))),
                 h3("Request headers"),
                 table(tbody(each(delivery.headers(), header ->
                         tr(td(header.getKey()), td(header.getValue()))))),
                 h3("Body"),
                 pre(pretty(delivery.body())));
+    }
+
+    /** The body as sent, as a file: {@link InboundEmailProbeController#download}. */
+    static String downloadHref(InboundEmailProbeLog.Delivery delivery) {
+        return InboundEmailProbeController.PAGE + "/" + delivery.receivedAt().toEpochMilli() + ".json";
+    }
+
+    /** "brevo-delivery-2026-11-29T055038Z.json": sorts by arrival, and says what it is. */
+    static String fileName(InboundEmailProbeLog.Delivery delivery) {
+        return "brevo-delivery-" + FILE_WHEN.format(delivery.receivedAt()) + ".json";
     }
 
     private String pretty(String body) {

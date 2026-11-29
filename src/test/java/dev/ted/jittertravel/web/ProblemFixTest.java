@@ -52,47 +52,20 @@ class ProblemFixTest {
                 new ProblemFix("Home area", "/home-area/add?place=Redwood+Shores" + reference));
     }
 
+    /**
+     * Not even out of home to a nearby place (docs/HomeAreaPlan.md Q9): every gap into or out of
+     * home would otherwise offer it, Denver included. The place is added from its hotel row.
+     */
     @Test
-    void aGapOutOfHomeOffersAddingItsFarEndToTheHomeAreaLast() {
-        List<ProblemFix> fixes = ProblemFix.forProblem(
-                travelWithHomeEnd(ScheduleProblem.HomeEnd.FROM), LinkOrigin.PROBLEM_LIST);
+    void aTravelGapNeverOffersTheHomeArea() {
+        ZoneId pacific = ZoneId.of("America/Los_Angeles");
+        ScheduleProblem.MissingTravel outOfHome = new ScheduleProblem.MissingTravel(
+                "San Francisco", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific),
+                "Redwood Shores", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific));
 
-        assertThat(fixes)
-                .extracting(ProblemFix::label)
-                .containsExactly("Book flight", "Book train", "Ground transfer", "Home area");
-        assertThat(fixes.getLast().href())
-                .startsWith("/home-area/add?place=Redwood+Shores&problem=");
-    }
-
-    @Test
-    void aGapIntoHomeOffersAddingItsNearEndToTheHomeArea() {
-        List<ProblemFix> fixes = ProblemFix.forProblem(
-                travelWithHomeEnd(ScheduleProblem.HomeEnd.TO), LinkOrigin.PROBLEM_LIST);
-
-        assertThat(fixes.getLast().href())
-                .as("the end that is not home is the one added")
-                .startsWith("/home-area/add?place=San+Francisco&problem=");
-    }
-
-    @Test
-    void aGapBetweenTwoAwayPlacesDoesNotOfferTheHomeArea() {
-        // Lone Tree -> Centennial is a short hop away from home; its fix is the matching-location
-        // override, and neither end is home (docs/HomeAreaPlan.md D2).
-        List<ProblemFix> fixes = ProblemFix.forProblem(
-                travelWithHomeEnd(ScheduleProblem.HomeEnd.NONE), LinkOrigin.PROBLEM_LIST);
-
-        assertThat(fixes)
+        assertThat(ProblemFix.forProblem(outOfHome, LinkOrigin.PROBLEM_LIST))
                 .extracting(ProblemFix::label)
                 .containsExactly("Book flight", "Book train", "Ground transfer");
-    }
-
-    /** San Francisco -> Redwood Shores; which end is home is the parameter. */
-    private static ScheduleProblem.MissingTravel travelWithHomeEnd(ScheduleProblem.HomeEnd homeEnd) {
-        ZoneId pacific = ZoneId.of("America/Los_Angeles");
-        return new ScheduleProblem.MissingTravel(
-                "San Francisco", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific),
-                "Redwood Shores", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific),
-                homeEnd);
     }
 
     /**
@@ -153,8 +126,7 @@ class ProblemFixTest {
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 18, 0),
                         ZoneId.of("America/Los_Angeles")),
                 "Basel", "CH",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), ZoneId.of("Europe/Zurich")),
-                ScheduleProblem.HomeEnd.FROM);
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), ZoneId.of("Europe/Zurich")));
 
         ProblemFix train = ProblemFix.forProblem(fromHome, LinkOrigin.PROBLEM_LIST).get(1);
 
@@ -192,8 +164,7 @@ class ProblemFixTest {
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 18, 0),
                         ZoneId.of("America/Los_Angeles")),
                 "Tokyo", "JP",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), TOKYO),
-                ScheduleProblem.HomeEnd.FROM);
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), TOKYO));
 
         assertThat(ProblemFix.forProblem(crossesTheDateLine, LinkOrigin.PROBLEM_LIST).getFirst().href())
                 .contains("&date=2026-09-16&problem=");
@@ -417,7 +388,6 @@ class ProblemFixTest {
                         ZoneId.of("America/Denver")),
                 "Lone Tree", "US",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 15, 9, 0),
-                        ZoneId.of("America/Denver")),
-                ScheduleProblem.HomeEnd.NONE);
+                        ZoneId.of("America/Denver")));
     }
 }

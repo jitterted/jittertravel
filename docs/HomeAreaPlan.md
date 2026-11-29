@@ -5,10 +5,10 @@
 > above, configured cities stay in config, `addedAt`/`removedAt` in the payload. The approved
 > mockup is `mockups/HomeArea.html` (C2, D1). **Slice 1 built 2026-11-28**: the two events, the
 > fold (`HomeCities.including`), and the hotel-night away rule (`ScheduleTimeline.inAHotelOvernight`),
-> pinned by `HomeAreaPropagationTest`. **Slice 2 built 2026-11-28**: "Home area" on both
-> problems (`MissingTravel.homeEnd`, Q7), the `/home-area/add` page (`AddToHomeAreaController`),
-> and the calendar band rule of chips up to three (Q3). **Next: slice 3** — nothing can remove a
-> place yet.
+> pinned by `HomeAreaPropagationTest`. **Slice 2 built 2026-11-28**: "Home area" on missing
+> hotels (Q9 took it off travel gaps, the same day), the `/home-area/add` page
+> (`AddToHomeAreaController`), and the calendar band rule of chips up to three (Q3). **Next: slice
+> 3** — nothing can remove a place yet — then slice 4, a gap into home after a break (Q10).
 
 ## Context
 
@@ -98,10 +98,12 @@ city is. That keeps event 92's trailing-space bug from coming back.
 | Problem | New fix | Place it records |
 |---|---|---|
 | `MissingHotel` | **Home area** | `city` |
-| `MissingTravel` with exactly one home end | **Home area** | the end that is not home |
 
-Not offered on a `MissingTravel` with no home end (Lone Tree → Centennial). That is a short hop
-between two away places, and its fix is the existing matching-location override.
+**Not offered on any `MissingTravel`** (Q9, 2026-11-28). The first version offered it on a gap
+with exactly one home end, which is every gap into or out of home: Denver → San Francisco offered
+to add Denver. A nearby event leaves Ted in the place overnight, so it raises a missing hotel beside
+its gaps, and adding the place from the hotel row clears the gaps too. A gap between two away
+places (Lone Tree → Centennial) never had it; its fix is the matching-location override.
 
 **Why per-place needs no cause-linking and per-event does.** A `MissingTravel` knows its two
 cities but not which entry raised them (`ProblemFix.java`, the comment on `SchedulingConflict`;
@@ -174,9 +176,8 @@ is no typed word either.
   constrained. (Corrected 2026-11-27: the first version of this entry let the problem calendar's
   current "two or more fixes is a menu" behaviour stand in for a decision. Ted: there is room for
   two.)
-  - **Missing travel** has four fixes, so it is a `Fix ▾` menu on both views. On the list that
-    changes three links into the menu. On the calendar the band was already a menu and gains an
-    item.
+  - **Missing travel** keeps its three fixes (Q9 took "Home area" off it), so it is three links on
+    the list, as before, and three chips on the calendar, where it used to be a menu.
   - **Missing hotel** has two fixes, so it shows **two links on both views**. On the list:
     `Book hotel →` · `Home area →`. On the calendar the band stops being one big link and carries
     **two chips**, each its own link. The chips **wrap** inside the band when they do not fit, and
@@ -197,13 +198,27 @@ is no typed word either.
 
 Asked at the start of slice 2 (Ted, 2026-11-28):
 
-- **Q7 — The gap says which end is home.** `ProblemFix` builds every fix link and knows no home
-  area, so `MissingTravel` gains a `homeEnd` (`NONE`, `FROM`, `TO`), filled by the timeline that
-  detected the gap. The alternative was passing the home area through ~5 web classes to
-  `ProblemFix`.
+- **Q7 — The gap says which end is home.** *Superseded by Q9 the same day, and removed.*
+  `MissingTravel` carried a `homeEnd` so `ProblemFix` could offer "Home area" on a gap. With no
+  travel fix left to offer it, the field had no reader; the confirmation page's list asks the
+  projector's own home area instead.
 - **Q8 — The itinerary's "No hotel booked" row gets "Home area" too**, as a second link. It reads
   the same `ProblemFix` mapping as the two report views, and keeping one mapping is the point of
   `ProblemFix`.
+- **Q9 — "Home area" on missing hotels only** (option A, mockup `mockups/HomeAreaOptionA.html`).
+  Ted: Denver is most certainly not going to be home area, so offering it on Denver → San
+  Francisco is noise. Gaps go back to three fixes, which on the calendar are chips rather than a
+  menu. Given up: adding a place straight from a gap with no missing hotel beside it, such as a day
+  event followed by a flight out the same evening. The Denver *hotel* row still offers it — Q9
+  takes it off gaps, not hotels.
+- **Q10 — A gap into home after a break leaves the trip as it was.** Found by the mockup
+  `mockups/HomeAreaAfterAdd.html`, drawn from real events: with dev2next in Denver, no flight home,
+  and JavaOne three weeks later, the report says "Denver → San Francisco, needed by Mar 4". Adding
+  Redwood Shores turns that into "Denver → Redwood Shores", Mar 4 → Mar 23: three weeks of amber,
+  and a Book flight link prefilled with a place that has no airport. The cause predates the home
+  area — `ScheduleTimeline.gapsLeaving` splits a gap across a break only when *neither* end is
+  home, so a gap straight into home keeps its whole window — and the home area makes it happen for
+  every added place. Ted wants it fixed as its own slice (4).
 
 ## Slices
 
@@ -214,5 +229,15 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
 2. **Fix link and confirmation page.** `ProblemFix` rows per D2, `/home-area/add` with the
    problem-context fragment (`TEMPLATE_FOR_PATH`), OWNER-only.
 3. **`/home-area` list with Remove**, plus a link from Settings.
+4. **A gap into home after a break** (Q10). Across a break of `TRIP_BREAK_NIGHTS`, a gap whose
+   arrival is in the home area (configured or added) is reported the way the split's first half is
+   today: from the away end to home, named by `primaryCity()`, anchored at the moment the trip
+   ended. The hop from home to the home-area place raises nothing, since both are home. Expected:
+   the Denver gap reads "Denver → San Francisco, needed by Mar 4" whether or not Redwood Shores is
+   home, and the same shape with a gathering in San Francisco itself loses its long band. Pinned
+   first by a failing test on the scenario from `mockups/HomeAreaAfterAdd.html`. It touches the
+   core walk, so `ScheduleProblemsAcceptanceTest` and the trip-break tests in
+   `ScheduleGapProjectorTest` are the ones to watch. Once it lands,
+   `ScheduleGapProjector.clearedByAddingToHomeArea`'s javadoc loses its known exception.
 
 The mockup is `mockups/HomeArea.html`, and it is the spec for slices 2 and 3. 

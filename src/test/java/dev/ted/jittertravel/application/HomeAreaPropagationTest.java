@@ -87,20 +87,6 @@ class HomeAreaPropagationTest {
     }
 
     /**
-     * The gap says which end is home (Q7), which is what lets the "Home area" fix name the other
-     * end. Out of San Francisco the home end is the start; back into it, the end.
-     */
-    @Test
-    void eachGapSaysWhichOfItsEndsIsHome() {
-        ScheduleGapProjector projector = projectorWith(landing(), javaOne(), leaving());
-
-        assertThat(projector.problems())
-                .filteredOn(ScheduleProblem.MissingTravel.class::isInstance)
-                .extracting(problem -> ((ScheduleProblem.MissingTravel) problem).homeEnd())
-                .containsExactly(ScheduleProblem.HomeEnd.FROM, ScheduleProblem.HomeEnd.TO);
-    }
-
-    /**
      * What the confirmation page lists before the tap (mockup C2): the hotel run and both
      * journeys — and, the claim that makes it honest, exactly the problems adding the place really
      * clears.

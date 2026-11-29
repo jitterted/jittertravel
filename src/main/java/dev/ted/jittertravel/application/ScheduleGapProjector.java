@@ -364,24 +364,23 @@ public class ScheduleGapProjector implements EventStreamConsumer {
 
     /**
      * The still-actionable problems that adding {@code place} to the home area would clear — what
-     * the confirmation page lists before Ted taps (docs/HomeAreaPlan.md, mockup C2). The same two
-     * kinds the "Home area" fix is offered on: a missing hotel in that place, and a gap whose one
-     * home end has that place at the other.
+     * the confirmation page lists before Ted taps (docs/HomeAreaPlan.md, mockup C2): a missing
+     * hotel in that place, and a gap between that place and home, in either direction.
      * <p>
      * A prediction from the problems as they stand, not a re-run of the walk with the place added.
-     * The two agree for the cases the fix exists for (pinned by {@code HomeAreaPropagationTest}); a
-     * stranger shape — a trip break re-split by the new home — could clear or reshape a gap this
-     * does not name.
+     * The two agree for the cases the fix exists for (pinned by {@code HomeAreaPropagationTest}).
+     * One known shape they do not: across a long break, a gap into a place that becomes home is
+     * re-drawn rather than cleared — slice 4 of the plan, "a gap into home after a break".
      */
     public List<ScheduleProblem> clearedByAddingToHomeArea(String place, Instant now) {
         Place added = new Place(place);
+        HomeCities homeArea = homeArea();
         return problems(now).stream()
                 .filter(problem -> switch (problem) {
                     case ScheduleProblem.MissingHotel missingHotel -> new Place(missingHotel.city()).matches(added);
-                    case ScheduleProblem.MissingTravel missingTravel -> missingTravel.awayEndBesideHome()
-                            .map(Place::new)
-                            .filter(added::matches)
-                            .isPresent();
+                    case ScheduleProblem.MissingTravel missingTravel ->
+                            (new Place(missingTravel.toCity()).matches(added) && homeArea.includes(missingTravel.fromCity()))
+                            || (new Place(missingTravel.fromCity()).matches(added) && homeArea.includes(missingTravel.toCity()));
                     // No other kind is cleared by a place becoming home.
                     default -> false;
                 })

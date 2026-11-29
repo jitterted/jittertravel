@@ -58,7 +58,7 @@ class ProblemKeyTest {
     void aMissingTravelGapIsNamedByBothCitiesAndBothInstants() {
         ScheduleProblem.MissingTravel gap = new ScheduleProblem.MissingTravel(
                 "Denver", "", zoned(2026, 9, 14, 11, 30, DENVER),
-                "Tokyo", "", zoned(2026, 9, 16, 9, 0, TOKYO), ScheduleProblem.HomeEnd.NONE);
+                "Tokyo", "", zoned(2026, 9, 16, 9, 0, TOKYO));
 
         assertThat(ProblemKey.of(gap).value())
                 .isEqualTo("travel|Denver|2026-09-14T17:30:00Z|Tokyo|2026-09-16T00:00:00Z");

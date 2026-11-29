@@ -130,20 +130,24 @@ public record ProblemFix(String label, String href) {
 
     /**
      * The place is in Ted's home area: he sleeps at home and drives, so it needs no hotel and no
-     * travel from home (docs/HomeAreaPlan.md D2). It opens a confirmation page rather than posting,
-     * because the report never posts. That page lists what the tap will clear.
+     * travel from home (docs/HomeAreaPlan.md D2). Offered on a missing hotel only (Q9). It opens a
+     * confirmation page rather than posting, because the report never posts. That page lists what
+     * the tap will clear, the journeys to and from the place included.
      */
     private static ProblemFix homeArea(String place) {
         return new ProblemFix("Home area", "/home-area/add?place=" + encode(place));
     }
 
     /**
-     * A gap has three booking answers, and which one is right is Ted's call, not a guess: flight
-     * first because it is the common case in his data, then train (a Frankfurt→Leipzig gap is a
-     * train, and guessing wrong costs a page load), then the ground transfer that covers the short
-     * hop no booking exists for. A fourth, "Home area", follows when exactly one end is home: it
-     * adds the other end. A hop between two away places never gets it (D2); its fix is the
-     * matching-location override.
+     * A gap has three answers, and which one is right is Ted's call, not a guess: flight first
+     * because it is the common case in his data, then train (a Frankfurt→Leipzig gap is a train,
+     * and guessing wrong costs a page load), then the ground transfer that covers the short hop no
+     * booking exists for.
+     * <p>
+     * <strong>Never "Home area"</strong> (docs/HomeAreaPlan.md Q9, Ted 2026-11-28). Every gap into
+     * or out of home has one home end, so it would offer to add Denver to a Denver → San Francisco
+     * gap. A nearby event raises a missing hotel beside its gaps, and adding the place from the
+     * hotel row clears the gaps too.
      */
     private static List<ProblemFix> travelFixes(ScheduleProblem.MissingTravel missingTravel) {
         String cities = "fromCity=" + encode(missingTravel.fromCity())
@@ -154,7 +158,7 @@ public record ProblemFix(String label, String href) {
         // already knows the country. Blank (the configured home end) sends nothing.
         String countries = optional("fromCountry", missingTravel.fromCountry())
                            + optional("toCountry", missingTravel.toCountry());
-        List<ProblemFix> fixes = new ArrayList<>(List.of(
+        return List.of(
                 new ProblemFix("Book flight", "/book-flight?" + cities + "&date=" + date),
                 new ProblemFix("Book train", "/book-train?" + cities + countries + "&date=" + date),
                 // Only the date and, appended by explaining() below, the problem reference: the
@@ -165,9 +169,7 @@ public record ProblemFix(String label, String href) {
                 // The earlier "never preselect, one `airport:` value can belong to several legs"
                 // (D13) was superseded there, and the hazard it named is why an option's value now
                 // carries its leg — see GroundTransferEndpointResolver.airportToken.
-                new ProblemFix("Ground transfer", "/plan-ground-transfer?date=" + date)));
-        missingTravel.awayEndBesideHome().map(ProblemFix::homeArea).ifPresent(fixes::add);
-        return List.copyOf(fixes);
+                new ProblemFix("Ground transfer", "/plan-ground-transfer?date=" + date));
     }
 
     /**

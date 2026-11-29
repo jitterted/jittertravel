@@ -1,0 +1,98 @@
+<title>Home Area Option A</title>
+<!-- Mockup for docs/HomeAreaPlan.md Q9. APPROVED by Ted 2026-11-28: option A, "Home area" on
+     missing hotels only. Screenshots of the real renderers (WebKit, 820px); "now" is cf24d71. -->
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: two columns per view, today's code on the left, option A on the right; stacks on a phone. */
+  :root {
+    --bg: #f7f7f4;
+    --surface: #ffffff;
+    --fg: #23231f;
+    --muted: #64645c;
+    --rule: #dcdcd3;
+    --now: #8a6d1f;
+    --a: #2f5d8a;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a18; --surface: #23231f; --fg: #ececE6; --muted: #a3a39a;
+      --rule: #3a3a35; --now: #d9b45a; --a: #8db8e2; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1a18; --surface: #23231f; --fg: #ececE6; --muted: #a3a39a;
+    --rule: #3a3a35; --now: #d9b45a; --a: #8db8e2; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5; }
+  .page {
+    max-width: 1280px; margin: 0 auto;
+    padding-block: 2rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1 { font-family: var(--font-head); font-size: 1.8rem; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+  p { max-width: 70ch; margin: 0 0 0.75rem; }
+  .lede { color: var(--muted); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+  figure { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  figcaption { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  figcaption.now { color: var(--now); }
+  figcaption.a { color: var(--a); }
+  figure img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  ul.changes { margin: 0.25rem 0 0; padding-left: 1.2rem; max-width: 75ch; }
+  ul.changes li { margin-bottom: 0.4rem; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1.25rem; }
+  .card h3 { font-family: var(--font-head); font-size: 1rem; margin: 0 0 0.4rem; }
+  .card p:last-child { margin-bottom: 0; }
+  code { font-size: 0.9em; }
+</style>
+
+<div class="page">
+  <h1>"Home area" on hotels only</h1>
+  <p class="lede">The same five problems, drawn by the real renderers at iPad portrait width (820px).
+    dev2next in Denver, Mar 2–4, 2027: no hotel and no flight home. JavaOne in Redwood Shores, Mar 23–25: no hotel and no travel.
+    The left column is the code as committed (<code>cf24d71</code>), the right column is option A. The Denver gap's menu is shown open.</p>
+
+  <h2>What option A changes</h2>
+  <ul class="changes">
+    <li><strong>Travel gaps stop offering "Home area".</strong> Denver → San Francisco no longer offers to add Denver. Both JavaOne gaps lose it too.</li>
+    <li><strong>Travel gaps go back to three fixes</strong>, so the list shows three links instead of a <code>Fix ▾</code> menu, and the calendar shows three chips instead of a menu.</li>
+    <li><strong>Missing-hotel rows don't change.</strong> They keep <code>Book hotel →</code> and <code>Home area →</code>, and that includes the Denver hotel row.</li>
+    <li><strong>You add Redwood Shores from its hotel row.</strong> The confirmation page lists all three problems it clears, the hotel run and both journeys.</li>
+  </ul>
+
+  <h2>List view</h2>
+  <div class="compare">
+    <figure>
+      <figcaption class="now">Now</figcaption>
+      <img src="HomeAreaOptionA/list-now.png" alt="Today's list view. The three travel gaps each have a Fix menu, and the open Denver menu lists Book flight, Book train, Ground transfer and Home area. Both hotel cards show Book hotel and Home area.">
+    </figure>
+    <figure>
+      <figcaption class="a">Option A</figcaption>
+      <img src="HomeAreaOptionA/list-a.png" alt="Option A list view. Each travel gap shows three links: Book flight, Book train, Ground transfer. Both hotel cards still show Book hotel and Home area.">
+    </figure>
+  </div>
+
+  <h2>Calendar view</h2>
+  <div class="compare">
+    <figure>
+      <figcaption class="now">Now</figcaption>
+      <img src="HomeAreaOptionA/calendar-now.png" alt="Today's calendar. Each travel band carries a Fix menu chip, and the open Denver menu lists four items including Home area. Hotel bands carry Book hotel and Home area chips.">
+    </figure>
+    <figure>
+      <figcaption class="a">Option A</figcaption>
+      <img src="HomeAreaOptionA/calendar-a.png" alt="Option A calendar. Each travel band carries three chips: Book flight, Book train, Ground transfer. Hotel bands still carry Book hotel and Home area chips.">
+    </figure>
+  </div>
+
+  <div class="card">
+    <h3>What option A gives up</h3>
+    <p>You can't add a place straight from a travel gap. That matters only when a nearby event leaves a travel gap with no missing hotel next to it, for example a day event in Sunnyvale followed by a flight out of SFO that same evening.</p>
+    <p>"Home area" still appears on the Denver hotel row. Option A takes it off gaps, not off hotels, because a hotel row names exactly the place you would add.</p>
+  </div>
+</div>

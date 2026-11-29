@@ -2,8 +2,10 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.ScheduleContext;
 import dev.ted.jittertravel.application.ScheduleProblem;
+import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.GatheringId;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -311,7 +314,7 @@ class ProblemCalendarRendererTest {
                                                  String toCity, int departureDayOfJuly) {
         return new ScheduleProblem.MissingTravel(
                 fromCity, "", at(arrivalDayOfJuly, 14, 30),
-                toCity, "", at(departureDayOfJuly, 9, 0), ScheduleProblem.HomeEnd.NONE);
+                toCity, "", at(departureDayOfJuly, 9, 0));
     }
 
     private static ZonedTimestamp at(int dayOfJuly, int hour, int minute) {
@@ -369,17 +372,20 @@ class ProblemCalendarRendererTest {
 
     @Test
     void aBandWithMoreThanThreeAnswersIsAMenuThatSaysSoOnItsFace() {
-        // A gap out of home has four: three bookings and Home area for the far end.
-        ScheduleProblem fromHome = new ScheduleProblem.MissingTravel(
-                "San Francisco", "", at(15, 14, 30), "Lone Tree", "", at(16, 9, 0),
-                ScheduleProblem.HomeEnd.FROM);
+        // Four hotels over the same nights is four cancel links.
+        ScheduleProblem bookedFourWays = new ScheduleProblem.DuplicateHotel(
+                LocalDate.of(2026, 7, 15), LocalDate.of(2026, 7, 16),
+                Stream.of("Reichshof", "Park Hotel", "Vier Jahreszeiten", "Hafen")
+                        .map(name -> new ScheduleProblem.DuplicateStay(
+                                HotelBookingId.random(), name, "Hamburg", BookingIntent.FINAL))
+                        .toList());
 
-        String html = render(fromHome);
+        String html = render(bookedFourWays);
 
         assertThat(html)
                 .contains("<details class=\"disclosure-menu\">")
                 .contains("<span class=\"pc-band-fix\">Fix &#9662;</span>")
-                .contains("class=\"disclosure-menu-item\">Home area</a>")
+                .contains("class=\"disclosure-menu-item\">Cancel &quot;Hafen&quot;</a>")
                 .doesNotContain("<span class=\"pc-band-fixes\">");
     }
 

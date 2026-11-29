@@ -1,0 +1,93 @@
+<title>After Adding Redwood Shores</title>
+<!-- Mockup for docs/HomeAreaPlan.md Q9/Q10. Real events through the real ScheduleGapProjector,
+     drawn by the real renderers and template (WebKit, 820px). Its finding became slice 4 (Ted,
+     2026-11-28). -->
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: three steps top to bottom (before, the page the tap opens, after), list and calendar side by side within a step. */
+  :root {
+    --bg: #f7f7f4;
+    --surface: #ffffff;
+    --fg: #23231f;
+    --muted: #64645c;
+    --rule: #dcdcd3;
+    --step: #2f5d8a;
+    --warn-bg: #fdf1e3;
+    --warn-edge: #b4560a;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a18; --surface: #23231f; --fg: #ecece6; --muted: #a3a39a; --rule: #3a3a35;
+      --step: #8db8e2; --warn-bg: #3a2a18; --warn-edge: #e39a55; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1a18; --surface: #23231f; --fg: #ecece6; --muted: #a3a39a; --rule: #3a3a35;
+    --step: #8db8e2; --warn-bg: #3a2a18; --warn-edge: #e39a55; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5; }
+  .page {
+    max-width: 1280px; margin: 0 auto;
+    padding-block: 2rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1 { font-family: var(--font-head); font-size: 1.8rem; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; margin: 2.5rem 0 0.5rem; display: flex; gap: 0.6rem; align-items: baseline; }
+  h2 .n { color: var(--step); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  p { max-width: 72ch; margin: 0 0 0.75rem; }
+  .lede { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+  .single { max-width: 640px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  figcaption { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  .finding {
+    background: var(--warn-bg); border-left: 4px solid var(--warn-edge); border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem; margin: 1rem 0 1.5rem;
+  }
+  .finding h3 { font-family: var(--font-head); font-size: 1rem; margin: 0 0 0.4rem; }
+  .finding p:last-child { margin-bottom: 0; }
+  ul { margin: 0.25rem 0 0.75rem; padding-left: 1.2rem; max-width: 72ch; }
+  li { margin-bottom: 0.3rem; }
+</style>
+
+<div class="page">
+  <h1>After adding Redwood Shores</h1>
+  <p class="lede">Option A, drawn by the real renderers from real events run through the real schedule projector, at iPad portrait width.
+    The schedule: fly SFO → DEN on Mar 1, dev2next in Denver Mar 2–4 with no hotel and no flight home, JavaOne in Redwood Shores Mar 23–25, fly SFO → ORD on Apr 1.
+    Home is San Francisco, San Jose and Oakland.</p>
+
+  <h2><span class="n">Step 1</span> Before: you tap Home area on the JavaOne hotel row</h2>
+  <div class="pair">
+    <figure><figcaption>List</figcaption><img src="HomeAreaAfterAdd/1-list-before.png" alt="Before. Missing travel: Denver to San Francisco, San Francisco to Redwood Shores, Redwood Shores to San Francisco, each with Book flight, Book train and Ground transfer. Missing hotel: Denver and Redwood Shores, each with Book hotel and Home area."></figure>
+    <figure><figcaption>Calendar</figcaption><img src="HomeAreaAfterAdd/1-calendar-before.png" alt="Before, calendar view of the same five problems."></figure>
+  </div>
+
+  <h2><span class="n">Step 2</span> The page it opens</h2>
+  <div class="single">
+    <figure><figcaption>/home-area/add, from the real template</figcaption><img src="HomeAreaAfterAdd/2-confirm.png" alt="The confirmation page: the No hotel Redwood Shores banner, the heading Add Redwood Shores to home area, This clears 3 problems listing both Redwood Shores journeys and the hotel run, the hint about booking a hotel, and the Add to home area button."></figure>
+  </div>
+
+  <h2><span class="n">Step 3</span> After: back on the report</h2>
+  <div class="pair">
+    <figure><figcaption>List</figcaption><img src="HomeAreaAfterAdd/3-list-after.png" alt="After. Missing travel: Denver to Redwood Shores, arrive Mar 4, next leg departs Mar 23. Missing hotel: Denver only."></figure>
+    <figure><figcaption>Calendar</figcaption><img src="HomeAreaAfterAdd/3-calendar-after.png" alt="After, calendar view. The Denver hotel band, and a travel band Denver to Redwood Shores running from Mar 4 across three weeks to Mar 23."></figure>
+  </div>
+
+  <p>The three JavaOne problems are gone, as the page promised. The Denver hotel stays. The Denver gap stays too, but it isn't the same gap.</p>
+
+  <div class="finding">
+    <h3>The Denver gap changes when Redwood Shores becomes home</h3>
+    <ul>
+      <li><strong>Before:</strong> "Denver → San Francisco", needed by Mar 4, 5:00 PM. The schedule sees three weeks with nothing booked, reads that as a trip home, and splits the travel there: Denver to home on Mar 4, then home to Redwood Shores on Mar 23.</li>
+      <li><strong>After:</strong> "Denver → Redwood Shores", from Mar 4 to Mar 23. Redwood Shores is now home, so the split no longer happens and the gap runs straight to the next thing on the schedule. On the calendar that's three weeks of amber, and its Book flight link would prefill Redwood Shores, which has no airport.</li>
+      <li><strong>Not new:</strong> a configured home city does this already. A gathering in San Francisco three weeks after dev2next would raise the same long "Denver → San Francisco" band. The home area makes it happen for every added place.</li>
+    </ul>
+    <p>What you'd expect is for adding Redwood Shores to leave the Denver gap alone, still "Denver → San Francisco", needed by Mar 4. That needs one change to the schedule walk: after a long break, a gap into any home place, configured or added, is reported as the trip home on the day the trip ended, named by the primary home city. The same fix would also shorten today's long band for a configured city.</p>
+  </div>
+</div>

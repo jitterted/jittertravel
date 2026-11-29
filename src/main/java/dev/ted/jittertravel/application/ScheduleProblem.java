@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A detected gap or clash in the schedule. It is {@link TemporalView} so a read can drop the
@@ -55,35 +54,14 @@ public sealed interface ScheduleProblem extends TemporalView
             ZonedTimestamp arrivedAt,
             String toCity,
             String toCountry,
-            ZonedTimestamp nextDepartureAt,
-            HomeEnd homeEnd
+            ZonedTimestamp nextDepartureAt
     ) implements ScheduleProblem {
         // The window to insert the missing leg closes when the next leg departs.
         @Override
         public Instant relevantUntil() {
             return nextDepartureAt.utc();
         }
-
-        /**
-         * The end that is <em>not</em> home, when exactly one end is — the place a "Home area" fix
-         * would add (docs/HomeAreaPlan.md D2). Empty for a hop between two away places, where the
-         * fix is the matching-location override instead.
-         */
-        public Optional<String> awayEndBesideHome() {
-            return switch (homeEnd) {
-                case FROM -> Optional.of(toCity);
-                case TO -> Optional.of(fromCity);
-                case NONE -> Optional.empty();
-            };
-        }
     }
-
-    /**
-     * Which end of a {@link MissingTravel} is in the home area, decided by the timeline that found
-     * the gap — the only place that knows the added places (Q7 of docs/HomeAreaPlan.md). Never both:
-     * two home ends are one place for travel, so no gap is raised between them.
-     */
-    enum HomeEnd { NONE, FROM, TO }
 
     /**
      * {@code country} is carried for the fix link's prefill, as on {@link MissingTravel}: the

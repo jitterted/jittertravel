@@ -4,12 +4,9 @@ import com.microsoft.playwright.Locator;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.HotelBookingId;
-import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,7 +82,7 @@ class ProblemFixMenuJsTest extends JsBehaviorTest {
     @Test
     void aBandMenuOnTheCalendarViewBehavesTheSameWay() {
         loadRendered(ProblemCalendarRenderer.render(
-                List.of(missingTravel("London")), List.of(), LocalDate.of(2026, 7, 15)));
+                List.of(duplicateHotel("London")), List.of(), LocalDate.of(2026, 7, 15)));
 
         Locator menu = page.locator(".disclosure-menu").first();
         menu.locator("summary").click();
@@ -100,9 +97,9 @@ class ProblemFixMenuJsTest extends JsBehaviorTest {
     }
 
     /**
-     * The one problem the <em>list</em> page still gives a menu: four hotels booked over the same
-     * nights is four cancel links, and four is more than the three the dropdown rule allows as
-     * plain links. Every other card on that page now lists its fixes.
+     * The one problem either view still gives a menu: four hotels booked over the same nights is
+     * four cancel links, and four is more than the three the dropdown rule allows as plain links.
+     * Every other problem now shows its fixes as links (list) or chips (calendar band).
      */
     private static ScheduleProblem duplicateHotel(String city) {
         return new ScheduleProblem.DuplicateHotel(
@@ -114,21 +111,5 @@ class ProblemFixMenuJsTest extends JsBehaviorTest {
     private static ScheduleProblem.DuplicateStay stay(String hotelName, String city) {
         return new ScheduleProblem.DuplicateStay(
                 HotelBookingId.random(), hotelName, city, BookingIntent.FINAL);
-    }
-
-    /**
-     * A gap with one home end has four answers — three bookings and "Home area" — which is more
-     * than the three the dropdown rule allows as links, so the calendar band is a menu. (A gap
-     * between two away places has three, and since 2026-11-28 those are chips, not a menu.)
-     */
-    private static ScheduleProblem missingTravel(String fromCity) {
-        return new ScheduleProblem.MissingTravel(
-                fromCity, "", zoned(2026, 7, 15, 11, 30), "Lone Tree", "", zoned(2026, 7, 16, 9, 0),
-                ScheduleProblem.HomeEnd.FROM);
-    }
-
-    private static ZonedTimestamp zoned(int year, int month, int day, int hour, int minute) {
-        return ZonedTimestamp.fromLocal(LocalDateTime.of(year, month, day, hour, minute),
-                ZoneId.of("America/Denver"));
     }
 }

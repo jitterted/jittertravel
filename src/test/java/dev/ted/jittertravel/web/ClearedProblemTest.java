@@ -28,7 +28,7 @@ class ClearedProblemTest {
     void aGapOutOfHomeIsDatedByTheDayItIsNeeded() {
         ZonedTimestamp needed = at(2027, 3, 23, 9);
         ScheduleProblem out = new ScheduleProblem.MissingTravel("San Francisco", "US", needed,
-                "Redwood Shores", "US", needed, ScheduleProblem.HomeEnd.FROM);
+                "Redwood Shores", "US", needed);
 
         assertThat(ClearedProblem.from(out).line())
                 .isEqualTo("No travel — San Francisco → Redwood Shores, Mar 23");
@@ -37,7 +37,7 @@ class ClearedProblemTest {
     @Test
     void aGapBackHomeIsDatedByTheDayTheConferenceEnded() {
         ScheduleProblem back = new ScheduleProblem.MissingTravel("Redwood Shores", "US", at(2027, 3, 25, 17),
-                "San Francisco", "US", at(2027, 4, 1, 9), ScheduleProblem.HomeEnd.TO);
+                "San Francisco", "US", at(2027, 4, 1, 9));
 
         assertThat(ClearedProblem.from(back).line())
                 .isEqualTo("No travel — Redwood Shores → San Francisco, Mar 25");

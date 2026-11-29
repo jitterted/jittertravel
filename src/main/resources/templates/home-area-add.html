@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Home Area</title>
+    <link rel="stylesheet" href="../static/site.css" th:href="@{/site.css}">
+    <style>
+        .page { max-width: 560px; margin: 0 auto; padding: 1rem; }
+        nav { margin-bottom: 1rem; font-size: 0.9rem; }
+        nav a { color: var(--accent-color); text-decoration: none; }
+        nav a:hover { text-decoration: underline; }
+        nav .sep { color: var(--muted-text); margin: 0 0.4em; }
+        h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+
+        p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+        ul.clears { margin: 0 0 1rem; padding-left: 1.2rem; font-size: 0.9rem; }
+        ul.clears li { margin-bottom: 0.2rem; }
+        p.hint { font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1.25rem; }
+        .error { font-size: 0.85rem; color: #b91c1c; margin: 0 0 1rem; }
+
+        /* Neither red nor gated: adding a place destroys nothing, and /home-area takes it back out. */
+        button.save {
+            background: var(--accent-color);
+            color: #fff;
+            border: 1px solid var(--accent-color);
+            border-radius: 6px;
+            padding: 0.45rem 1.4rem;
+            font-size: 0.95rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        button.save:hover { opacity: 0.88; }
+    </style>
+    <link rel="stylesheet" href="/environment.css">
+</head>
+<body>
+<div class="page">
+
+    <nav>
+        <a href="/">JitterTravel</a>
+        <span class="sep">·</span>
+        <a href="/schedule-problems">Schedule Problems</a>
+    </nav>
+
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
+    <h1 th:text="|Add ${place} to home area|">Add Redwood Shores to home area</h1>
+
+    <p class="error" th:if="${error != null}" th:text="${error}">No place to add.</p>
+
+    <!--/* What the tap does, in the report's own wording, before it is done (mockup C2). Absent
+           when nothing current would clear — a stale link, or a place only past problems named. */-->
+    <th:block th:unless="${clears.isEmpty()}">
+        <p th:text="${clears.size() == 1 ? 'This clears 1 problem:' : 'This clears ' + clears.size() + ' problems:'}">This clears 3 problems:</p>
+        <ul class="clears">
+            <li th:each="line : ${clears}" th:text="${line}">No hotel — Redwood Shores, Mar 23 – Apr 1</li>
+        </ul>
+    </th:block>
+
+    <p class="hint" th:text="|From now on, nothing in ${place} needs a hotel or travel from home. A hotel you book there still counts.|">
+        From now on, nothing in Redwood Shores needs a hotel or travel from home. A hotel you book there still counts.
+    </p>
+
+    <form th:action="@{/home-area/add}" method="post">
+        <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
+        <input type="hidden" name="place" th:value="${place}"/>
+        <button type="submit" class="save">Add to home area</button>
+    </form>
+
+</div>
+</body>
+</html>

@@ -86,6 +86,65 @@ class HomeAreaPropagationTest {
                 .contains(JAVAONE_START, LEAVES);
     }
 
+    /**
+     * The gap says which end is home (Q7), which is what lets the "Home area" fix name the other
+     * end. Out of San Francisco the home end is the start; back into it, the end.
+     */
+    @Test
+    void eachGapSaysWhichOfItsEndsIsHome() {
+        ScheduleGapProjector projector = projectorWith(landing(), javaOne(), leaving());
+
+        assertThat(projector.problems())
+                .filteredOn(ScheduleProblem.MissingTravel.class::isInstance)
+                .extracting(problem -> ((ScheduleProblem.MissingTravel) problem).homeEnd())
+                .containsExactly(ScheduleProblem.HomeEnd.FROM, ScheduleProblem.HomeEnd.TO);
+    }
+
+    /**
+     * What the confirmation page lists before the tap (mockup C2): the hotel run and both
+     * journeys — and, the claim that makes it honest, exactly the problems adding the place really
+     * clears.
+     */
+    @Test
+    void theProblemsAnAddWouldClearAreTheOnesItDoesClear() {
+        ScheduleGapProjector before = projectorWith(landing(), javaOne(), leaving());
+        ScheduleGapProjector after = projectorWith(landing(), javaOne(), leaving(), added("Redwood Shores"));
+
+        List<ScheduleProblem> predicted = before.clearedByAddingToHomeArea("Redwood Shores", Instant.EPOCH);
+
+        assertThat(predicted)
+                .as("the hotel run and the journeys out and back")
+                .hasSize(3);
+        assertThat(after.problems())
+                .as("everything predicted is gone, and nothing else changed")
+                .isEqualTo(before.problems().stream().filter(problem -> !predicted.contains(problem)).toList());
+    }
+
+    @Test
+    void anAddWouldClearNothingForAPlaceTheProblemsDoNotName() {
+        ScheduleGapProjector projector = projectorWith(landing(), javaOne(), leaving());
+
+        assertThat(projector.clearedByAddingToHomeArea("San Leandro", Instant.EPOCH))
+                .isEmpty();
+    }
+
+    @Test
+    void thePredictionIgnoresCaseAndSpaces() {
+        ScheduleGapProjector projector = projectorWith(landing(), javaOne(), leaving());
+
+        assertThat(projector.clearedByAddingToHomeArea(" redwood shores ", Instant.EPOCH))
+                .hasSize(3);
+    }
+
+    @Test
+    void thePredictionLeavesOutProblemsAlreadyPast() {
+        ScheduleGapProjector projector = projectorWith(landing(), javaOne(), leaving());
+
+        assertThat(projector.clearedByAddingToHomeArea("Redwood Shores", Instant.parse("2027-06-01T00:00:00Z")))
+                .as("nothing past can be fixed, so nothing past is listed")
+                .isEmpty();
+    }
+
     /** Probe C. */
     @Test
     void addingThePlaceToTheHomeAreaClearsEveryProblemAndTheAwayBand() {

@@ -43,20 +43,22 @@ class ProblemContextFragmentConventionTest {
     private static final Path FRAGMENT = TemplateSources.ROOT.resolve("fragments/problem-context.html");
 
     /** Every path a fix link can point at, and the template that answers it. */
-    private static final Map<String, String> TEMPLATE_FOR_PATH = Map.of(
-            "/book-hotel", "book-hotel.html",
-            "/book-flight", "book-flight.html",
-            "/book-train", "book-train.html",
-            "/plan-ground-transfer", "plan-ground-transfer.html",
-            "/booked-hotels/{id}/cancel", "cancel-hotel.html",
+    private static final Map<String, String> TEMPLATE_FOR_PATH = Map.ofEntries(
+            Map.entry("/book-hotel", "book-hotel.html"),
+            Map.entry("/book-flight", "book-flight.html"),
+            Map.entry("/book-train", "book-train.html"),
+            Map.entry("/plan-ground-transfer", "plan-ground-transfer.html"),
+            Map.entry("/booked-hotels/{id}/cancel", "cancel-hotel.html"),
             // Both reached from an OverlappingTravel fix link: "cancel one of these two legs".
             // A cancel page IS a legitimate fix target — cancel-hotel has been one since the
             // duplicate-hotel fixes shipped — and the banner is what says why Ted is there.
-            "/booked-trains/{id}/cancel", "cancel-train.html",
-            "/booked-flights/{id}/cancel", "cancel-flight.html",
-            "/ground-transfers/{id}/cancel", "cancel-ground-transfer.html",
-            "/ground-transfers/{id}/change", "change-ground-transfer.html",
-            "/clear-conflict", "clear-conflict.html");
+            Map.entry("/booked-trains/{id}/cancel", "cancel-train.html"),
+            Map.entry("/booked-flights/{id}/cancel", "cancel-flight.html"),
+            Map.entry("/ground-transfers/{id}/cancel", "cancel-ground-transfer.html"),
+            Map.entry("/ground-transfers/{id}/change", "change-ground-transfer.html"),
+            Map.entry("/clear-conflict", "clear-conflict.html"),
+            // Reached from a "Home area" fix on a missing hotel or a gap with one home end.
+            Map.entry("/home-area/add", "home-area-add.html"));
 
     private final TemplateSources templates = new TemplateSources();
 
@@ -197,7 +199,8 @@ class ProblemContextFragmentConventionTest {
                         LocalDate.of(2026, 9, 14), LocalDate.of(2026, 9, 18), "dev2next"),
                 new ScheduleProblem.MissingTravel("Denver", "",
                         zoned(LocalDateTime.of(2026, 9, 14, 11, 30), denver),
-                        "Lone Tree", "", zoned(LocalDateTime.of(2026, 9, 15, 9, 0), denver)),
+                        "Lone Tree", "", zoned(LocalDateTime.of(2026, 9, 15, 9, 0), denver),
+                        ScheduleProblem.HomeEnd.NONE),
                 new ScheduleProblem.DuplicateHotel(LocalDate.of(2026, 8, 26), LocalDate.of(2026, 8, 28),
                         List.of(new ScheduleProblem.DuplicateStay(HotelBookingId.random(),
                                         "Reichshof", "Hamburg", BookingIntent.FINAL),

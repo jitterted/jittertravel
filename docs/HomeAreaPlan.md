@@ -5,7 +5,10 @@
 > above, configured cities stay in config, `addedAt`/`removedAt` in the payload. The approved
 > mockup is `mockups/HomeArea.html` (C2, D1). **Slice 1 built 2026-11-28**: the two events, the
 > fold (`HomeCities.including`), and the hotel-night away rule (`ScheduleTimeline.inAHotelOvernight`),
-> pinned by `HomeAreaPropagationTest`. No command or page writes the events yet. **Next: slice 2.**
+> pinned by `HomeAreaPropagationTest`. **Slice 2 built 2026-11-28**: "Home area" on both
+> problems (`MissingTravel.homeEnd`, Q7), the `/home-area/add` page (`AddToHomeAreaController`),
+> and the calendar band rule of chips up to three (Q3). **Next: slice 3** — nothing can remove a
+> place yet.
 
 ## Context
 
@@ -191,6 +194,16 @@ is no typed word either.
 
 - **Q6 — `PlaceAddedToHomeArea` carries `addedAt` too**, asked under the standing timestamp rule. It
   is recorded but not displayed.
+
+Asked at the start of slice 2 (Ted, 2026-11-28):
+
+- **Q7 — The gap says which end is home.** `ProblemFix` builds every fix link and knows no home
+  area, so `MissingTravel` gains a `homeEnd` (`NONE`, `FROM`, `TO`), filled by the timeline that
+  detected the gap. The alternative was passing the home area through ~5 web classes to
+  `ProblemFix`.
+- **Q8 — The itinerary's "No hotel booked" row gets "Home area" too**, as a second link. It reads
+  the same `ProblemFix` mapping as the two report views, and keeping one mapping is the point of
+  `ProblemFix`.
 
 ## Slices
 

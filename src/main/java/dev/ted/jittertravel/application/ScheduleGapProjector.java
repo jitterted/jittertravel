@@ -363,6 +363,32 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     }
 
     /**
+     * The still-actionable problems that adding {@code place} to the home area would clear — what
+     * the confirmation page lists before Ted taps (docs/HomeAreaPlan.md, mockup C2). The same two
+     * kinds the "Home area" fix is offered on: a missing hotel in that place, and a gap whose one
+     * home end has that place at the other.
+     * <p>
+     * A prediction from the problems as they stand, not a re-run of the walk with the place added.
+     * The two agree for the cases the fix exists for (pinned by {@code HomeAreaPropagationTest}); a
+     * stranger shape — a trip break re-split by the new home — could clear or reshape a gap this
+     * does not name.
+     */
+    public List<ScheduleProblem> clearedByAddingToHomeArea(String place, Instant now) {
+        Place added = new Place(place);
+        return problems(now).stream()
+                .filter(problem -> switch (problem) {
+                    case ScheduleProblem.MissingHotel missingHotel -> new Place(missingHotel.city()).matches(added);
+                    case ScheduleProblem.MissingTravel missingTravel -> missingTravel.awayEndBesideHome()
+                            .map(Place::new)
+                            .filter(added::matches)
+                            .isPresent();
+                    // No other kind is cleared by a place becoming home.
+                    default -> false;
+                })
+                .toList();
+    }
+
+    /**
      * Everything the schedule holds, unfiltered: conferences, gatherings, private events, booked
      * legs and booked stays, each as a run of local days. Unlike {@link #problems(Instant)} there
      * is no {@code now} cut — a caller showing context behind a problem already knows which days

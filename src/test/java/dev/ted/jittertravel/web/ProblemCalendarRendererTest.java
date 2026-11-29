@@ -311,7 +311,7 @@ class ProblemCalendarRendererTest {
                                                  String toCity, int departureDayOfJuly) {
         return new ScheduleProblem.MissingTravel(
                 fromCity, "", at(arrivalDayOfJuly, 14, 30),
-                toCity, "", at(departureDayOfJuly, 9, 0));
+                toCity, "", at(departureDayOfJuly, 9, 0), ScheduleProblem.HomeEnd.NONE);
     }
 
     private static ZonedTimestamp at(int dayOfJuly, int hour, int minute) {
@@ -336,29 +336,64 @@ class ProblemCalendarRendererTest {
      */
     @Test
     void aBandWithOneAnswerIsALinkToItAndSaysSoOnItsFace() {
-        String html = render(missingHotel("London", 15, 18));
+        // A city clash has exactly one fix.
+        String html = render(cityConflict(16));
 
         assertThat(html)
-                .contains("<a href=\"/book-hotel?city=London&amp;checkIn=2026-07-15&amp;checkOut=2026-07-18"
-                          + "&amp;problem=hotel%7CLondon%7C2026-07-15%7C2026-07-18&amp;from=problems-calendar\" "
-                          + "class=\"pc-band-link\">")
-                .contains("<span class=\"pc-band-fix\">Book hotel &rarr;</span>")
+                .contains("class=\"pc-band-link\">")
+                .contains("<span class=\"pc-band-fix\">Clear this conflict &rarr;</span>")
                 .as("one answer needs no menu, and a band that only looks clickable is a hidden affordance")
                 .doesNotContain("<details class=\"disclosure-menu\">");
     }
 
     /**
-     * Clicking the middle of a run reads as clicking that day, and two menus for one problem would
-     * be two things to dismiss — so only the first segment is an anchor.
+     * Two or three answers are chips, each its own link, and the band itself is not one: the
+     * dropdown rule is a menu only above three (Ted, 2026-11-28, docs/HomeAreaPlan.md Q3).
      */
     @Test
-    void aContinuationSegmentIsInertWithNoMenuOfItsOwn() {
+    void aBandWithTwoAnswersCarriesAChipForEachAndIsNoMenu() {
+        String html = render(missingHotel("London", 15, 18));
+
+        assertThat(html)
+                .contains("<span class=\"pc-band-fixes\">"
+                          + "<a href=\"/book-hotel?city=London&amp;checkIn=2026-07-15&amp;checkOut=2026-07-18"
+                          + "&amp;problem=hotel%7CLondon%7C2026-07-15%7C2026-07-18&amp;from=problems-calendar\" "
+                          + "class=\"pc-band-fix\">Book hotel &rarr;</a>"
+                          + "<a href=\"/home-area/add?place=London"
+                          + "&amp;problem=hotel%7CLondon%7C2026-07-15%7C2026-07-18&amp;from=problems-calendar\" "
+                          + "class=\"pc-band-fix\">Home area &rarr;</a></span>")
+                .as("the band is not itself a link when it has two, and not a menu either")
+                .doesNotContain("class=\"pc-band-link\">")
+                .doesNotContain("<details class=\"disclosure-menu\">");
+    }
+
+    @Test
+    void aBandWithMoreThanThreeAnswersIsAMenuThatSaysSoOnItsFace() {
+        // A gap out of home has four: three bookings and Home area for the far end.
+        ScheduleProblem fromHome = new ScheduleProblem.MissingTravel(
+                "San Francisco", "", at(15, 14, 30), "Lone Tree", "", at(16, 9, 0),
+                ScheduleProblem.HomeEnd.FROM);
+
+        String html = render(fromHome);
+
+        assertThat(html)
+                .contains("<details class=\"disclosure-menu\">")
+                .contains("<span class=\"pc-band-fix\">Fix &#9662;</span>")
+                .contains("class=\"disclosure-menu-item\">Home area</a>")
+                .doesNotContain("<span class=\"pc-band-fixes\">");
+    }
+
+    /**
+     * Clicking the middle of a run reads as clicking that day, and two copies of one problem's
+     * fixes would be two things to dismiss — so only the first segment carries them.
+     */
+    @Test
+    void aContinuationSegmentIsInertWithNoFixesOfItsOwn() {
         // Fri 17 Jul through Tue 21 Jul: the Sun-Mon half is a continuation.
         String html = render(missingHotel("Berlin", 17, 21));
 
         assertThat(html)
-                .containsOnlyOnce("class=\"pc-band-link\">")
-                .containsOnlyOnce("<span class=\"pc-band-fix\">Book hotel &rarr;</span>")
+                .containsOnlyOnce("<span class=\"pc-band-fixes\">")
                 .as("the continuation stays a plain band, carrying its own grid placement")
                 .contains("<div class=\"pc-band pc-band--bed pc-band--from-left\""
                           + " style=\"grid-column: 1 / span 2; grid-row: 2;\">");
@@ -378,8 +413,8 @@ class ProblemCalendarRendererTest {
         String calendar = render(problem);
         String list = ScheduleProblemsRenderer.render(List.of(problem));
 
-        // A travel gap has three answers, so the band keeps a menu while the card lists its links:
-        // different controls, deliberately, but the same destinations.
+        // A gap between two away places has three answers, so both views show them as links —
+        // chips on the band, links on the card — with the same destinations.
         List<ProblemFix> fromCalendar = ProblemFix.forProblem(problem, LinkOrigin.PROBLEM_CALENDAR);
         List<ProblemFix> fromList = ProblemFix.forProblem(problem, LinkOrigin.PROBLEM_LIST);
         for (int fix = 0; fix < fromCalendar.size(); fix++) {
@@ -389,7 +424,7 @@ class ProblemCalendarRendererTest {
                     .as("the two views must not build two different URLs for one fix")
                     .isEqualTo(cardFix.href().replace("&from=problems-list", ""));
             assertThat(calendar).contains("<a href=\"" + bandFix.href().replace("&", "&amp;") + "\" "
-                                          + "class=\"disclosure-menu-item\">" + bandFix.label() + "</a>");
+                                          + "class=\"pc-band-fix\">" + bandFix.label() + " &rarr;</a>");
             assertThat(list).contains("<a href=\"" + cardFix.href().replace("&", "&amp;") + "\" "
                                       + "class=\"fix-summary\">" + cardFix.label() + " &rarr;</a>");
         }

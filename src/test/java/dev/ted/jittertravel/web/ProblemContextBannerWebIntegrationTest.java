@@ -140,7 +140,8 @@ class ProblemContextBannerWebIntegrationTest {
     void aTravelGapOpensTheTransferFormOnBothOfItsEnds() {
         ScheduleProblem.MissingTravel gap = new ScheduleProblem.MissingTravel(
                 "Johannesberg", "", ZonedTimestamp.fromLocal(LocalDateTime.parse("2026-09-09T17:00"), BERLIN),
-                "Frankfurt", "", ZonedTimestamp.fromLocal(LocalDateTime.parse("2026-09-13T15:00"), BERLIN));
+                "Frankfurt", "", ZonedTimestamp.fromLocal(LocalDateTime.parse("2026-09-13T15:00"), BERLIN),
+                ScheduleProblem.HomeEnd.NONE);
         given(scheduleGapProjector.problems(NOW)).willReturn(List.of(gap));
         given(scheduleGapProjector.context()).willReturn(List.of());
 

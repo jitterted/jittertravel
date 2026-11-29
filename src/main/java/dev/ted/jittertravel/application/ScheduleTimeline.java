@@ -444,14 +444,26 @@ class ScheduleTimeline {
         Whereabouts home = new Whereabouts(homeCities.primaryCity(), "");
         return List.of(
                 new ScheduleProblem.MissingTravel(from.city(), from.country(), lastMoment,
-                        home.city(), home.country(), lastMoment),
+                        home.city(), home.country(), lastMoment, ScheduleProblem.HomeEnd.TO),
                 gapLeaving(home, lastMoment, arrival));
     }
 
     private ScheduleProblem.MissingTravel gapLeaving(Whereabouts from, ZonedTimestamp lastMoment, Point arrival) {
         ZonedTimestamp windowStart = homeCities.includes(from.city()) ? arrival.moment() : lastMoment;
         return new ScheduleProblem.MissingTravel(from.city(), from.country(), windowStart,
-                arrival.city(), arrival.country(), arrival.moment());
+                arrival.city(), arrival.country(), arrival.moment(),
+                homeEnd(from.city(), arrival.city()));
+    }
+
+    /** Which end of a gap is in the home area; see {@link ScheduleProblem.HomeEnd}. */
+    private ScheduleProblem.HomeEnd homeEnd(String fromCity, String toCity) {
+        if (homeCities.includes(fromCity)) {
+            return ScheduleProblem.HomeEnd.FROM;
+        }
+        if (homeCities.includes(toCity)) {
+            return ScheduleProblem.HomeEnd.TO;
+        }
+        return ScheduleProblem.HomeEnd.NONE;
     }
 
     /**

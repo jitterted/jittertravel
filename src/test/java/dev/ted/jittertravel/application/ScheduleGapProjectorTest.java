@@ -110,7 +110,7 @@ class ScheduleGapProjectorTest {
 
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
-                    .containsExactly(new ScheduleProblem.MissingTravel("AMS", "", zt(flightArrival), "BRU", "", zt(nextDeparture)));
+                    .containsExactly(new ScheduleProblem.MissingTravel("AMS", "", zt(flightArrival), "BRU", "", zt(nextDeparture), ScheduleProblem.HomeEnd.NONE));
         }
 
         @Test
@@ -860,7 +860,7 @@ class ScheduleGapProjectorTest {
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
-                            LON, "XX", zt(trainArrival), "Steventon", "XX", zt(SEP_16.atTime(9, 0))));
+                            LON, "XX", zt(trainArrival), "Steventon", "XX", zt(SEP_16.atTime(9, 0)), ScheduleProblem.HomeEnd.NONE));
         }
 
         @Test
@@ -886,7 +886,7 @@ class ScheduleGapProjectorTest {
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
-                            "Steventon", "XX", zt(SEP_17.atTime(17, 0)), LON, "", zt(flightDeparture)));
+                            "Steventon", "XX", zt(SEP_17.atTime(17, 0)), LON, "", zt(flightDeparture), ScheduleProblem.HomeEnd.NONE));
         }
 
         @Test
@@ -956,8 +956,8 @@ class ScheduleGapProjectorTest {
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactlyInAnyOrder(
-                            new ScheduleProblem.MissingTravel(LON, "XX", zt(trainArrival), "Steventon", "XX", zt(SEP_16.atTime(9, 0))),
-                            new ScheduleProblem.MissingTravel("Steventon", "XX", zt(SEP_17.atTime(17, 0)), LON, "", zt(flightDeparture)));
+                            new ScheduleProblem.MissingTravel(LON, "XX", zt(trainArrival), "Steventon", "XX", zt(SEP_16.atTime(9, 0)), ScheduleProblem.HomeEnd.NONE),
+                            new ScheduleProblem.MissingTravel("Steventon", "XX", zt(SEP_17.atTime(17, 0)), LON, "", zt(flightDeparture), ScheduleProblem.HomeEnd.NONE));
         }
     }
 
@@ -986,7 +986,7 @@ class ScheduleGapProjectorTest {
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
-                            LON, "XX", zt(arrival), AMS, "XX", zt(confStart)));
+                            LON, "XX", zt(arrival), AMS, "XX", zt(confStart), ScheduleProblem.HomeEnd.NONE));
         }
 
         @Test
@@ -1007,7 +1007,7 @@ class ScheduleGapProjectorTest {
             assertThat(projector.problems())
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
-                            LON, "XX", zt(end2), AMS, "", zt(nextDep)));
+                            LON, "XX", zt(end2), AMS, "", zt(nextDep), ScheduleProblem.HomeEnd.NONE));
         }
     }
 
@@ -1037,7 +1037,7 @@ class ScheduleGapProjectorTest {
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
                             "Hamburg", "DE", zt(SEP_15.atTime(16, 0)),
-                            "Amsterdam", "NL", zt(SEP_16.atTime(9, 0))));
+                            "Amsterdam", "NL", zt(SEP_16.atTime(9, 0)), ScheduleProblem.HomeEnd.NONE));
         }
 
         @Test
@@ -1121,7 +1121,7 @@ class ScheduleGapProjectorTest {
                     .hasSize(1)
                     .first()
                     .isEqualTo(new ScheduleProblem.MissingTravel(
-                            "London", "GB", zt(SEP_16.atTime(7, 0)), "Amsterdam", "NL", zt(SEP_19.atTime(10, 0))));
+                            "London", "GB", zt(SEP_16.atTime(7, 0)), "Amsterdam", "NL", zt(SEP_19.atTime(10, 0)), ScheduleProblem.HomeEnd.NONE));
         }
     }
 
@@ -1151,7 +1151,7 @@ class ScheduleGapProjectorTest {
                 .hasSize(1)
                 .first()
                 .isEqualTo(new ScheduleProblem.MissingTravel(
-                        "AMS", "", zt(SEP_15.atTime(11, 0)), "PRG", "XX", zt(SEP_15.atTime(13, 0))));
+                        "AMS", "", zt(SEP_15.atTime(11, 0)), "PRG", "XX", zt(SEP_15.atTime(13, 0)), ScheduleProblem.HomeEnd.NONE));
     }
 
     // -------------------------------------------------------------------------
@@ -1266,7 +1266,7 @@ class ScheduleGapProjectorTest {
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
                             "San Francisco", "US", zt(SEP_18.atTime(10, 0)),
-                            "Los Angeles", "US", zt(SEP_18.atTime(10, 0))));
+                            "Los Angeles", "US", zt(SEP_18.atTime(10, 0)), ScheduleProblem.HomeEnd.FROM));
         }
 
         @Test
@@ -1280,7 +1280,7 @@ class ScheduleGapProjectorTest {
                     .filteredOn(p -> p instanceof ScheduleProblem.MissingTravel)
                     .containsExactly(new ScheduleProblem.MissingTravel(
                             "Amsterdam", "NL", zt(SEP_15.atTime(11, 0)),
-                            "Brussels", "BE", zt(SEP_18.atTime(10, 0))));
+                            "Brussels", "BE", zt(SEP_18.atTime(10, 0)), ScheduleProblem.HomeEnd.NONE));
         }
     }
 

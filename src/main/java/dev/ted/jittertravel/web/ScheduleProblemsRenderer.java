@@ -19,9 +19,6 @@ public class ScheduleProblemsRenderer {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH);
 
-    /** Above this many choices a list of links becomes a menu — the standing dropdown rule. */
-    private static final int MENU_THRESHOLD = 3;
-
     /**
      * Why a scheduling clash has no link: neither side carries an id to edit. Specified as F6 of
      * {@code docs/archived/ProblemCalendarPlan.md}; the gap itself is now owned by
@@ -399,7 +396,7 @@ public class ScheduleProblemsRenderer {
                     span("Fix").withClass("fix-summary fix-summary--disabled")
                             .withTitle(NO_FIX_REASON));
         }
-        if (fixes.size() > MENU_THRESHOLD) {
+        if (fixes.size() > ProblemFix.MENU_THRESHOLD) {
             return div().withClass("fix-slot").with(
                     DisclosureMenu.render(rawHtml("Fix &#9662;"), "fix-summary",
                             fixes.stream()

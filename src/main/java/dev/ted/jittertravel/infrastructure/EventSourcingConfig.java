@@ -508,6 +508,12 @@ public class EventSourcingConfig {
         return new ChangePrivateEventMatchingLocation(commandExecutor);
     }
 
+    /** No fold and no projector: nothing in the stream can refuse adding a place (HomeAreaPlan D2). */
+    @Bean
+    public AddToHomeArea addToHomeArea(CommandExecutor commandExecutor) {
+        return new AddToHomeArea(commandExecutor);
+    }
+
     /**
      * No projector dependency, for the same reason as {@link CancelGroundTransfer} below:
      * {@link CancelPrivateEvent} folds its one decision fact from the event stream (R1), not from a

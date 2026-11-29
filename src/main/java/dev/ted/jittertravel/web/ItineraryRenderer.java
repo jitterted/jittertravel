@@ -194,8 +194,9 @@ public class ItineraryRenderer {
      * Where he is on a night with no bed booked. The city comes from the same
      * {@code MissingHotel} the report is built on, and the fix links come from {@link ProblemFix},
      * so this row and {@code /schedule-problems} can never offer different dates or a different
-     * destination for the same gap. Rendered as plain links rather than the report's disclosure
-     * menu: a missing hotel has exactly one fix, and a menu holding one item is a worse door.
+     * destination for the same gap. Rendered as plain links rather than a disclosure menu: a
+     * missing hotel has two fixes, Book hotel and Home area (docs/HomeAreaPlan.md Q8), and the
+     * dropdown rule keeps up to three as links.
      * <p>
      * The links are OWNER-only. Family sees the row — they can see the whole itinerary — but
      * {@code /book-hotel} is a form they could never submit, and CLAUDE.md's split says a control

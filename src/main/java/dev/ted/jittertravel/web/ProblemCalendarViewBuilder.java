@@ -208,10 +208,13 @@ public class ProblemCalendarViewBuilder {
      * schedule that spans a week boundary is still "no hotel in London" on the far side, and a
      * nameless continuation would have to be traced back to the previous row to be read.
      * <p>
-     * The band <em>is</em> the fix menu's {@code <summary>} — the whole band is already the click
-     * target, so it gains no chrome and no height, and week rows keep their shape. Only the band's
-     * <strong>first</strong> segment opens: clicking the middle of a run reads as clicking that
-     * day, and two menus for one problem would be two things to dismiss.
+     * How the fixes show follows the dropdown rule, the same as the list cards: <strong>one</strong>
+     * makes the whole band its link, with a chip naming it; <strong>two or three</strong> are chips,
+     * each its own link, wrapping onto their own line in a narrow band; <strong>above three</strong>
+     * the band is the {@code <summary>} of a menu, with a {@code Fix ▾} chip saying it is there.
+     * (Until 2026-11-28 any band with two or more was a menu; Ted: there is room for two.) Only the
+     * band's <strong>first</strong> segment carries them: clicking the middle of a run reads as
+     * clicking that day, and two copies of one problem's fixes would be two things to dismiss.
      */
     private static DomContent renderBandSegment(ProblemBand band, LocalDate sunday, int gridRow) {
         int[] segment = segmentColumns(band.firstDay(), band.lastDay(), sunday);
@@ -225,33 +228,31 @@ public class ProblemCalendarViewBuilder {
                         div(band.detail()).withClass("pc-band-detail")));
 
         boolean isContinuation = band.firstDay().isBefore(sunday);
-        if (band.fixes().isEmpty() || isContinuation) {
+        List<ProblemFix> fixes = band.fixes();
+        if (fixes.isEmpty() || isContinuation) {
             return bandBox.withStyle(style);
         }
-        bandBox.with(fixChip(band.fixes()));
-        if (band.fixes().size() == 1) {
+        if (fixes.size() == 1) {
+            bandBox.with(span().withClass("pc-band-fix")
+                    .with(text(fixes.getFirst().label()), rawHtml(" &rarr;")));
             return div().withClass("pc-band-anchor").withStyle(style).with(
-                    a().withHref(band.fixes().getFirst().href()).withClass("pc-band-link").with(bandBox));
+                    a().withHref(fixes.getFirst().href()).withClass("pc-band-link").with(bandBox));
         }
+        if (fixes.size() <= ProblemFix.MENU_THRESHOLD) {
+            bandBox.with(
+                    span().withClass("pc-band-fixes").with(fixes.stream()
+                            .map(fix -> a().withHref(fix.href()).withClass("pc-band-fix")
+                                    .with(text(fix.label()), rawHtml(" &rarr;")))
+                            .toList()));
+            return div().withClass("pc-band-anchor").withStyle(style).with(bandBox);
+        }
+        // Above three, a menu — and the chip on the band's face is what says it is there at all.
+        bandBox.with(span().withClass("pc-band-fix").with(rawHtml("Fix &#9662;")));
         return div().withClass("pc-band-anchor").withStyle(style).with(
                 DisclosureMenu.render(bandBox, "pc-band-summary",
-                        band.fixes().stream()
+                        fixes.stream()
                                 .map(fix -> DisclosureMenu.item(fix.label(), fix.href()))
                                 .toList()));
-    }
-
-    /**
-     * The visible half of the band's action: what it does when there is one answer, and that
-     * there <em>is</em> one when there are several. A band with several keeps the menu — the
-     * calendar is the space-constrained case the dropdown rule allows — but the chip is what
-     * tells you the menu is there at all.
-     */
-    private static DomContent fixChip(List<ProblemFix> fixes) {
-        if (fixes.size() == 1) {
-            return span().withClass("pc-band-fix")
-                    .with(text(fixes.getFirst().label()), rawHtml(" &rarr;"));
-        }
-        return span().withClass("pc-band-fix").with(rawHtml("Fix &#9662;"));
     }
 
     /** Squares off the side on which the band runs into an adjacent week. */

@@ -117,12 +117,14 @@ class ProblemFixMenuJsTest extends JsBehaviorTest {
     }
 
     /**
-     * A travel gap has three answers, which the space-constrained calendar band still packs into a
-     * menu — the list card spells the same three out as links.
+     * A gap with one home end has four answers — three bookings and "Home area" — which is more
+     * than the three the dropdown rule allows as links, so the calendar band is a menu. (A gap
+     * between two away places has three, and since 2026-11-28 those are chips, not a menu.)
      */
     private static ScheduleProblem missingTravel(String fromCity) {
         return new ScheduleProblem.MissingTravel(
-                fromCity, "", zoned(2026, 7, 15, 11, 30), "Lone Tree", "", zoned(2026, 7, 16, 9, 0));
+                fromCity, "", zoned(2026, 7, 15, 11, 30), "Lone Tree", "", zoned(2026, 7, 16, 9, 0),
+                ScheduleProblem.HomeEnd.FROM);
     }
 
     private static ZonedTimestamp zoned(int year, int month, int day, int hour, int minute) {

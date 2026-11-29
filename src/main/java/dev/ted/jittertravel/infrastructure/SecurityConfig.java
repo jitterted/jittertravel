@@ -67,6 +67,9 @@ public class SecurityConfig {
                                 "/plan-private-event", "/plan-private-event/**",
                                 "/plan-ground-transfer", "/plan-ground-transfer/**",
                                 "/clear-conflict", "/clear-conflict/**",
+                                // The home area says roughly where Ted lives, and the add page
+                                // prints the problem report (docs/HomeAreaPlan.md D5).
+                                "/home-area", "/home-area/**",
                                 "/api/parse-address",
                                 // The prefill's own input is private: a Sessionize URL says Ted is
                                 // thinking of submitting there, which is the submission pipeline in

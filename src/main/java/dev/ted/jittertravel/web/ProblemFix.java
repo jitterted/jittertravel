@@ -23,16 +23,24 @@ import java.util.stream.Stream;
  * {@code ScheduleProblem}, like {@code ProblemBand.from}, so a new problem type cannot be added
  * without deciding how it gets fixed.
  * <p>
- * Every href points at an <strong>existing</strong> GET page with query prefill; nothing here POSTs
- * and nothing here is a new route. That is why this slice adds no {@code SecurityConfig} matcher
- * and no {@code AuthorizationMatrixTest} row: the matrix is keyed by path, a query parameter cannot
- * escape a path matcher, and every target is already an OWNER surface.
+ * Every href points at a GET page with query prefill; nothing here POSTs. <strong>Every target must
+ * be an OWNER surface</strong>, gated by path in {@code SecurityConfig} and listed in the
+ * {@code AuthorizationMatrixTest} matrix — a query parameter cannot escape a path matcher, so the
+ * path is the whole gate. {@code /home-area/add} is the one target added for a fix rather than
+ * reused, and got its matcher and its row in the same change.
  * <p>
  * Every href also carries {@code ?problem=} and {@code ?from=} (see {@link #explaining}), which is
  * what lets the landing page show the banner saying <em>why you are here</em> — the prefill puts
  * the right values in the inputs, and the banner is the sentence that made them the right ones.
  */
 public record ProblemFix(String label, String href) {
+
+    /**
+     * Above this many fixes a surface shows a {@code Fix ▾} menu; up to it, links — the standing
+     * dropdown rule. One number for the list cards and the calendar bands, which read the same
+     * fixes and so must agree on when they become a menu (docs/HomeAreaPlan.md Q3).
+     */
+    public static final int MENU_THRESHOLD = 3;
 
     /**
      * Wall-clock at the leg's own end. Its own constant rather than one shared with
@@ -84,7 +92,8 @@ public record ProblemFix(String label, String href) {
 
     private static List<ProblemFix> fixesFor(ScheduleProblem problem) {
         return switch (problem) {
-            case ScheduleProblem.MissingHotel missingHotel -> List.of(bookHotel(missingHotel));
+            case ScheduleProblem.MissingHotel missingHotel ->
+                    List.of(bookHotel(missingHotel), homeArea(missingHotel.city()));
             case ScheduleProblem.MissingTravel missingTravel -> travelFixes(missingTravel);
             case ScheduleProblem.DuplicateHotel duplicateHotel -> cancelEachStay(duplicateHotel);
             case ScheduleProblem.OverlappingTravel overlap -> cancelEachLeg(overlap);
@@ -120,10 +129,21 @@ public record ProblemFix(String label, String href) {
     }
 
     /**
-     * A gap has three answers, and which one is right is Ted's call, not a guess: flight first
-     * because it is the common case in his data, then train (a Frankfurt→Leipzig gap is a train,
-     * and guessing wrong costs a page load), then the ground transfer that covers the short hop no
-     * booking exists for.
+     * The place is in Ted's home area: he sleeps at home and drives, so it needs no hotel and no
+     * travel from home (docs/HomeAreaPlan.md D2). It opens a confirmation page rather than posting,
+     * because the report never posts. That page lists what the tap will clear.
+     */
+    private static ProblemFix homeArea(String place) {
+        return new ProblemFix("Home area", "/home-area/add?place=" + encode(place));
+    }
+
+    /**
+     * A gap has three booking answers, and which one is right is Ted's call, not a guess: flight
+     * first because it is the common case in his data, then train (a Frankfurt→Leipzig gap is a
+     * train, and guessing wrong costs a page load), then the ground transfer that covers the short
+     * hop no booking exists for. A fourth, "Home area", follows when exactly one end is home: it
+     * adds the other end. A hop between two away places never gets it (D2); its fix is the
+     * matching-location override.
      */
     private static List<ProblemFix> travelFixes(ScheduleProblem.MissingTravel missingTravel) {
         String cities = "fromCity=" + encode(missingTravel.fromCity())
@@ -134,7 +154,7 @@ public record ProblemFix(String label, String href) {
         // already knows the country. Blank (the configured home end) sends nothing.
         String countries = optional("fromCountry", missingTravel.fromCountry())
                            + optional("toCountry", missingTravel.toCountry());
-        return List.of(
+        List<ProblemFix> fixes = new ArrayList<>(List.of(
                 new ProblemFix("Book flight", "/book-flight?" + cities + "&date=" + date),
                 new ProblemFix("Book train", "/book-train?" + cities + countries + "&date=" + date),
                 // Only the date and, appended by explaining() below, the problem reference: the
@@ -145,7 +165,9 @@ public record ProblemFix(String label, String href) {
                 // The earlier "never preselect, one `airport:` value can belong to several legs"
                 // (D13) was superseded there, and the hazard it named is why an option's value now
                 // carries its leg — see GroundTransferEndpointResolver.airportToken.
-                new ProblemFix("Ground transfer", "/plan-ground-transfer?date=" + date));
+                new ProblemFix("Ground transfer", "/plan-ground-transfer?date=" + date)));
+        missingTravel.awayEndBesideHome().map(ProblemFix::homeArea).ifPresent(fixes::add);
+        return List.copyOf(fixes);
     }
 
     /**

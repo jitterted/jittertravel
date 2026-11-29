@@ -1,14 +1,18 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.application.TravelLeg;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.ConferenceId;
+import dev.ted.jittertravel.domain.EndpointMove;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +60,7 @@ class ProblemContextFragmentConventionTest {
             Map.entry("/booked-flights/{id}/cancel", "cancel-flight.html"),
             Map.entry("/ground-transfers/{id}/cancel", "cancel-ground-transfer.html"),
             Map.entry("/ground-transfers/{id}/change", "change-ground-transfer.html"),
+            Map.entry("/ground-transfers/{id}/still-fine", "still-fine.html"),
             Map.entry("/clear-conflict", "clear-conflict.html"),
             // Reached from a "Home area" fix on a missing hotel or a gap with one home end.
             Map.entry("/home-area/add", "home-area-add.html"));
@@ -186,7 +191,7 @@ class ProblemContextFragmentConventionTest {
                         .replaceFirst("^/booked-hotels/[^/]+/cancel$", "/booked-hotels/{id}/cancel")
                         .replaceFirst("^/booked-trains/[^/]+/cancel$", "/booked-trains/{id}/cancel")
                         .replaceFirst("^/booked-flights/[^/]+/cancel$", "/booked-flights/{id}/cancel")
-                        .replaceFirst("^/ground-transfers/[^/]+/cancel$", "/ground-transfers/{id}/cancel"));
+                        .replaceFirst("^/ground-transfers/[^/]+/(cancel|change|still-fine)$", "/ground-transfers/{id}/$1"));
             }
         }
         return paths;
@@ -218,7 +223,17 @@ class ProblemContextFragmentConventionTest {
                 overlap(new TravelLeg.Flight(FlightId.random(), "UA 512"),
                         new TravelLeg.Train(TrainTripId.random(), "ICE 597")),
                 overlap(new TravelLeg.Transfer(GroundTransferId.random(), "Berlin → hotel"),
-                        new TravelLeg.Flight(FlightId.random(), "UA 514")));
+                        new TravelLeg.Flight(FlightId.random(), "UA 514")),
+                // A same-day move, the one outdated end with all three fixes: Change, Cancel and
+                // Still fine.
+                new OutdatedTransferEndpoint(GroundTransferId.random(), "BER → Leonardo Hotel Berlin Mitte",
+                        zoned(LocalDateTime.of(2026, 11, 20, 19, 30), ZoneId.of("Europe/Berlin")),
+                        zoned(LocalDateTime.of(2026, 11, 20, 20, 15), ZoneId.of("Europe/Berlin")),
+                        TransferSide.ORIGIN, EndpointSource.Kind.FLIGHT_ARRIVAL, "LH 1234",
+                        new OutdatedTransferEndpoint.EndpointTimeMoved(
+                                zoned(LocalDateTime.of(2026, 11, 20, 18, 0), ZoneId.of("Europe/Berlin")),
+                                zoned(LocalDateTime.of(2026, 11, 20, 15, 0), ZoneId.of("Europe/Berlin")),
+                                EndpointMove.MOVED_THE_SAME_DAY)));
     }
 
     private static ScheduleProblem.OverlappingTravel overlap(TravelLeg first, TravelLeg second) {

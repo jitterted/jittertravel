@@ -67,6 +67,28 @@ final class OutdatedEndpointSentence {
         };
     }
 
+    /**
+     * The green line where the card was, after Still fine (mockup M7): "Kept BER → Leonardo Hotel
+     * Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM." It names the ride
+     * and what it was kept with, so a tap on the wrong card is noticed at once. Only for a time
+     * moved on the same day, the one move Still fine accepts (D2d).
+     */
+    static String kept(OutdatedTransferEndpoint outdated) {
+        if (!(outdated.reason() instanceof EndpointTimeMoved time) || !time.move().canBeKeptAsItIs()) {
+            throw new IllegalArgumentException("Only a same-day move can be kept: " + outdated.reason());
+        }
+        // verb(...) in its -ing form: "with Flight LH 1234 arriving 3:00 PM".
+        String participle = switch (outdated.kind()) {
+            case FLIGHT_ARRIVAL, TRAIN_ARRIVAL -> "arriving";
+            case FLIGHT_DEPARTURE, TRAIN_DEPARTURE -> "leaving";
+            case GATHERING, CONFERENCE, PRIVATE_EVENT ->
+                    outdated.side() == TransferSide.DESTINATION ? "starting" : "ending";
+            case NONE, HOTEL -> throw new IllegalArgumentException("No time to keep: " + outdated.kind());
+        };
+        return "Kept " + outdated.route() + ", " + day(outdated.departsAt()) + ", " + time(outdated.departsAt())
+               + ", with " + thing(outdated) + " " + participle + " " + time(time.now()) + ".";
+    }
+
     /** " now checks out Sun, Nov 22" becomes "Now checks out Sun, Nov 22." */
     private static String capitalized(String predicate) {
         String trimmed = predicate.strip();
@@ -133,6 +155,11 @@ final class OutdatedEndpointSentence {
                 .equalsIgnoreCase(place.nowAddress().street().trim());
         return place.wasVenue() + "’s address is now "
                + (streetMoved ? place.nowAddress().street() : place.nowAddress().city());
+    }
+
+    /** "Fri, Nov 20, 7:30 PM → 8:15 PM": the ride's day and times, in its own zone. */
+    static String rideWhen(OutdatedTransferEndpoint outdated) {
+        return day(outdated.departsAt()) + ", " + time(outdated.departsAt()) + " → " + time(outdated.arrivesAt());
     }
 
     private static String time(ZonedTimestamp moment) {

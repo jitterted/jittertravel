@@ -38,6 +38,7 @@ import dev.ted.jittertravel.domain.TalkWithdrawn;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainCancelled;
 import dev.ted.jittertravel.domain.TrainChanged;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,6 +157,8 @@ public final class EventTypes {
         // Born with every field GroundTransferPlanned has today, so version 1 and no upcaster.
         register("GroundTransferChanged", GroundTransferChanged.class);
         register("GroundTransferCancelled", GroundTransferCancelled.class);
+        // Born at version 1 with no timestamp of its own (Still fine, D2d; Ted 2026-11-28).
+        register("TransferEndpointMoveAccepted", TransferEndpointMoveAccepted.class);
         register("DifferentCityConflictCleared", DifferentCityConflictCleared.class);
         register("OneOffTaskCompleted", OneOffTaskCompleted.class);
         // Born with their timestamps in the payload (docs/HomeAreaPlan.md D1), so version 1.

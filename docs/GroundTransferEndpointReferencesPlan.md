@@ -5,8 +5,9 @@
 page by Ted's choice, and the problem-calendar band). Slice 5 built 2026-11-27: `GroundTransferChanged`
 and Change Ground Transfer at `/ground-transfers/{id}/change` (D2g, mockup
 `mockups/ChangeGroundTransfer.html`), Change transfer ahead of Cancel transfer on the card, and the
-pencil then bin on the itinerary and calendar. Nothing is pushed yet (Ted: push after slice 5);
-slice 5b (Still fine) is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
+pencil then bin on the itinerary and calendar. Slices 1–5 pushed 2026-11-28 (through `8f68f86`,
+which also made `EndpointSource` a sealed type with typed ids, R14). Slice 5b (Still fine) built
+2026-11-28 as two taps rather than one (D2h); the itinerary strip (slice 6) is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
 (all five parts approved 2026-11-17; it is the spec for every word on these surfaces). Talk write-up of the bug:
 `docs/talks/TheFactYouDidntWriteDown.md`.*
 
@@ -25,8 +26,9 @@ the trip that raised that plan.
 A ground transfer keeps pointing at something that no longer exists. On Nov 20 the transfer from
 the palace tour still drives to the first Berlin hotel (seq 242), which was canceled the next day
 (seq 251) and replaced by another Berlin hotel (seq 252). Nothing in the app says so. (Hotel names
-in this repo are the anonymized ones from the talk notes: Motel One Berlin-Alexanderplatz, replaced
-by Leonardo Hotel Berlin Mitte.)
+here are the stand-ins from the talk notes: Motel One Berlin-Alexanderplatz, replaced by Leonardo
+Hotel Berlin Mitte. Real names of past stays may be used too — Ted, 2026-11-28: a past stay, or one
+he approves, can be named in the repo; an upcoming one cannot.)
 
 - `/itinerary` renders the transfer's snapshot, which still names the canceled hotel.
 - `/schedule-problems` compares cities. Berlin is Berlin, so there is no gap.
@@ -55,6 +57,7 @@ canceled or moved after the transfer is planned.
 | D2e | **Names** (Ted, 2026-11-27): the section is **"Outdated Ground Transfers"**, replacing M1's approved "Stale Ground Transfers". In code the problem is `OutdatedTransferEndpoint`, with reasons `EndpointGone`, `EndpointDaysMoved`, `EndpointTimeMoved` and `EndpointPlaceMoved`. "Stale" and "off its day" are retired from this plan's vocabulary. On the problem calendar the band's title is the card's sentence and its detail line the route. |
 | D2f | **Mockup M7 approved** (Ted, 2026-11-27). A time moved more than two hours reads **"{thing} now arrives 3:00 PM instead of 6:00 PM"** ("leaves", "starts", "ends" by end; a move onto another day names both days: "now arrives Thu, Nov 19, 6:00 PM instead of Fri, Nov 20"). **✓ Still fine** (a plain ✓, the app's existing "this is OK" mark, over the ✅ emoji) is a solid button placed last, after Change transfer and Cancel transfer, on the Schedule Problems card **and on the owner's itinerary strip**; family sees no control. After the tap the page comes back where it was with a green line in the card's slot: "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM." On the problem calendar the band's fixes sit behind its Fix ▾ chip, Still fine last. |
 | D2g | **Mockup `ChangeGroundTransfer.html` approved** (Ted, 2026-11-27), settling what M5 left open. **A:** the transfer card gets a pencil, then the bin, as flights, trains and hotels have. On the Schedule Problems card, Change transfer comes before Cancel transfer. **B:** the Change form's banner adds a second line, "Currently: *route · day, times*". The calendar band stays sentence + route (D2e), so this is the one banner whose second line is not the band's detail. **C:** the line under each end is approved as drawn, in every case. A gone end starts empty with "Was X, which was canceled." (or "rebooked", "no longer on the schedule"). A moved end stays selected with "Now checks out Sun, Nov 22." A moved venue reads "Was Mitte Hall. Save to go to the new venue." An end with nothing wrong reads "Unchanged." A ride planned before references has both ends empty, each with "Was Palace tour. Pick it again so a later change to it is noticed." **D:** picking a new end keeps the current times when they still fit it and moves only a time the new end makes impossible. That is **not** what the plan form's script does: on the mockup's example it would turn a 4:00–5:00 PM ride into 2:15–3:00 PM, before the tour ends. **E:** saving follows the plan form's rules, with each error under its own input and no count banner. |
+| D2h | **Still fine is two taps, not one** (Ted, 2026-11-28), revising D2f's "solid button on the card". The card and the band are j2html, and POST forms live in Thymeleaf so no renderer handles the CSRF token; Ted kept that rule over the one tap. So **✓ Still fine is a fix link** like the other two, last, to `/ground-transfers/{id}/still-fine?end=origin\|destination` (OWNER-only), a Thymeleaf page headed "Keep this ride as it is?" with the ride, the move and the solid **✓ Still fine** button. The POST records **`TransferEndpointMoveAccepted`** (the ride's id, the end, and the end's moment as it now stands; no timestamp of its own, Ted 2026-11-28) and goes back where the link was clicked, with the green "Kept …" line as a flash. The line sits under the List/Calendar toggle on both views rather than in the card's old slot: the card is gone by then, and the page before it already named the ride. A later plan or change re-reads both ends' times as planned, which spends the Still fine. The command decides from `ScheduleGapProjector` (synchronous, so R1 allows it) rather than refolding every leg and event. |
 | D3 | **No backfill.** Old transfers have no reference and are never reported. After the rollout, Ted cancels and re-plans every upcoming transfer by hand (a `Pre-Push-Tasks.md` box). As of the 2026-11-15 backup that is seq 242 (Nov 20) and seq 255 (Nov 25). A confirmed backfill was considered: a new event, a command, an admin page and a one-off task, to link four ends. Rejected as not worth it. |
 | D4 | **Three surfaces:** a new problem on `/schedule-problems` (M1), a consequence line on the cancel pages (M2), and a strip on the transfer's card on `/itinerary` (M3). |
 | D5 | **The plan form refuses a time its leg contradicts** (M4). "Otherwise I might accidentally put in the wrong time for the transfer and that's what I see in my calendar." Strict: no margin. |
@@ -366,9 +369,11 @@ What this deliberately does **not** do:
    section and the problem-calendar band, with **Cancel transfer** only.
 5. `GroundTransferChanged` + the Change form (M5) + its route; add **Change transfer** to M1. Its
    payload carries the time as planned as well (D2b), re-read when the form resolves both ends.
-5b. **Still fine** (D2d): its event, command and OWNER-only POST route (`SecurityConfig` and
+5b. **Still fine** (D2d, D2h): its event, command and OWNER-only route (`SecurityConfig` and
    `AuthorizationMatrixTest` in the same change), the fix on M1, golden sample and propagation case.
-6. M3: the itinerary strip (with Still fine beside Change transfer if M7 puts it there).
+   Built 2026-11-28.
+6. M3: the itinerary strip, with Still fine after Change transfer (M7), as a link to the same page
+   (D2h).
 7. `TransfersByEndpointProjector` + the cancel-page line (M2).
 8. Redaction tests, `Pre-Push-Tasks.md` box, `Backlog.md` status, and the `Cleanup_Tasks.md`
    "Change a ground transfer" item moved to Done.

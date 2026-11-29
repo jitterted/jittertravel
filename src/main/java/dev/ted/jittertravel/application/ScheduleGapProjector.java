@@ -9,6 +9,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +73,10 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     // Berlin-Alexanderplatz was canceled" after the stay itself has left the maps above. And the
     // venue of whatever can move to another building under the ride (M6).
     private final Map<GroundTransferId, GroundTransferSnapshot> plannedTransfers = new ConcurrentHashMap<>();
+    // A "Still fine" (D2d) re-plans one end around its moved moment without touching the ride, so it
+    // overrides that end's time as planned until the ride is next planned, changed or cancelled.
+    // Only touched on the handle() thread.
+    private final Map<GroundTransferId, Map<TransferSide, ZonedTimestamp>> acceptedTimes = new HashMap<>();
     private final Map<HotelBookingId, TransferEndpointCheck.Gone> cancelledHotels = new ConcurrentHashMap<>();
     private final Map<FlightId, TransferEndpointCheck.Gone> cancelledFlights = new ConcurrentHashMap<>();
     private final Map<TrainTripId, TransferEndpointCheck.Gone> cancelledTrains = new ConcurrentHashMap<>();
@@ -161,6 +167,16 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 case GroundTransferCancelled e -> {
                     groundTransfers.remove(e.groundTransferId());
                     plannedTransfers.remove(e.groundTransferId());
+                    acceptedTimes.remove(e.groundTransferId());
+                }
+                // "Still fine" (D2d): that end is now planned around where its endpoint moved to, so
+                // the report goes away and a later move is measured from here. Ignored for a ride
+                // no longer planned, which has no end to keep.
+                case TransferEndpointMoveAccepted e -> {
+                    if (plannedTransfers.containsKey(e.groundTransferId())) {
+                        acceptedTimes.computeIfAbsent(e.groundTransferId(), id -> new EnumMap<>(TransferSide.class))
+                                .put(e.side(), e.timeAsPlanned());
+                    }
                 }
                 case HotelBooked e -> hotelStays.put(e.hotelBookingId(), new ScheduleTimeline.Stay(
                         e.hotelBookingId(), e.hotelName(), Place.of(e.address()).value(),
@@ -301,11 +317,33 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         return cachedOutdatedEndpoints;
     }
 
+    /**
+     * The report on one end of one ride, if that end is no longer valid: for the Still fine page,
+     * which says what it is keeping, and for its decision. Unfiltered by {@code now}, like
+     * {@link #outdatedTransferEndpoints()}.
+     */
+    public Optional<OutdatedTransferEndpoint> outdatedTransferEndpoint(GroundTransferId groundTransferId,
+                                                                       TransferSide side) {
+        return cachedOutdatedEndpoints.stream()
+                .filter(outdated -> outdated.groundTransferId().equals(groundTransferId)
+                                    && outdated.side() == side)
+                .findFirst();
+    }
+
+    /** What one end of a planned ride was picked from; empty when the ride is not planned. */
+    public Optional<EndpointSource> endpointSource(GroundTransferId groundTransferId, TransferSide side) {
+        return Optional.ofNullable(plannedTransfers.get(groundTransferId))
+                .map(transfer -> side == TransferSide.ORIGIN ? transfer.originSource() : transfer.destinationSource());
+    }
+
     private List<OutdatedTransferEndpoint> computeOutdatedEndpoints() {
         return plannedTransfers.values().stream()
                 .sorted(Comparator.comparing((GroundTransferSnapshot transfer) -> transfer.departsAt().utc())
                                 .thenComparing(transfer -> transfer.groundTransferId().id()))
-                .flatMap(transfer -> endpointCheck.check(transfer, this::endNow).stream())
+                .flatMap(transfer -> endpointCheck.check(transfer,
+                        timeAsPlanned(transfer, TransferSide.ORIGIN),
+                        timeAsPlanned(transfer, TransferSide.DESTINATION),
+                        this::endNow).stream())
                 .toList();
     }
 
@@ -646,6 +684,17 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         groundTransfers.put(e.groundTransferId(), transferLeg(e.groundTransferId(),
                 e.origin(), e.departsAt(), e.destination(), e.arrivesAt()));
         plannedTransfers.put(e.groundTransferId(), e);
+        // A plan or a change re-reads both ends' times as planned, so an earlier Still fine is spent.
+        acceptedTimes.remove(e.groundTransferId());
+    }
+
+    /** The moment this end is planned around: the ride's own, unless Still fine has moved it. */
+    private ZonedTimestamp timeAsPlanned(GroundTransferSnapshot transfer, TransferSide side) {
+        ZonedTimestamp accepted = acceptedTimes.getOrDefault(transfer.groundTransferId(), Map.of()).get(side);
+        if (accepted != null) {
+            return accepted;
+        }
+        return side == TransferSide.ORIGIN ? transfer.originTimeAsPlanned() : transfer.destinationTimeAsPlanned();
     }
 
     /** A transfer has no service id and no name of its own, so its route is what it is called. */

@@ -7,6 +7,7 @@ import j2html.tags.DomContent;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 
 import static j2html.TagCreator.*;
@@ -94,6 +95,11 @@ public class ScheduleProblemsRenderer {
             """;
 
     public static String render(List<ScheduleProblem> problems) {
+        return render(problems, Optional.empty());
+    }
+
+    /** As above, with the green "Kept …" line a Still fine leaves behind (M7), when there is one. */
+    public static String render(List<ScheduleProblem> problems, Optional<String> kept) {
         Sections sections = Sections.of(problems);
         List<ScheduleProblem.MissingTravel> travel = sections.travel();
         List<ScheduleProblem.MissingHotel> hotel = sections.hotel();
@@ -104,12 +110,13 @@ public class ScheduleProblemsRenderer {
         List<OutdatedTransferEndpoint> outdated = sections.outdated();
 
         return "<!DOCTYPE html>\n" + html(
-                Page.head("Schedule Problems", CSS + DisclosureMenu.CSS),
+                Page.head("Schedule Problems", CSS + DisclosureMenu.CSS + KeptNote.CSS),
                 body(
                         div().withClass("page").with(
                                 Page.viewNav(Page.NavAudience.OWNER, "/schedule-problems"),
                                 h1("Schedule Problems"),
                                 ProblemViewToggle.render(ProblemView.LIST),
+                                KeptNote.render(kept),
                                 problems.isEmpty()
                                         ? renderNoProblems()
                                         : renderProblems(outdated, travel, hotel, duplicates, overlaps,

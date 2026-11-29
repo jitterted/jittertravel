@@ -108,14 +108,29 @@ public record ProblemFix(String label, String href) {
             // does it exists (/planned-private-events/{id}/matching-location). That second,
             // sharper case is what the plan was written for.
             case ScheduleProblem.SchedulingConflict ignored -> List.of();
-            // Change first, then Cancel (mockup ChangeGroundTransfer A); Still fine joins last with
-            // its event (slice 5b), where M7 puts it.
-            case OutdatedTransferEndpoint outdated -> List.of(
-                    new ProblemFix("Change transfer",
-                            "/ground-transfers/" + outdated.groundTransferId().id() + "/change"),
-                    new ProblemFix("Cancel transfer",
-                            "/ground-transfers/" + outdated.groundTransferId().id() + "/cancel"));
+            case OutdatedTransferEndpoint outdated -> outdatedTransferFixes(outdated);
         };
+    }
+
+    /**
+     * Change first, then Cancel (mockup ChangeGroundTransfer A), then Still fine last (M7), so the
+     * first two sit in the same place on every card. Still fine is <strong>absent</strong>, not
+     * greyed, wherever it would be false (the state-machine rule): only a time moved more than two
+     * hours on the same day that the ride still fits can be kept as it is (D2d). It is a link like
+     * the others, to a page holding the POST (Ted, 2026-11-28: two taps, so this stays j2html with
+     * no CSRF plumbing).
+     */
+    private static List<ProblemFix> outdatedTransferFixes(OutdatedTransferEndpoint outdated) {
+        String ride = "/ground-transfers/" + outdated.groundTransferId().id();
+        List<ProblemFix> fixes = new ArrayList<>(List.of(
+                new ProblemFix("Change transfer", ride + "/change"),
+                new ProblemFix("Cancel transfer", ride + "/cancel")));
+        if (outdated.reason() instanceof OutdatedTransferEndpoint.EndpointTimeMoved moved
+            && moved.move().canBeKeptAsItIs()) {
+            fixes.add(new ProblemFix("✓ Still fine",
+                    ride + "/still-fine?end=" + outdated.side().name().toLowerCase(Locale.ROOT)));
+        }
+        return List.copyOf(fixes);
     }
 
     private static ProblemFix bookHotel(ScheduleProblem.MissingHotel missingHotel) {

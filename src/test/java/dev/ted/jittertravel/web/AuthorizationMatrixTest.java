@@ -159,6 +159,9 @@ class AuthorizationMatrixTest {
                 // The change page prints the ride's hotel names, times and mode, and its banner
                 // the problem report: OWNER-only like the report itself.
                 arguments("/ground-transfers/abc/change", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
+                // Still fine names the ride, its leg and both times, and its banner prints the
+                // problem report: OWNER-only like the change page.
+                arguments("/ground-transfers/abc/still-fine", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
                 // And again for the private event: a single * matches one segment, so the cancel
                 // action needs its own matcher beside the bare list path below. The evening's
                 // title is on that page.

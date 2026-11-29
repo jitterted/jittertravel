@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.ui.ExtendedModelMap;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -36,7 +37,7 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void noViewParamRendersTheCalendarView() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), null);
+        ResponseEntity<String> response = controller().scheduleProblems(request(), null, new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<a href=\"/schedule-problems?view=calendar\" class=\"active\">Calendar</a>")
@@ -46,7 +47,7 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void unrecognizedViewParamFallsBackToTheCalendarView() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "gantt");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "gantt", new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<a href=\"/schedule-problems?view=calendar\" class=\"active\">Calendar</a>")
@@ -55,7 +56,7 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void listViewParamRendersTheListView() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "list");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "list", new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<a href=\"/schedule-problems?view=list\" class=\"active\">List</a>")
@@ -65,7 +66,7 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void calendarViewParamRendersTheCalendarView() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar", new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<a href=\"/schedule-problems?view=calendar\" class=\"active\">Calendar</a>")
@@ -76,7 +77,7 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void viewParamIsCaseInsensitive() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "Calendar");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "Calendar", new ExtendedModelMap());
 
         assertThat(response.getBody()).contains("class=\"pc-container\"");
     }
@@ -88,7 +89,7 @@ class ScheduleProblemsControllerTest {
         MockHttpServletRequest request = request();
         request.setCookies(new Cookie(ViewerTodayZone.COOKIE_NAME, "America/Los_Angeles"));
 
-        ResponseEntity<String> response = controller().scheduleProblems(request, "calendar");
+        ResponseEntity<String> response = controller().scheduleProblems(request, "calendar", new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<div class=\"pc-day-cell is-today\"><span class=\"pc-day-number\">15</span></div>")
@@ -98,7 +99,7 @@ class ScheduleProblemsControllerTest {
     @Test
     void anAbsentCookieFallsBackToTheConfiguredHomeZone() {
         // No cookie: the fallback zone (Europe/London) reads the same instant as 16 July.
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar", new ExtendedModelMap());
 
         assertThat(response.getBody())
                 .contains("<div class=\"pc-day-cell is-today\"><span class=\"pc-day-number\">16</span></div>");
@@ -106,10 +107,33 @@ class ScheduleProblemsControllerTest {
 
     @Test
     void bothViewsAreServedAsUtf8Html() {
-        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar");
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "calendar", new ExtendedModelMap());
 
         assertThat(response.getHeaders().getContentType())
                 .hasToString("text/html;charset=UTF-8");
+    }
+
+    @Test
+    void theLineAStillFineLeavesIsShownOnBothViews() {
+        String kept = "Kept BER → Motel One Berlin-Bellevue, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM.";
+        for (String view : List.of("list", "calendar")) {
+            ExtendedModelMap afterStillFine = new ExtendedModelMap();
+            afterStillFine.addAttribute(AcceptTransferEndpointMoveController.KEPT, kept);
+
+            ResponseEntity<String> response = controller().scheduleProblems(request(), view, afterStillFine);
+
+            assertThat(response.getBody())
+                    .as("the green line on the " + view + " view")
+                    .contains("<div class=\"kept-note\">" + kept + "</div>");
+        }
+    }
+
+    @Test
+    void anOrdinaryVisitHasNoKeptLine() {
+        ResponseEntity<String> response = controller().scheduleProblems(request(), "list", new ExtendedModelMap());
+
+        assertThat(response.getBody())
+                .doesNotContain("<div class=\"kept-note\">");
     }
 
     private ScheduleProblemsController controller() {

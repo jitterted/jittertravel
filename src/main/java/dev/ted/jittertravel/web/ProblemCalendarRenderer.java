@@ -7,6 +7,7 @@ import j2html.tags.DomContent;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import static j2html.TagCreator.body;
 import static j2html.TagCreator.div;
@@ -182,6 +183,12 @@ public class ProblemCalendarRenderer {
             """;
 
     public static String render(List<ScheduleProblem> problems, List<ScheduleContext> context, LocalDate today) {
+        return render(problems, context, today, Optional.empty());
+    }
+
+    /** As above, with the green "Kept …" line a Still fine leaves behind (M7), when there is one. */
+    public static String render(List<ScheduleProblem> problems, List<ScheduleContext> context, LocalDate today,
+                                Optional<String> kept) {
         List<ProblemBand> bands = problems.stream()
                 .map(ProblemBand::from)
                 .sorted(Comparator.comparing(ProblemBand::firstDay))
@@ -193,12 +200,13 @@ public class ProblemCalendarRenderer {
                 .toList();
 
         return "<!DOCTYPE html>\n" + html(
-                Page.head("Schedule Problems", CSS + DisclosureMenu.CSS),
+                Page.head("Schedule Problems", CSS + DisclosureMenu.CSS + KeptNote.CSS),
                 body(
                         div().withClass("page").with(
                                 Page.viewNav(Page.NavAudience.OWNER, "/schedule-problems"),
                                 h1("Schedule Problems"),
                                 ProblemViewToggle.render(ProblemView.CALENDAR),
+                                KeptNote.render(kept),
                                 bands.isEmpty() ? renderNoProblems() : renderGrid(bands, contextBands, today)
                         ),
                         rawHtml("<script>" + DisclosureMenu.SCRIPT + "</script>")

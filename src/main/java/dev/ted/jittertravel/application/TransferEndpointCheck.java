@@ -51,20 +51,26 @@ final class TransferEndpointCheck {
 
     private final TransferEndpointLabel label = new TransferEndpointLabel();
 
-    /** Origin first, as the itinerary strips are (M3). An end with no source is never checked (D3). */
+    /**
+     * Origin first, as the itinerary strips are (M3). An end with no source is never checked (D3).
+     * Each end's time as planned is passed in rather than read off the ride, because a Still fine
+     * (D2d) moves it without changing the ride.
+     */
     List<OutdatedTransferEndpoint> check(GroundTransferSnapshot transfer,
+                                         ZonedTimestamp originTimeAsPlanned,
+                                         ZonedTimestamp destinationTimeAsPlanned,
                                          Function<EndpointSource, Optional<EndNow>> endNow) {
         String route = label.ownerLabel(transfer.originAirportCode(), transfer.originName(), transfer.origin())
                        + " → "
                        + label.ownerLabel(transfer.destinationAirportCode(), transfer.destinationName(),
                                           transfer.destination());
         List<OutdatedTransferEndpoint> outdated = new ArrayList<>();
-        check(transfer, TransferSide.ORIGIN, transfer.originSource(), transfer.originTimeAsPlanned(),
+        check(transfer, TransferSide.ORIGIN, transfer.originSource(), originTimeAsPlanned,
               new Venue(transfer.originName(), transfer.origin()), endNow)
                 .map(reasoned -> reasoned.at(transfer, route, TransferSide.ORIGIN, transfer.originSource()))
                 .ifPresent(outdated::add);
         check(transfer, TransferSide.DESTINATION, transfer.destinationSource(),
-              transfer.destinationTimeAsPlanned(),
+              destinationTimeAsPlanned,
               new Venue(transfer.destinationName(), transfer.destination()), endNow)
                 .map(reasoned -> reasoned.at(transfer, route, TransferSide.DESTINATION,
                                              transfer.destinationSource()))

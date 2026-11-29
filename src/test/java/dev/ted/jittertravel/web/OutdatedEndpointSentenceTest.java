@@ -163,6 +163,36 @@ class OutdatedEndpointSentenceTest {
                 .isEqualTo(line);
     }
 
+    /**
+     * The green line after Still fine (M7), word for word for the mockup's example, and the same
+     * sentence for every kind of end Still fine can keep.
+     */
+    static Stream<Arguments> everyKeptLine() {
+        return Stream.of(
+                kept(Kind.FLIGHT_ARRIVAL, TransferSide.ORIGIN, "LH 1234",
+                     "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM."),
+                kept(Kind.TRAIN_DEPARTURE, TransferSide.DESTINATION, "ICE 571",
+                     "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Train ICE 571 leaving 3:00 PM."),
+                kept(Kind.GATHERING, TransferSide.DESTINATION, "Berlin Crafters Meetup",
+                     "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Berlin Crafters Meetup starting 3:00 PM."),
+                kept(Kind.CONFERENCE, TransferSide.ORIGIN, "Dev Summit",
+                     "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Dev Summit ending 3:00 PM."));
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("everyKeptLine")
+    void keptSaysWhichRideAndWhatItWasKeptWith(OutdatedTransferEndpoint outdated, String line) {
+        assertThat(OutdatedEndpointSentence.kept(outdated))
+                .isEqualTo(line);
+    }
+
+    /** The ride from M7: BER to the hotel, 7:30 to 8:15 PM on Fri, Nov 20; its end moved from 6:00 to 3:00 PM. */
+    private static Arguments kept(Kind kind, TransferSide side, String name, String line) {
+        return Arguments.of(new OutdatedTransferEndpoint(GroundTransferId.random(), "BER → Leonardo Hotel Berlin Mitte",
+                berlin(20, 19, 30), berlin(20, 20, 15), side, kind, name,
+                new EndpointTimeMoved(berlin(20, 18, 0), berlin(20, 15, 0), EndpointMove.MOVED_THE_SAME_DAY)), line);
+    }
+
     /** A ride on the given day of Nov 2026, 9:00 to 9:45 AM in Berlin. */
     private static Arguments row(Kind kind, TransferSide side, String name, int rideDay,
                                  OutdatedTransferEndpoint.Reason reason, String sentence) {

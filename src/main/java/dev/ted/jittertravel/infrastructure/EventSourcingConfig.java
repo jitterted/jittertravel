@@ -693,6 +693,16 @@ public class EventSourcingConfig {
         return new ChangeGroundTransfer(commandExecutor, endpointResolver);
     }
 
+    /**
+     * Still fine (D2d) decides from {@link ScheduleGapProjector}, which is registered synchronously,
+     * so R1 allows it: re-folding every leg and event here would be a second copy of that projector.
+     */
+    @Bean
+    public AcceptTransferEndpointMove acceptTransferEndpointMoveApplicationService(
+            CommandExecutor commandExecutor, ScheduleGapProjector scheduleGapProjector) {
+        return new AcceptTransferEndpointMove(commandExecutor, scheduleGapProjector);
+    }
+
     @Bean
     public CalendarAggregator calendarAggregator(ConferenceCalendarProjector conferenceCalendarProjector,
                                                  FlightCalendarProjector flightCalendarProjector,

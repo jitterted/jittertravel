@@ -84,6 +84,30 @@ class OutdatedTransfersOnScheduleProblemsTest {
                 .endsWith("&from=problems-list");
     }
 
+    /** Slice 5b: Still fine comes last, only for a same-day move the ride still fits (D2d, M7). */
+    @Test
+    void aSameDayMoveOffersStillFineLastForItsEnd() {
+        List<ProblemFix> fixes = ProblemFix.forProblem(flightMoved(EndpointMove.MOVED_THE_SAME_DAY), LinkOrigin.PROBLEM_LIST);
+
+        assertThat(fixes)
+                .extracting(ProblemFix::label)
+                .containsExactly("Change transfer", "Cancel transfer", "✓ Still fine");
+        assertThat(fixes.get(2).href())
+                .as("its page, for the end that moved, with the banner's problem and the way back")
+                .startsWith("/ground-transfers/" + RIDE.id() + "/still-fine?end=origin&problem=outdated")
+                .endsWith("&from=problems-list");
+    }
+
+    @Test
+    void aMoveOntoAnotherDayOrToTheWrongSideHasNoStillFine() {
+        for (EndpointMove move : List.of(EndpointMove.MOVED_TO_ANOTHER_DAY, EndpointMove.NO_LONGER_FITS_THE_RIDE)) {
+            assertThat(ProblemFix.forProblem(flightMoved(move), LinkOrigin.PROBLEM_LIST))
+                    .as("absent, not greyed, for " + move)
+                    .extracting(ProblemFix::label)
+                    .containsExactly("Change transfer", "Cancel transfer");
+        }
+    }
+
     // --- The band --------------------------------------------------------------------------------
 
     @Test
@@ -159,6 +183,13 @@ class OutdatedTransfersOnScheduleProblemsTest {
     void noOutdatedRideMeansNoSection() {
         assertThat(ScheduleProblemsRenderer.render(List.of(missingHotel())))
                 .doesNotContain(">Outdated Ground Transfers</p>");
+    }
+
+    /** LH 1234 was to land at 6:00 PM; where it lands now depends only on {@code move}'s story. */
+    private static OutdatedTransferEndpoint flightMoved(EndpointMove move) {
+        return new OutdatedTransferEndpoint(RIDE, "BER → Leonardo Hotel Berlin Mitte",
+                berlin(20, 19, 30), berlin(20, 20, 15), TransferSide.ORIGIN, Kind.FLIGHT_ARRIVAL, "LH 1234",
+                new EndpointTimeMoved(berlin(20, 18, 0), berlin(20, 15, 0), move));
     }
 
     private static ScheduleProblem.MissingHotel missingHotel() {

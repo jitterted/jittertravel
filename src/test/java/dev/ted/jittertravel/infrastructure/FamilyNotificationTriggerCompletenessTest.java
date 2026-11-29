@@ -38,6 +38,7 @@ import dev.ted.jittertravel.domain.TalkWithdrawn;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainCancelled;
 import dev.ted.jittertravel.domain.TrainChanged;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AssignableTypeFilter;
@@ -136,6 +137,8 @@ class FamilyNotificationTriggerCompletenessTest {
         because("trains and ground transfers happen inside a trip already announced by its flights",
                 silent, TrainBooked.class, TrainChanged.class, TrainCancelled.class,
                 GroundTransferPlanned.class, GroundTransferChanged.class, GroundTransferCancelled.class);
+        because("Still fine keeps a ride exactly as it was; only the schedule report changes",
+                silent, TransferEndpointMoveAccepted.class);
         because("a local gathering or a private event is not travel family plan around",
                 silent, GatheringPlanned.class, GatheringChanged.class, PrivateEventPlanned.class,
                 PrivateEventCancelled.class, PrivateEventMatchingLocationChanged.class);

@@ -91,6 +91,9 @@ public class SecurityConfig {
                                 // The change page names the ride's hotels and times, and its
                                 // banner prints the problem report.
                                 "/ground-transfers/*/change",
+                                // Still fine: names the ride, its leg and both times, and its
+                                // banner prints the problem report.
+                                "/ground-transfers/*/still-fine",
                                 // Same shape again: the private event's only per-item action. A
                                 // single * matches one segment, so this needs its own entry even
                                 // now that the bare /planned-private-events list exists below.

@@ -41,6 +41,7 @@ import dev.ted.jittertravel.domain.TrainCancelled;
 import dev.ted.jittertravel.domain.TrainChanged;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
 import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -517,6 +518,96 @@ class OutdatedTransferEndpointsTest {
         assertThat(projector.outdatedTransferEndpoints())
                 .extracting(OutdatedTransferEndpoint::relevantUntil)
                 .containsExactly(berlin(20, 17, 0).utc());
+    }
+
+    // --- Still fine (D2d, slice 5b) ------------------------------------------------------------
+
+    /** Ted's example kept: LH 1234 now lands at 3:00 PM, and the 7:30 PM ride is still fine. */
+    @Test
+    void aKeptMoveIsNoLongerReported() {
+        given(flightLandingAt(berlin(20, 18, 0)),
+              ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)),
+              flightChangedToLand(berlin(20, 15, 0)),
+              new TransferEndpointMoveAccepted(RIDE, TransferSide.ORIGIN, berlin(20, 15, 0)));
+
+        assertThat(projector.outdatedTransferEndpoints())
+                .as("the ride is now planned around the 3:00 PM landing")
+                .isEmpty();
+    }
+
+    @Test
+    void aKeptEndIsMeasuredFromWhereItWasKept() {
+        given(flightLandingAt(berlin(20, 18, 0)),
+              ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)),
+              flightChangedToLand(berlin(20, 15, 0)),
+              new TransferEndpointMoveAccepted(RIDE, TransferSide.ORIGIN, berlin(20, 15, 0)),
+              flightChangedToLand(berlin(20, 12, 30)));
+
+        assertThat(onlyReason())
+                .as("two and a half hours from the kept 3:00 PM, not five and a half from 6:00 PM")
+                .isEqualTo(new EndpointTimeMoved(berlin(20, 15, 0), berlin(20, 12, 30), EndpointMove.MOVED_THE_SAME_DAY));
+    }
+
+    @Test
+    void keepingOneEndLeavesTheOtherAsPlanned() {
+        given(flightLandingAt(berlin(20, 18, 0)),
+              ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)),
+              flightChangedToLand(berlin(20, 15, 0)),
+              new TransferEndpointMoveAccepted(RIDE, TransferSide.DESTINATION, berlin(20, 15, 0)));
+
+        assertThat(onlyReason())
+                .as("the destination was kept, and the flight is at the origin")
+                .isEqualTo(new EndpointTimeMoved(berlin(20, 18, 0), berlin(20, 15, 0), EndpointMove.MOVED_THE_SAME_DAY));
+    }
+
+    @Test
+    void aChangeOfTheRideSpendsAnEarlierStillFine() {
+        given(flightLandingAt(berlin(20, 18, 0)),
+              ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)),
+              flightChangedToLand(berlin(20, 15, 0)),
+              new TransferEndpointMoveAccepted(RIDE, TransferSide.ORIGIN, berlin(20, 15, 0)),
+              new GroundTransferChanged(RIDE,
+                      "BER", "", new Address("", "Berlin", "", "", "DE", "Berlin"),
+                      "", "Motel One Berlin-Alexanderplatz", HOTEL_ADDRESS,
+                      berlin(20, 19, 30), berlin(20, 20, 15), "",
+                      source(EndpointSource.Kind.FLIGHT_ARRIVAL, FLIGHT.id()),
+                      source(EndpointSource.Kind.HOTEL, HOTEL.id()), berlin(20, 18, 0), null));
+
+        assertThat(onlyReason())
+                .as("the change carries its own time as planned, which replaces the kept one")
+                .isEqualTo(new EndpointTimeMoved(berlin(20, 18, 0), berlin(20, 15, 0), EndpointMove.MOVED_THE_SAME_DAY));
+    }
+
+    @Test
+    void oneEndOfOneRideCanBeLookedUp() {
+        given(flightLandingAt(berlin(20, 18, 0)),
+              ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)),
+              flightChangedToLand(berlin(20, 15, 0)));
+
+        assertThat(projector.outdatedTransferEndpoint(RIDE, TransferSide.ORIGIN))
+                .as("the origin is the outdated end")
+                .isPresent()
+                .map(OutdatedTransferEndpoint::side)
+                .as("and it is that end's report")
+                .hasValue(TransferSide.ORIGIN);
+        assertThat(projector.outdatedTransferEndpoint(RIDE, TransferSide.DESTINATION))
+                .as("the hotel end is fine")
+                .isEmpty();
+    }
+
+    @Test
+    void anEndsSourceIsKnownWhileTheRideIsPlanned() {
+        given(ride(fromTheFlight(berlin(20, 18, 0)), toTheHotel(), berlin(20, 19, 30), berlin(20, 20, 15)));
+
+        assertThat(projector.endpointSource(RIDE, TransferSide.DESTINATION))
+                .as("the destination was picked from the hotel")
+                .hasValue(source(EndpointSource.Kind.HOTEL, HOTEL.id()));
+
+        given(new GroundTransferCancelled(RIDE));
+
+        assertThat(projector.endpointSource(RIDE, TransferSide.DESTINATION))
+                .as("a cancelled ride has no ends")
+                .isEmpty();
     }
 
     // --- Fixtures -------------------------------------------------------------------------------

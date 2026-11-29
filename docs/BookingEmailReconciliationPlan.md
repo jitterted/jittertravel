@@ -206,7 +206,8 @@ through the mechanism the feature exists to provide, each tested against a redac
 
 0. **Probe — built 2026-11-24, live 2026-11-28:** the first real delivery (a hotel confirmation
    forwarded by hand to `hotel@inbound.jittertravel.com`) arrived at 00:50:09 UTC on 2026-11-29;
-   the questions below are not yet answered from it. Before anything is designed around Brevo, a real
+   the questions below were answered on 2026-11-28 from the delivery at 05:50:38 UTC (a Motel One
+   Berlin-Bellevue confirmation, forwarded by hand from Gmail), and the answers are under the list. Before anything is designed around Brevo, a real
    delivery shows what it sends. `POST /inbound/brevo/{token}` (`InboundEmailProbeController`)
    accepts anything with the right token and 404s otherwise; the last ten deliveries are kept **in
    memory only**, never logged, never in the database, forgotten on restart, and shown OWNER-only on
@@ -222,6 +223,26 @@ through the mechanism the feature exists to provide, each tested against a redac
    - Whether the bodies arrive intact enough to read an address from (D6, D11).
    - The shape of `Spam`/`SpamScore` and `Headers`, where the docs contradict themselves.
    - Whether Brevo retries on a non-2xx, by watching what a wrong token produces in Brevo's own logs.
+   **Answers from the first delivery (2026-11-28):**
+   - **`MessageId` is the forward's**, minted by Gmail (`…@mail.gmail.com`). The original's ID is
+     still there: a hand forward sets `InReplyTo` and `Headers.References` to it (here an Amazon SES
+     ID). So D6's link should be built from `References`, not `MessageId`. Whether a *filter*
+     forward keeps it the same way is not known yet.
+   - **`From` is Ted** on a hand forward. The hotel appears only in the body's "Forwarded message"
+     block (`From: Motel One Berlin-Bellevue <…@motel-one.com>`), so D9's backfill must parse the
+     sender from there. A filter forward is still untested.
+   - **The bodies are intact.** `RawTextBody` holds the dates, check-in/out times, cancellation
+     policy and the street address on its own lines. Gmail adds a Google Maps link after each
+     address line, so a parser has to skip `<https://…>` lines. `ExtractedMarkdownMessage` is
+     backslash-escaped and quoted with `>`, so it is the worse source.
+   - **There is no `Spam` object, only `SpamScore`** (a number; 2.45 here). `Headers` is a flat
+     map of one string per header: only one `Received` survived, so a header that repeats is
+     collapsed to a single value.
+   - **Fields the docs do not list:** `Uuid` (an array), `Recipients`, `InReplyTo`,
+     `ExtractedMarkdownSignature`, and `EMLDownloadToken` (looks like a token for fetching the
+     original `.eml` from Brevo).
+   - **Retries on a non-2xx: still unknown.** That needs a wrong-token delivery and a look at
+     Brevo's logs.
    The probe is removed once slice 1 replaces it.
 1. Inbound webhook (D5), the source table (D13), the list with Link / Record new / Dismiss (D4,
    D16), and the D12 to-do with its prompt. The prompt's wording is approved by Ted first.

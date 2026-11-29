@@ -42,6 +42,8 @@ import dev.ted.jittertravel.domain.TalkSubmitted;
 import dev.ted.jittertravel.domain.TalkWithdrawn;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainCancelled;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.DeserializationFeature;
@@ -1241,6 +1243,29 @@ class GoldenEventDeserializationTest {
                                                     ZoneId.of("America/Denver")));
         assertThat(event.destinationTimeAsPlanned())
                 .isNull();
+    }
+
+    /** Still fine (D2d): one end of a ride, and the moment it is now planned around. */
+    @Test
+    void transferEndpointMoveAcceptedSampleDeserializes() {
+        String json = """
+                {
+                  "groundTransferId": {"id": "77777777-7777-7777-7777-777777777777"},
+                  "side": "ORIGIN",
+                  "timeAsPlanned": {"utc": "2026-11-20T14:00:00Z", "zone": "Europe/Berlin"}
+                }
+                """;
+
+        TransferEndpointMoveAccepted event = deserialize(json, TransferEndpointMoveAccepted.class);
+
+        assertThat(event.groundTransferId().id())
+                .isEqualTo(UUID.fromString("77777777-7777-7777-7777-777777777777"));
+        assertThat(event.side())
+                .isEqualTo(TransferSide.ORIGIN);
+        assertThat(event.timeAsPlanned())
+                .as("the flight's new landing, 3:00 PM in Berlin")
+                .isEqualTo(ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, 20, 15, 0),
+                                                    ZoneId.of("Europe/Berlin")));
     }
 
     /**

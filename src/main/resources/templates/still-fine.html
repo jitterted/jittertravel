@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Still Fine</title>
+    <link rel="stylesheet" href="../static/site.css" th:href="@{/site.css}">
+    <style>
+        .page {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        nav { margin-bottom: 1rem; font-size: 0.9rem; }
+        nav a { color: var(--accent-color); text-decoration: none; }
+        nav a:hover { text-decoration: underline; }
+        nav .sep { color: var(--muted-text); margin: 0 0.4em; }
+
+        h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+
+        .summary {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.9rem 1.1rem;
+            margin-bottom: 1.25rem;
+        }
+        .summary .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .summary .line { font-size: 0.9rem; color: var(--muted-text); margin-top: 0.15rem; }
+
+        .actions { display: flex; align-items: center; gap: 1.25rem; }
+
+        /* A real button, solid at rest (M7). The accent, not red or amber: keeping the ride
+           destroys nothing and changes nothing but the report. */
+        button.confirm {
+            background: var(--accent-color);
+            color: #fff;
+            border: 1px solid var(--accent-color);
+            border-radius: 6px;
+            padding: 0.45rem 1.4rem;
+            font-size: 0.95rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        button.confirm:hover { opacity: 0.88; }
+
+        .back-link { color: var(--accent-color); text-decoration: underline; font-size: 0.9rem; }
+    </style>
+    <link rel="stylesheet" href="/environment.css">
+</head>
+<body>
+<div class="page">
+
+    <nav>
+        <a href="/">JitterTravel</a>
+        <span class="sep">·</span>
+        <a href="/schedule-problems">Schedule Problems</a>
+    </nav>
+
+    <h1>Keep this ride as it is?</h1>
+
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
+    <div class="summary">
+        <div class="name" th:text="${route}">BER → Leonardo Hotel Berlin Mitte</div>
+        <div class="line" th:text="${when}">Fri, Nov 20, 7:30 PM → 8:15 PM</div>
+        <!--/* The banner already says it in the report's words when the page was reached from a fix
+               link; without one, the page still has to say what is being accepted. */-->
+        <div class="line" th:if="${problemContext == null}" th:text="${sentence}">Flight LH 1234 now arrives 3:00 PM instead of 6:00 PM</div>
+    </div>
+
+    <form th:action="@{|/ground-transfers/${groundTransferId}/still-fine|}" method="post">
+        <input type="hidden" name="end" th:value="${end}">
+        <!--/* A kept ride lands where Back goes, with the green line. */-->
+        <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
+        <div class="actions">
+            <button type="submit" class="confirm">&#10003; Still fine</button>
+            <a class="back-link" th:href="${wayBack.href()}" th:text="|Back to ${wayBack.place()}|">Back to schedule problems</a>
+        </div>
+    </form>
+
+</div>
+</body>
+</html>

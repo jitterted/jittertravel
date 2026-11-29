@@ -63,7 +63,7 @@ Legend: `open` · `partial` · `done` · `shipped` (built; kept in **Open featur
 
 | Item | Owning doc | What's left |
 |---|---|---|
-| **Home area — places needing no travel or hotel** | `HomeAreaPlan.md` | `planned` 2026-11-27 (Ted) — JavaOne in Redwood Shores; per-place "Home area" fix (a nearby hotel breaks per-event); all questions settled, mockup `mockups/HomeArea.html` approved (C2, D1), three slices, nothing built. |
+| **Home area — places needing no travel or hotel** | `HomeAreaPlan.md` | `planned` 2026-11-27 (Ted) — JavaOne in Redwood Shores; per-place "Home area" fix (a nearby hotel breaks per-event); all questions settled, mockup `mockups/HomeArea.html` approved (C2, D1), three slices. **Slice 1 built 2026-11-28** (events, fold, hotel-night away rule); nothing can record the events yet — slice 2 next. |
 | **Travel dashboard — a year's conferences, gatherings and places** | `DashboardPlan.md` | `planned` 2026-11-26 (Ted) — D1–D16 settled, mockup `mockups/TravelDashboard.html` (layout C) approved, build design in three slices, nothing built; ships before the format fix, so Open-space reads 0 for 2026. |
 | **Change a conference's format** | `DashboardPlan.md` (Follow-ups) | `open` 2026-11-26 — the SoCraTes/PLoP re-marking: four open-space conferences and PLoP 2026 are stored as Call for Papers and cannot be re-marked; needs a new event. |
 | **A conference must be decided a week before it starts** | `Future_Feature_Slices.md` | `open` 2026-11-26 (Ted) — a "Maybe" conference 7 days out is a problem; nothing designed. |

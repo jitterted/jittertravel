@@ -121,7 +121,8 @@ class ScheduleTimeline {
      * {@link #missingHotels()} sweeps, from the other side.
      * <p>
      * <strong>Away means sleeping away from home.</strong> A night is away when the walk places it
-     * in a city that is not home, or when it is spent in transit; a day is away because of the
+     * in a city that is not home, when it is spent in transit, or when it is spent in a hotel
+     * {@linkplain #inAHotelOvernight wherever that hotel is}; a day is away because of the
      * nights around it, never on its own. So a night away bands its own day, and it also bands the
      * <em>following</em> day whenever the schedule still {@linkplain #accountedForOn accounts for
      * him} then — the day he travels home is part of the trip, and so is the closing afternoon of
@@ -153,7 +154,9 @@ class ScheduleTimeline {
         }
         Set<LocalDate> days = new LinkedHashSet<>();
         for (Map.Entry<LocalDate, Whereabouts> night : walk().locationByNight().entrySet()) {
-            if (homeCities.includes(night.getValue().city()) && !inTransitOvernight(night.getKey())) {
+            if (homeCities.includes(night.getValue().city())
+                && !inTransitOvernight(night.getKey())
+                && !inAHotelOvernight(night.getKey())) {
                 continue;
             }
             days.add(night.getKey());
@@ -163,6 +166,17 @@ class ScheduleTimeline {
             }
         }
         return days;
+    }
+
+    /**
+     * A booked stay covers this night, wherever it is. <strong>A hotel bed is not home</strong>, so
+     * a night in one is away even when the walk places it in the home area: the Redwood Shores
+     * hotel Ted books for a late keynote, and a hotel in San Francisco itself, both band (Ted,
+     * 2026-11-27, {@code docs/HomeAreaPlan.md} Q2). {@link #missingHotels()} needs no such rule — a
+     * night with a bed under it is never missing one.
+     */
+    private boolean inAHotelOvernight(LocalDate night) {
+        return stays.stream().anyMatch(stay -> stay.coversNight(night));
     }
 
     /**

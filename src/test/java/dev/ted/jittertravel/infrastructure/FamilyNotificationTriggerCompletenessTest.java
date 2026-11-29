@@ -26,6 +26,8 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelChanged;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
+import dev.ted.jittertravel.domain.PlaceAddedToHomeArea;
+import dev.ted.jittertravel.domain.PlaceRemovedFromHomeArea;
 import dev.ted.jittertravel.domain.PrivateEventCancelled;
 import dev.ted.jittertravel.domain.PrivateEventMatchingLocationChanged;
 import dev.ted.jittertravel.domain.PrivateEventPlanned;
@@ -139,6 +141,9 @@ class FamilyNotificationTriggerCompletenessTest {
                 PrivateEventCancelled.class, PrivateEventMatchingLocationChanged.class);
         because("housekeeping with no meaning to family",
                 silent, DifferentCityConflictCleared.class, OneOffTaskCompleted.class);
+        because("says which places need no travel; changes no trip, and the list itself says "
+                + "roughly where Ted lives",
+                silent, PlaceAddedToHomeArea.class, PlaceRemovedFromHomeArea.class);
         because("the record of the notification itself; reacting to it would loop",
                 silent, FamilyNotified.class);
         return Map.copyOf(silent);

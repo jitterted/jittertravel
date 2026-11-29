@@ -26,6 +26,36 @@ class HomeCitiesTest {
     }
 
     @Test
+    void anAddedPlaceIsHomeAndTheSameLocationAsAConfiguredCity() {
+        HomeCities homeArea = BAY_AREA.including(List.of("Redwood Shores"));
+
+        assertThat(homeArea.includes("redwood shores"))
+                .as("an added place is in the home area")
+                .isTrue();
+        assertThat(homeArea.sameLocation("Redwood Shores", "San Francisco"))
+                .as("so driving there from San Francisco is not a journey")
+                .isTrue();
+    }
+
+    @Test
+    void addingPlacesLeavesTheConfiguredCitiesAlone() {
+        BAY_AREA.including(List.of("Redwood Shores"));
+
+        assertThat(BAY_AREA.includes("Redwood Shores"))
+                .as("including returns a new home area and does not change this one")
+                .isFalse();
+    }
+
+    @Test
+    void theNameHomeIsCalledByStaysAConfiguredCity() {
+        HomeCities homeArea = BAY_AREA.including(List.of("Redwood Shores"));
+
+        assertThat(homeArea.primaryCity())
+                .as("a gap into home still names San Francisco, not an added place")
+                .isEqualTo("San Francisco");
+    }
+
+    @Test
     void configuredNamesAreTrimmed() {
         HomeCities homeCities = new HomeCities(List.of(" San Francisco ", "", "  "));
 

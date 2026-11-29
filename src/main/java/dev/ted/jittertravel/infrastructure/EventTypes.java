@@ -26,6 +26,8 @@ import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelChanged;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
+import dev.ted.jittertravel.domain.PlaceAddedToHomeArea;
+import dev.ted.jittertravel.domain.PlaceRemovedFromHomeArea;
 import dev.ted.jittertravel.domain.PrivateEventCancelled;
 import dev.ted.jittertravel.domain.PrivateEventMatchingLocationChanged;
 import dev.ted.jittertravel.domain.PrivateEventPlanned;
@@ -156,6 +158,9 @@ public final class EventTypes {
         register("GroundTransferCancelled", GroundTransferCancelled.class);
         register("DifferentCityConflictCleared", DifferentCityConflictCleared.class);
         register("OneOffTaskCompleted", OneOffTaskCompleted.class);
+        // Born with their timestamps in the payload (docs/HomeAreaPlan.md D1), so version 1.
+        register("PlaceAddedToHomeArea", PlaceAddedToHomeArea.class);
+        register("PlaceRemovedFromHomeArea", PlaceRemovedFromHomeArea.class);
 
         // Renamed 2026-08-19: ConferenceTentativelyPlanned → ConferencePlanned. "Tentative" became a
         // *derived* attendance status (WATCHING/GOING), so the old name asserted a state the model no

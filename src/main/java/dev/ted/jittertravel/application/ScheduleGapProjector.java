@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -60,6 +61,9 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     private final Map<GatheringId, ScheduleTimeline.Occupancy> gatherings = new ConcurrentHashMap<>();
     private final Map<PrivateEventId, ScheduleTimeline.Occupancy> privateEvents = new ConcurrentHashMap<>();
     private final Set<ClearedConflict> clearedConflicts = new HashSet<>();
+    // Places Ted added to his home area, lowercased key → the spelling he added it with. Ordered so
+    // the home area is built the same way on every replay.
+    private final Map<String, String> addedHomePlaces = new LinkedHashMap<>();
 
     // For the outdated-endpoint check (docs/GroundTransferEndpointReferencesPlan.md). A ride keeps
     // the whole event, because its snapshot and its sources are what get compared; what was
@@ -239,6 +243,15 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                         cancelledPrivateEvents.put(e.privateEventId(), cancelled(occupancy.name())));
                 case DifferentCityConflictCleared e ->
                         clearedConflicts.add(new ClearedConflict(e.gatheringId(), e.conferenceId()));
+                // The home area (docs/HomeAreaPlan.md D3): folded here from the events themselves
+                // (R12), and keyed without case so a removal finds the addition whatever casing
+                // either carried. Through Place, like every other compared city in this file.
+                case PlaceAddedToHomeArea e -> {
+                    String place = new Place(e.place()).value();
+                    addedHomePlaces.put(place.toLowerCase(), place);
+                }
+                case PlaceRemovedFromHomeArea e ->
+                        addedHomePlaces.remove(new Place(e.place()).value().toLowerCase());
                 default -> {}
             }
         });
@@ -457,7 +470,17 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         occupancies.addAll(gatherings.values());
         occupancies.addAll(privateEvents.values());
         return new ScheduleTimeline(List.copyOf(hotelStays.values()), occupancies,
-                allLegs(), homeCities);
+                allLegs(), homeArea());
+    }
+
+    /**
+     * The configured home cities plus every place Ted added and has not removed — the one set that
+     * missing hotels, missing travel, the away band and {@link #atHomeOn} all read. The configured
+     * property still names home out loud ({@link HomeCities#primaryCity()}), and
+     * {@code ItineraryChangeNews} keeps its own copy, which never sees an added place.
+     */
+    private HomeCities homeArea() {
+        return homeCities.including(addedHomePlaces.values());
     }
 
     private List<ScheduleContext> computeContext() {

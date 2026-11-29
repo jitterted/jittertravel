@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.application;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,6 +42,19 @@ public class HomeCities {
      */
     public String primaryCity() {
         return asConfigured.isEmpty() ? "" : asConfigured.getFirst();
+    }
+
+    /**
+     * The home area: these cities plus the places Ted added from the problem report
+     * ({@code docs/HomeAreaPlan.md} D3). The added places come <em>after</em> the configured cities,
+     * so {@link #primaryCity()} still names a configured one — the name a gap says out loud stays
+     * San Francisco, not Redwood Shores. (With nothing configured, which production never is, the
+     * first added place would be named instead.)
+     */
+    public HomeCities including(Collection<String> addedPlaces) {
+        List<String> all = new ArrayList<>(asConfigured);
+        all.addAll(addedPlaces);
+        return new HomeCities(all);
     }
 
     public boolean includes(String city) {

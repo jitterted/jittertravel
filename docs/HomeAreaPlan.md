@@ -1,9 +1,11 @@
 # Plan: Home area — places that need no travel and no hotel
 
-> **Status: `planned`** — written 2026-11-27 (Ted), nothing built. Every question was settled the
+> **Status: `in progress`** — written 2026-11-27 (Ted). Every question was settled the
 > same day: per place, hotel nights banded, label "Home area", fix chips up to three and a menu
 > above, configured cities stay in config, `addedAt`/`removedAt` in the payload. The approved
-> mockup is `mockups/HomeArea.html` (C2, D1). **Next: slice 1.**
+> mockup is `mockups/HomeArea.html` (C2, D1). **Slice 1 built 2026-11-28**: the two events, the
+> fold (`HomeCities.including`), and the hotel-night away rule (`ScheduleTimeline.inAHotelOvernight`),
+> pinned by `HomeAreaPropagationTest`. No command or page writes the events yet. **Next: slice 2.**
 
 ## Context
 

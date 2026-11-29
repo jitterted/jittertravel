@@ -31,6 +31,8 @@ import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelChanged;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
+import dev.ted.jittertravel.domain.PlaceAddedToHomeArea;
+import dev.ted.jittertravel.domain.PlaceRemovedFromHomeArea;
 import dev.ted.jittertravel.domain.PrivateEventCancelled;
 import dev.ted.jittertravel.domain.PrivateEventMatchingLocationChanged;
 import dev.ted.jittertravel.domain.PrivateEventPlanned;
@@ -492,6 +494,73 @@ class GoldenEventDeserializationTest {
                 .isEqualTo("normalize-event-log-type");
         assertThat(event.completedOn())
                 .isEqualTo(Instant.parse("2026-08-20T14:00:00Z"));
+    }
+
+    @Test
+    void placeAddedToHomeAreaSampleDeserializes() {
+        // A bare place name, not an Address: the fix records the city the problem already names
+        // (docs/HomeAreaPlan.md D1/D2). addedAt is in the payload because the envelope may never be read.
+        String json = """
+                {
+                  "place": "Redwood Shores",
+                  "addedAt": "2026-11-27T18:30:00Z"
+                }
+                """;
+
+        PlaceAddedToHomeArea event = deserialize(json, PlaceAddedToHomeArea.class);
+
+        assertThat(event.place())
+                .isEqualTo("Redwood Shores");
+        assertThat(event.addedAt())
+                .isEqualTo(Instant.parse("2026-11-27T18:30:00Z"));
+    }
+
+    @Test
+    void placeAddedToHomeAreaTrimsAStoredPlaceOnTheWayIn() {
+        // Compared, not merely displayed: "Redwood Shores " would be a different place that renders
+        // as the same one — event 92 again.
+        String json = """
+                {
+                  "place": " Redwood Shores ",
+                  "addedAt": "2026-11-27T18:30:00Z"
+                }
+                """;
+
+        PlaceAddedToHomeArea event = deserialize(json, PlaceAddedToHomeArea.class);
+
+        assertThat(event.place())
+                .isEqualTo("Redwood Shores");
+    }
+
+    @Test
+    void placeRemovedFromHomeAreaSampleDeserializes() {
+        String json = """
+                {
+                  "place": "Redwood Shores",
+                  "removedAt": "2026-11-28T09:15:00Z"
+                }
+                """;
+
+        PlaceRemovedFromHomeArea event = deserialize(json, PlaceRemovedFromHomeArea.class);
+
+        assertThat(event.place())
+                .isEqualTo("Redwood Shores");
+        assertThat(event.removedAt())
+                .isEqualTo(Instant.parse("2026-11-28T09:15:00Z"));
+    }
+
+    @Test
+    void placeRemovedFromHomeAreaReadsAnAbsentPlaceAsEmptyRatherThanNull() {
+        String json = """
+                {
+                  "removedAt": "2026-11-28T09:15:00Z"
+                }
+                """;
+
+        PlaceRemovedFromHomeArea event = deserialize(json, PlaceRemovedFromHomeArea.class);
+
+        assertThat(event.place())
+                .isEqualTo("");
     }
 
     @Test

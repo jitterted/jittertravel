@@ -67,7 +67,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     // cancelled keeps the name it went by and how it went, since the ride must still say "Motel One
     // Berlin-Alexanderplatz was canceled" after the stay itself has left the maps above. And the
     // venue of whatever can move to another building under the ride (M6).
-    private final Map<GroundTransferId, GroundTransferPlanned> plannedTransfers = new ConcurrentHashMap<>();
+    private final Map<GroundTransferId, GroundTransferSnapshot> plannedTransfers = new ConcurrentHashMap<>();
     private final Map<HotelBookingId, TransferEndpointCheck.Gone> cancelledHotels = new ConcurrentHashMap<>();
     private final Map<FlightId, TransferEndpointCheck.Gone> cancelledFlights = new ConcurrentHashMap<>();
     private final Map<TrainTripId, TransferEndpointCheck.Gone> cancelledTrains = new ConcurrentHashMap<>();
@@ -141,11 +141,10 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 // The whole point of a ground transfer: it is a leg like any other, so the gap it
                 // fills stops being reported. Both ends are Places — the hotel's own, or the
                 // airport's city — which is what the timeline matches conferences and stays against.
-                case GroundTransferPlanned e -> {
-                    groundTransfers.put(e.groundTransferId(), transferLeg(e.groundTransferId(),
-                            e.origin(), e.departsAt(), e.destination(), e.arrivesAt()));
-                    plannedTransfers.put(e.groundTransferId(), e);
-                }
+                case GroundTransferPlanned e -> putGroundTransfer(e);
+                // A change replaces the whole ride: its old movement and its old ends both go, so
+                // a ride changed to a live end stops being reported (plan D6).
+                case GroundTransferChanged e -> putGroundTransfer(e);
                 // The point of cancelling: a wrong transfer must stop asserting that the hop
                 // happened, or it goes on masking the missing-travel gap it was entered to close.
                 // And a ride no longer planned has no ends to be outdated.
@@ -267,7 +266,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
 
     private List<OutdatedTransferEndpoint> computeOutdatedEndpoints() {
         return plannedTransfers.values().stream()
-                .sorted(Comparator.comparing((GroundTransferPlanned transfer) -> transfer.departsAt().utc())
+                .sorted(Comparator.comparing((GroundTransferSnapshot transfer) -> transfer.departsAt().utc())
                                 .thenComparing(transfer -> transfer.groundTransferId().id()))
                 .flatMap(transfer -> endpointCheck.check(transfer, this::endNow).stream())
                 .toList();
@@ -576,6 +575,12 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         String label = serviceId.isBlank() ? from + " \u2192 " + to : serviceId;
         return new ScheduleTimeline.Movement(new TravelLeg.Train(tripId, label),
                 from, dep.country(), depDt, to, arr.country(), arrDt);
+    }
+
+    private void putGroundTransfer(GroundTransferSnapshot e) {
+        groundTransfers.put(e.groundTransferId(), transferLeg(e.groundTransferId(),
+                e.origin(), e.departsAt(), e.destination(), e.arrivesAt()));
+        plannedTransfers.put(e.groundTransferId(), e);
     }
 
     /** A transfer has no service id and no name of its own, so its route is what it is called. */

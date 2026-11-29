@@ -366,6 +366,8 @@ body {
 .problem-context--duplicate { border-left-color: #c2410c; }
 .problem-context--clash-city { border-left-color: #7c3aed; }
 .problem-context--clash-scheduling { border-left-color: #dc2626; }
+/* The ground-transfer brown the problem calendar's band wears (--pc-outdated-transfer-border). */
+.problem-context--outdated-transfer { border-left-color: #854d0e; }
 
 .problem-context-title { font-weight: 600; }
 .problem-context-detail { margin-top: 2px; }

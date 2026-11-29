@@ -10,6 +10,7 @@ import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringPlanned;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
@@ -94,6 +95,10 @@ class PlacesUsedProjectorTest {
                                                                          "Alo", at("FI"), WHEN, WHEN),
                           List.of("FI")),
                 arguments("GroundTransferPlanned", transfer(at("FR"), at("IE")), List.of("FR", "IE")),
+                arguments("GroundTransferChanged", new GroundTransferChanged(GroundTransferId.random(),
+                                                                             "", "Hotel", at("NL"), "", "Station", at("PT"),
+                                                                             WHEN, WHEN, "Taxi", null, null, null, null),
+                          List.of("NL", "PT")),
                 arguments("TrainBooked", train("Aachen", "DE", "Gembloux", "BE"), List.of("DE", "BE")),
                 arguments("TrainChanged", new TrainChanged(TrainTripId.random(),
                                                            new TrainStationAddress("Wien Hbf", "Vienna", "AT", ""), WHEN,

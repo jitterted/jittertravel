@@ -31,6 +31,8 @@ import dev.ted.jittertravel.domain.FlightItineraryId;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.EndpointSource;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingId;
@@ -521,6 +523,34 @@ class CalendarRedactionSecurityTest {
     }
 
     /**
+     * A change is a full snapshot, and the public calendar's branch for it must read exactly what
+     * its plan branch reads: a new hotel, a new mode and the hotel's booking id all stay off the page.
+     */
+    @Test
+    void anonymousUserSeesAChangedTransferWithoutItsNewHotelOrMode() {
+        String bookingId = "99999999-9999-9999-9999-999999999999";
+        anonymousSees(transferToTheMarriott(), new GroundTransferChanged(GroundTransferId.of(GT_ID),
+                "DEN", "", new Address("", "Denver", "CO", "", "US", null),
+                "", "Hyatt Place Park Meadows",
+                new Address("9030 Westview Rd", "Lone Tree", "CO", "80124", "US", null),
+                ZonedTimestamp.fromLocal(GT_DEPARTS, DENVER),
+                ZonedTimestamp.fromLocal(GT_ARRIVES, DENVER),
+                "A16 shuttle with Susan",
+                EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, bookingId),
+                null, null));
+
+        assertThat(mockMvc.get().uri("/calendar").with(anonymous()))
+                .hasStatusOk()
+                .bodyText()
+                .contains("DEN → Lone Tree, CO")
+                .doesNotContain("Hyatt Place")
+                .doesNotContain("Westview")
+                .doesNotContain("A16 shuttle")
+                .doesNotContain(bookingId)
+                .doesNotContain("/ground-transfers/");
+    }
+
+    /**
      * The airport-to-hotel hop, whose owner title reads "DEN → Marriott Lone Tree". It carries a
      * mode so every anonymous assertion above runs against a transfer that has one to leak.
      */
@@ -550,7 +580,8 @@ class CalendarRedactionSecurityTest {
                 List.of(new SubtitleLine.Range(
                         ZonedTimestamp.fromLocal(GT_DEPARTS, DENVER),
                         ZonedTimestamp.fromLocal(GT_ARRIVES, DENVER))),
-                new EntryDetails.GroundTransfer("/ground-transfers/" + GT_ID + "/cancel"));
+                new EntryDetails.GroundTransfer("/ground-transfers/" + GT_ID + "/change",
+                                                "/ground-transfers/" + GT_ID + "/cancel"));
     }
 
     private static final ZoneId LONDON = ZoneId.of("Europe/London");

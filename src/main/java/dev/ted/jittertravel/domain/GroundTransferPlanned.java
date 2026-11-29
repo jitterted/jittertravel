@@ -54,7 +54,7 @@ public record GroundTransferPlanned(
         EndpointSource destinationSource,
         ZonedTimestamp originTimeAsPlanned,
         ZonedTimestamp destinationTimeAsPlanned
-) implements Event {
+) implements Event, GroundTransferSnapshot {
     public GroundTransferPlanned {
         originAirportCode = blankWhenNull(originAirportCode);
         originName = blankWhenNull(originName);

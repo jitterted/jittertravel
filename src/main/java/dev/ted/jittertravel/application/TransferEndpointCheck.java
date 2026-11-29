@@ -8,7 +8,7 @@ import dev.ted.jittertravel.application.OutdatedTransferEndpoint.Reason;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.EndpointMove;
 import dev.ted.jittertravel.domain.EndpointSource;
-import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.GroundTransferSnapshot;
 import dev.ted.jittertravel.domain.TransferEndpointWindow;
 import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -52,7 +52,7 @@ final class TransferEndpointCheck {
     private final TransferEndpointLabel label = new TransferEndpointLabel();
 
     /** Origin first, as the itinerary strips are (M3). An end with no source is never checked (D3). */
-    List<OutdatedTransferEndpoint> check(GroundTransferPlanned transfer,
+    List<OutdatedTransferEndpoint> check(GroundTransferSnapshot transfer,
                                          Function<EndpointSource, Optional<EndNow>> endNow) {
         String route = label.ownerLabel(transfer.originAirportCode(), transfer.originName(), transfer.origin())
                        + " → "
@@ -74,7 +74,7 @@ final class TransferEndpointCheck {
 
     /** A reason and the name the thing goes by, before it is placed on its transfer. */
     private record Reasoned(String endpointName, Reason reason) {
-        OutdatedTransferEndpoint at(GroundTransferPlanned transfer, String route, TransferSide side,
+        OutdatedTransferEndpoint at(GroundTransferSnapshot transfer, String route, TransferSide side,
                                     EndpointSource source) {
             return new OutdatedTransferEndpoint(transfer.groundTransferId(), route,
                     transfer.departsAt(), transfer.arrivesAt(), side, source.kind(), endpointName, reason);
@@ -82,7 +82,7 @@ final class TransferEndpointCheck {
     }
 
     /** Gone, then days or time, then place (D2c): one reason per end, the most serious. */
-    private Optional<Reasoned> check(GroundTransferPlanned transfer, TransferSide side,
+    private Optional<Reasoned> check(GroundTransferSnapshot transfer, TransferSide side,
                                      EndpointSource source, ZonedTimestamp timeAsPlanned,
                                      Venue snapshot, Function<EndpointSource, Optional<EndNow>> endNow) {
         if (source.kind() == EndpointSource.Kind.NONE) {
@@ -95,7 +95,7 @@ final class TransferEndpointCheck {
         });
     }
 
-    private Optional<Reason> reasonFor(GroundTransferPlanned transfer, TransferSide side,
+    private Optional<Reason> reasonFor(GroundTransferSnapshot transfer, TransferSide side,
                                        EndpointSource source, ZonedTimestamp timeAsPlanned,
                                        Venue snapshot, Present present) {
         // The ride's day as the plan form reads it: the departure, in the ride's own zone.

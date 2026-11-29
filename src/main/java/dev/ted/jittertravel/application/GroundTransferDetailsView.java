@@ -18,6 +18,10 @@ import java.time.LocalDateTime;
  * {@code mode} is here because cancelling cannot be undone: two hops along the same route on the
  * same day are otherwise the same sentence, and "the 8:10 shuttle" is what tells them apart. Blank
  * when none was recorded.
+ * <p>
+ * It is also what the Change form opens from. {@code originToken} and {@code destinationToken} are
+ * the tokens of the options each end was picked from, so the form's selects open on them; blank for
+ * an end that points at nothing (a ride planned before endpoint sources), whose select opens empty.
  */
 public record GroundTransferDetailsView(
         GroundTransferId groundTransferId,
@@ -25,6 +29,13 @@ public record GroundTransferDetailsView(
         String destination,
         LocalDateTime departsAt,
         LocalDateTime arrivesAt,
-        String mode
+        String mode,
+        String originToken,
+        String destinationToken
 ) {
+    /** A view whose ends point at nothing, for the pages that never ask what they were picked from. */
+    public GroundTransferDetailsView(GroundTransferId groundTransferId, String origin, String destination,
+                                     LocalDateTime departsAt, LocalDateTime arrivesAt, String mode) {
+        this(groundTransferId, origin, destination, departsAt, arrivesAt, mode, "", "");
+    }
 }

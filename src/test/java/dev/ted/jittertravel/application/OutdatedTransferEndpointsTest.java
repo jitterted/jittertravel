@@ -24,6 +24,7 @@ import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
@@ -456,6 +457,41 @@ class OutdatedTransferEndpointsTest {
 
         assertThat(projector.outdatedTransferEndpoints())
                 .isEmpty();
+    }
+
+    /** Slice 5: the fix. The same ride, changed to a hotel that is still booked, is fine again. */
+    @Test
+    void aRideChangedToALiveHotelIsNoLongerReported() {
+        HotelBookingId leonardo = HotelBookingId.random();
+        given(hotelBooked(berlin(20, 15, 0), berlin(23, 11, 0)),
+              new HotelBooked(leonardo, "Leonardo Hotel Berlin Mitte", HOTEL_ADDRESS,
+                              berlin(20, 15, 0), berlin(23, 11, 0), BookingIntent.FINAL, "", null),
+              ride(PALACE_TOUR, toTheHotel(), berlin(20, 16, 0), berlin(20, 17, 0)),
+              new HotelBookingCancelled(HOTEL, ""),
+              new GroundTransferChanged(RIDE,
+                      "", "Palace tour", PALACE,
+                      "", "Leonardo Hotel Berlin Mitte", HOTEL_ADDRESS,
+                      berlin(20, 16, 0), berlin(20, 17, 0), "",
+                      EndpointSource.NONE, source(EndpointSource.Kind.HOTEL, leonardo.id()), null, null));
+
+        assertThat(projector.outdatedTransferEndpoints())
+                .as("the change replaced the end that pointed at the cancelled hotel")
+                .isEmpty();
+    }
+
+    /** And a change is watched like a plan: an end it points at that goes away is reported. */
+    @Test
+    void anEndAChangePointsAtIsWatched() {
+        given(hotelBooked(berlin(20, 15, 0), berlin(23, 11, 0)),
+              new GroundTransferChanged(RIDE,
+                      "", "Palace tour", PALACE,
+                      "", "Motel One Berlin-Alexanderplatz", HOTEL_ADDRESS,
+                      berlin(20, 16, 0), berlin(20, 17, 0), "",
+                      EndpointSource.NONE, source(EndpointSource.Kind.HOTEL, HOTEL.id()), null, null),
+              new HotelBookingCancelled(HOTEL, ""));
+
+        assertThat(onlyReason())
+                .isEqualTo(new EndpointGone(EndpointGone.How.CANCELLED));
     }
 
     /** Slice 4: they are schedule problems, so every page that lists problems lists them. */

@@ -85,6 +85,9 @@ public class SecurityConfig {
                                 "/booked-hotels/*",
                                 "/booked-hotels/*/cancel",
                                 "/ground-transfers/*/cancel",
+                                // The change page names the ride's hotels and times, and its
+                                // banner prints the problem report.
+                                "/ground-transfers/*/change",
                                 // Same shape again: the private event's only per-item action. A
                                 // single * matches one segment, so this needs its own entry even
                                 // now that the bare /planned-private-events list exists below.

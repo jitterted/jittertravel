@@ -827,12 +827,11 @@ class CalendarViewBuilderTest {
     }
 
     /**
-     * A ground transfer has no edit page, so the same slot carries a cancel instead — which is why
-     * {@code cancelPath} is a field of its own rather than an overloaded {@code editPath}: the icon
-     * and the verb differ, and no kind sets both, so nothing moves between rows.
+     * Pencil, then bin, as a flight or a hotel has (mockup ChangeGroundTransfer A): since slice 5 a
+     * transfer has a change page, so the pencil is in the slot it has on every other kind.
      */
     @Test
-    void ownerEntryWithCancelPathShowsCancelBinInThePencilsSlot() {
+    void anOwnersTransferShowsThePencilThenTheBin() {
         String html = CalendarViewBuilder.render(
                 List.of(transferWithCancelPath()),
                 LocalDate.of(2026, 6, 7),
@@ -842,9 +841,13 @@ class CalendarViewBuilderTest {
                 true     // isOwner
         );
 
+        String pencil = "class=\"edit-pencil\" href=\"/ground-transfers/gt-123/change?from=calendar&amp;day=2026-06-10\"";
+        String bin = "class=\"cancel-bin\" href=\"/ground-transfers/gt-123/cancel?from=calendar&amp;day=2026-06-10\"";
         assertThat(html)
-                .contains("class=\"cancel-bin\" href=\"/ground-transfers/gt-123/cancel?from=calendar&amp;day=2026-06-10\"")
-                .doesNotContain("class=\"edit-pencil\"");
+                .contains(pencil)
+                .contains(bin);
+        assertThat(html.indexOf(pencil))
+                .isLessThan(html.indexOf(bin));
     }
 
     /**
@@ -895,7 +898,7 @@ class CalendarViewBuilderTest {
                 LocalDateTime.of(2026, 6, 10, 12, 45),
                 "🚕 DEN → Marriott Lone Tree",
                 lines("12:00 PM"),
-                new EntryDetails.GroundTransfer("/ground-transfers/gt-123/cancel")
+                new EntryDetails.GroundTransfer("/ground-transfers/gt-123/change", "/ground-transfers/gt-123/cancel")
         );
     }
 

@@ -48,6 +48,31 @@ final class OutdatedEndpointSentence {
         };
     }
 
+    /**
+     * The line under the end on the Change form (mockup {@code ChangeGroundTransfer.html} C): the
+     * sentence above, turned to sit under the end it belongs to. A gone end starts empty, so it says
+     * what was there; a moved end stays selected, so the select already names it and the line says
+     * only what is new. A full stop, because it is a line of prose and not a title.
+     */
+    static String underTheEnd(OutdatedTransferEndpoint outdated) {
+        return switch (outdated.reason()) {
+            case EndpointGone gone -> "Was " + thing(outdated) + ", which " + switch (gone.how()) {
+                case CANCELLED -> "was canceled.";
+                case REBOOKED -> "was rebooked onto other flights.";
+                case NO_LONGER_ON_THE_SCHEDULE -> "is no longer on the schedule.";
+            };
+            case EndpointDaysMoved days -> capitalized(daysMoved(outdated, days));
+            case EndpointTimeMoved time -> capitalized(timeMoved(outdated, time));
+            case EndpointPlaceMoved place -> "Was " + place.wasVenue() + ". Save to go to the new venue.";
+        };
+    }
+
+    /** " now checks out Sun, Nov 22" becomes "Now checks out Sun, Nov 22." */
+    private static String capitalized(String predicate) {
+        String trimmed = predicate.strip();
+        return Character.toUpperCase(trimmed.charAt(0)) + trimmed.substring(1) + ".";
+    }
+
     private static String thing(OutdatedTransferEndpoint outdated) {
         return switch (outdated.kind()) {
             case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE -> "Flight " + outdated.endpointName();

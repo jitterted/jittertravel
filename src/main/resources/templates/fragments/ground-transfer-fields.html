@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!--/*
+  The inputs of a ground transfer, shared by Plan Ground Transfer and Change Ground Transfer: the
+  two forms submit the same fields under the same names, are held to the same rules, and report a
+  refusal under the same input (GroundTransferFormErrors), so their markup has one home.
+
+  Include it inside a form with th:object set; the fields bind through *{...}.
+
+  Parameters:
+    originLine, destinationLine  the EndLine under each end on the Change form (mockup
+                                 ChangeGroundTransfer.html C), or null on the plan form
+    hints                        whether to show the plan form's explanatory hints under the ends.
+                                 The change form leaves them out: the line under each end is what
+                                 that form has to say there.
+
+  Each option carries its moment (data-date, data-time) for the plan form's prefill script, and the
+  days it covers plus whether it is a leg (data-first-day, data-last-day, data-leg) for the change
+  form's, which keeps times that still fit (D2g D).
+*/-->
+<body>
+<th:block th:fragment="fields(originLine, destinationLine, hints)">
+
+    <div class="field">
+        <label>
+            From
+            <select th:field="*{origin}">
+                <option value="">Choose a place&hellip;</option>
+                <th:block th:each="group : ${ {
+                        {'Flight arrivals', endpointChoices.arrivals},
+                        {'Train arrivals', endpointChoices.trainArrivals},
+                        {'Hotels', endpointChoices.checkOuts},
+                        {'Gatherings', endpointChoices.gatheringEnds},
+                        {'Conferences', endpointChoices.conferenceEnds},
+                        {'Private events', endpointChoices.privateEventEnds}} }">
+                    <optgroup th:label="${group[0]}" th:if="${!group[1].empty}">
+                        <option th:each="opt : ${group[1]}"
+                                th:value="${opt.token()}"
+                                th:text="${opt.label()}"
+                                th:attr="data-first-day=${opt.firstDay()},data-last-day=${opt.lastDay()},data-leg=${opt.leg()},data-date=${opt.prefillDate()},data-time=${opt.prefillTime()}"></option>
+                    </optgroup>
+                </th:block>
+            </select>
+        </label>
+        <span class="hint" th:if="${hints}">Only flights and trains you <em>arrive</em> on are offered here &mdash; picking one fills in when it gets in, and a hotel fills in its check-out</span>
+        <span class="end-line" th:if="${originLine != null and originLine.shown()}"
+              th:classappend="${originLine.problem()} ? 'end-line--problem'"
+              th:text="${originLine.text()}">Unchanged.</span>
+        <span class="error"
+              th:if="${#fields.hasErrors('origin')}"
+              th:errors="*{origin}"></span>
+    </div>
+
+    <div class="field">
+        <label>
+            To
+            <select th:field="*{destination}">
+                <option value="">Choose a place&hellip;</option>
+                <th:block th:each="group : ${ {
+                        {'Flight departures', endpointChoices.departures},
+                        {'Train departures', endpointChoices.trainDepartures},
+                        {'Hotels', endpointChoices.checkIns},
+                        {'Gatherings', endpointChoices.gatheringStarts},
+                        {'Conferences', endpointChoices.conferenceStarts},
+                        {'Private events', endpointChoices.privateEventStarts}} }">
+                    <optgroup th:label="${group[0]}" th:if="${!group[1].empty}">
+                        <option th:each="opt : ${group[1]}"
+                                th:value="${opt.token()}"
+                                th:text="${opt.label()}"
+                                th:attr="data-first-day=${opt.firstDay()},data-last-day=${opt.lastDay()},data-leg=${opt.leg()},data-date=${opt.prefillDate()},data-time=${opt.prefillTime()}"></option>
+                    </optgroup>
+                </th:block>
+            </select>
+        </label>
+        <span class="hint" th:if="${hints}">Only flights and trains you <em>leave</em> on are offered here &mdash; picking one fills in when it goes, and a hotel fills in its check-in</span>
+        <span class="end-line" th:if="${destinationLine != null and destinationLine.shown()}"
+              th:classappend="${destinationLine.problem()} ? 'end-line--problem'"
+              th:text="${destinationLine.text()}">Was Motel One Berlin-Alexanderplatz, which was canceled.</span>
+        <span class="error"
+              th:if="${#fields.hasErrors('destination')}"
+              th:errors="*{destination}"></span>
+    </div>
+
+    <div class="field">
+        <label>
+            Mode
+            <input type="text" th:field="*{mode}" placeholder="Piccadilly Line"/>
+        </label>
+        <span class="hint" th:if="${hints}">Optional, and just for you &mdash; a subway line, a hotel shuttle,
+            who is driving. Owner and family only; it never reaches the public calendar</span>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label>
+                Date
+                <input type="date" th:field="*{date}"/>
+            </label>
+            <span class="error"
+                  th:if="${#fields.hasErrors('date')}"
+                  th:errors="*{date}"></span>
+        </div>
+        <div class="field">
+            <label>
+                Departure time
+                <input type="time" th:field="*{departureTime}"/>
+            </label>
+            <span class="error"
+                  th:if="${#fields.hasErrors('departureTime')}"
+                  th:errors="*{departureTime}"></span>
+        </div>
+        <div class="field">
+            <label>
+                Arrival time
+                <input type="time" th:field="*{arrivalTime}"/>
+            </label>
+            <span class="error"
+                  th:if="${#fields.hasErrors('arrivalTime')}"
+                  th:errors="*{arrivalTime}"></span>
+        </div>
+    </div>
+
+</th:block>
+</body>
+</html>

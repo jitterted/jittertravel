@@ -14,7 +14,9 @@ import dev.ted.jittertravel.domain.FlightChanged;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.GroundTransferSnapshot;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelChanged;
@@ -169,6 +171,7 @@ public class PublicCalendarProjector implements EventStreamConsumer {
                 // is the generic word plus the endpoints in their publishable form, which for a
                 // hotel end is its city and never its name.
                 case GroundTransferPlanned e -> put(e.groundTransferId(), groundTransfer(e));
+                case GroundTransferChanged e -> put(e.groundTransferId(), groundTransfer(e));
                 case GroundTransferCancelled e -> entriesBySubject.remove(e.groundTransferId());
 
                 default -> { /* nothing an anonymous viewer may see */ }
@@ -340,7 +343,7 @@ public class PublicCalendarProjector implements EventStreamConsumer {
                 new EntryDetails.PublicLodging());
     }
 
-    private CalendarEntry groundTransfer(GroundTransferPlanned event) {
+    private CalendarEntry groundTransfer(GroundTransferSnapshot event) {
         String route = label.publicLabel(event.originAirportCode(), event.origin())
                        + " → "
                        + label.publicLabel(event.destinationAirportCode(), event.destination());

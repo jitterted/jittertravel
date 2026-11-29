@@ -151,6 +151,9 @@ class AuthorizationMatrixTest {
                 // Same shape for the transfer's only per-item action: there is no
                 // "/ground-transfers/*" page to fall back on, so this matcher is the whole gate.
                 arguments("/ground-transfers/abc/cancel", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
+                // The change page prints the ride's hotel names, times and mode, and its banner
+                // the problem report: OWNER-only like the report itself.
+                arguments("/ground-transfers/abc/change", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
                 // And again for the private event: a single * matches one segment, so the cancel
                 // action needs its own matcher beside the bare list path below. The evening's
                 // title is on that page.

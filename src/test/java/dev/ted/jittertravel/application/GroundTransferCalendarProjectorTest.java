@@ -112,24 +112,21 @@ class GroundTransferCalendarProjectorTest {
     }
 
     @Test
-    void aTransferCarriesNoTitleLinkNoEditLinkAndNoContinuation() {
+    void aTransferCarriesNoTitleLinkAndNoContinuation() {
         projector.handle(Stream.of(stored(airportToHotel())));
 
         CalendarEntry entry = projector.entries().getFirst();
-        // Neither is expressible: EntryDetails.GroundTransfer has no maps URL and no edit path —
-        // the only link it can carry is the cancel one asserted below.
+        // Not expressible: EntryDetails.GroundTransfer has no maps URL — the only links it can
+        // carry are the change and cancel ones asserted below.
         assertThat(entry.details())
                 .isInstanceOf(EntryDetails.GroundTransfer.class);
         assertThat(entry.continuationTitle()).isNull();
         assertThat(entry.continuationSubTitle()).isNull();
     }
 
-    /**
-     * A transfer has nothing to edit — correcting one means removing it and entering it again — so
-     * the owner action the calendar entry carries is a cancel, keyed to this transfer.
-     */
+    /** Since slice 5 a transfer can be changed, so the owner gets a pencil as well as the bin. */
     @Test
-    void theOwnerActionIsACancelLinkForThisTransfer() {
+    void theOwnerActionsAreChangeAndCancelForThisTransfer() {
         GroundTransferId transferId = GroundTransferId.of(
                 UUID.fromString("11111111-2222-3333-4444-555555555555"));
 
@@ -138,6 +135,8 @@ class GroundTransferCalendarProjectorTest {
                 "", "Marriott Lone Tree", HOTEL,
                 DEPARTS, ARRIVES, ""))));
 
+        assertThat(details(projector.entries().getFirst()).editPath())
+                .isEqualTo("/ground-transfers/11111111-2222-3333-4444-555555555555/change");
         assertThat(details(projector.entries().getFirst()).cancelPath())
                 .isEqualTo("/ground-transfers/11111111-2222-3333-4444-555555555555/cancel");
     }

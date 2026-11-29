@@ -6,6 +6,7 @@ import dev.ted.jittertravel.domain.Countries;
 import dev.ted.jittertravel.domain.Country;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelChanged;
@@ -59,6 +60,10 @@ public class PlacesUsedProjector implements EventStreamConsumer {
                 case GatheringChanged e -> record(e.location());
                 case PrivateEventPlanned e -> record(e.location());
                 case GroundTransferPlanned e -> {
+                    record(e.origin());
+                    record(e.destination());
+                }
+                case GroundTransferChanged e -> {
                     record(e.origin());
                     record(e.destination());
                 }

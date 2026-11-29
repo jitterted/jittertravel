@@ -52,7 +52,7 @@ class YearOverviewTest {
             case PRIVATE_EVENT -> new EntryDetails.PrivateEvent(null);
             case FLIGHT -> new EntryDetails.Flight(null, null);
             case TRAIN -> new EntryDetails.Train(null, null);
-            case GROUND_TRANSFER -> new EntryDetails.GroundTransfer(null);
+            case GROUND_TRANSFER -> new EntryDetails.GroundTransfer(null, null);
             case LODGING -> new EntryDetails.Lodging(null, null, null);
         };
     }

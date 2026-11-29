@@ -485,10 +485,10 @@ public class CalendarViewBuilder {
     /**
      * The OWNER-only action icons for an entry, in one fixed slot after the title.
      * <p>
-     * Most kinds offer an edit pencil. A ground transfer has nothing to edit — the way to correct
-     * one is to remove it and enter it again — so its action is a cancel bin in that same slot,
-     * with a different verb. Trains and flights offer both, pencil then bin, so the pencil stays
-     * in the same slot as on every other kind and the icon never moves between rows. Anonymous
+     * Most kinds offer an edit pencil. A private event has no edit page yet, so its action is a
+     * cancel bin in that same slot, with a different verb. Trains, flights, hotels and ground
+     * transfers offer both, pencil then bin, so the pencil stays in the same slot as on every other
+     * kind and the icon never moves between rows. Anonymous
      * and family viewers get nothing at all here rather than a greyed control: the link itself
      * would disclose that the surface exists (CLAUDE.md, affordances vs authorization).
      */
@@ -501,9 +501,10 @@ public class CalendarViewBuilder {
             case EntryDetails.Lodging d -> pencilAndBin(d.editPath(), d.cancelPath(), "Cancel hotel", day);
             case EntryDetails.Flight d -> pencilAndBin(d.editPath(), d.cancelPath(), "Cancel flight", day);
             case EntryDetails.Train d -> pencilAndBin(d.editPath(), d.cancelPath(), "Cancel train", day);
-            // A bin alone: neither has an edit page (a private event's edit flow is unbuilt,
-            // docs/Cleanup_Tasks.md "Change Private Event").
-            case EntryDetails.GroundTransfer d -> bin(d.cancelPath(), "Cancel", day);
+            case EntryDetails.GroundTransfer d ->
+                    pencilAndBin(d.editPath(), d.cancelPath(), "Cancel ground transfer", day);
+            // A bin alone: a private event's edit flow is unbuilt (docs/Cleanup_Tasks.md "Change
+            // Private Event").
             case EntryDetails.PrivateEvent d -> bin(d.cancelPath(), "Cancel private event", day);
             // A conference is declined from its own pages — a state-machine move, not a cancel.
             case EntryDetails.Conference _ -> List.of();

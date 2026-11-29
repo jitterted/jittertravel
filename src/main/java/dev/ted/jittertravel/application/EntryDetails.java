@@ -108,10 +108,11 @@ public sealed interface EntryDetails {
     /**
      * A ground transfer — the taxi or shuttle between two places.
      * <p>
-     * {@code cancelPath}, not an edit path: a transfer has nothing to edit, so correcting one
-     * means removing it and entering it again.
+     * Pencil then bin, like a flight or a hotel, since the Change form shipped (plan slice 5, mockup
+     * {@code ChangeGroundTransfer.html} A). Until then a transfer had nothing to edit and the bin
+     * stood in the pencil's slot.
      */
-    record GroundTransfer(String cancelPath) implements EntryDetails {
+    record GroundTransfer(String editPath, String cancelPath) implements EntryDetails {
         @Override
         public EntryKind kind() {
             return EntryKind.GROUND_TRANSFER;

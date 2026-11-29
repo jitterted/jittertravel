@@ -25,6 +25,8 @@ import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.EndpointSource;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
@@ -271,6 +273,36 @@ class PublicCalendarProjectorTest {
      * transfer is the one travel kind with a public subtitle line, so appending the mode to it
      * would be a one-line change that looked like an improvement.
      */
+    /** A change reads exactly what a plan reads: the new route's cities, never the new hotel or mode. */
+    @Test
+    void aChangedTransferPublishesItsNewCitiesAndNeverItsHotelModeOrSource() {
+        GroundTransferId ride = GroundTransferId.random();
+        String bookingId = "99999999-9999-9999-9999-999999999999";
+        projector.handle(Stream.of(
+                stored(new GroundTransferPlanned(ride,
+                        "", "Hamburg Hbf", new Address("", "Hamburg", "", "", "DE", "Hamburg"),
+                        "", "Reichshof", new Address("Kirchenallee 34", "Hamburg", "", "20099", "DE", "Hamburg"),
+                        zoned(LocalDateTime.of(2026, 9, 16, 11, 15), BERLIN),
+                        zoned(LocalDateTime.of(2026, 9, 16, 11, 30), BERLIN), "")),
+                stored(new GroundTransferChanged(ride,
+                        "", "Hamburg Hbf", new Address("", "Hamburg", "", "", "DE", "Hamburg"),
+                        "", "Hotel Atlantic", new Address("An der Alster 72", "Hamburg", "", "20099", "DE", "Hamburg"),
+                        zoned(LocalDateTime.of(2026, 9, 16, 11, 15), BERLIN),
+                        zoned(LocalDateTime.of(2026, 9, 16, 11, 30), BERLIN),
+                        "U3, then Susan drives",
+                        EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, bookingId),
+                        null, null))));
+
+        CalendarEntry entry = projector.entries().getFirst();
+        assertThat(entry.subTitle())
+                .isEqualTo(List.of(new SubtitleLine.Text("Hamburg, Germany → Hamburg, Germany")));
+        assertThat(entry.toString())
+                .doesNotContain("Hotel Atlantic")
+                .doesNotContain("Alster")
+                .doesNotContain("Susan")
+                .doesNotContain(bookingId);
+    }
+
     @Test
     void aTransferNeverPublishesHowTedIsGettingThere() {
         projector.handle(Stream.of(stored(new GroundTransferPlanned(GroundTransferId.random(),

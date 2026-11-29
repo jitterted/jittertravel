@@ -1,0 +1,393 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Mockup for slice 5 of docs/GroundTransferEndpointReferencesPlan.md: Change Ground Transfer.
+     Builds on M1, M3 and M5 of docs/mockups/StaleGroundTransfer.html.
+     Decided 2026-11-27 (Ted): pencil, then bin, on the transfer card (part A).
+     To decide: the banner's second line (B), the line under each end (C), picking a new end (D).
+     Names are the anonymized ones from docs/talks/TheFactYouDidntWriteDown.md: this repo is public. -->
+<title>Change Ground Transfer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one section per decision, each showing the real page's markup at real width; options side by side. */
+:root {
+  --bg: #f6f7f9;
+  --fg: #1c2230;
+  --muted: #5b6475;
+  --rule: #dde1e8;
+  --panel: #ffffff;
+  --pick: #b45309;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The app previews are pictures of the real (light-only) pages, so their colours are fixed. */
+  --app-bg: #ffffff;
+  --app-text: #111827;
+  --app-border: #e5e7eb;
+  --app-detail: #374151;
+  --site-muted: #495057;
+  --site-border: #dee2e6;
+  --site-accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26; --pick: #fb923c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --fg: #e6e9ef; --muted: #9aa3b4; --rule: #2a313d; --panel: #181d26; --pick: #fb923c;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+p { margin: 0; max-width: 70ch; }
+.intro { display: grid; gap: 12px; }
+.status { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.status ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
+.surface { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.surface-head { display: grid; gap: 6px; }
+.why { color: var(--muted); font-size: 0.92rem; }
+.tag { justify-self: start; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.tag--q { color: var(--pick); border-color: var(--pick); }
+.compare { display: flex; flex-wrap: wrap; gap: 18px; }
+.side { display: grid; gap: 8px; flex: 1 1 300px; min-width: 0; align-content: start; }
+.side-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.side-label.rec { color: var(--pick); }
+.side-note { font-size: 0.85rem; color: var(--muted); }
+.side-note strong { color: var(--fg); }
+.variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.variant { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.variant-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.notes ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; max-width: 74ch; }
+.steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; font-size: 0.88rem; color: var(--muted); }
+.steps strong { color: var(--fg); }
+code { font-size: 0.88em; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; }
+
+/* ---- Shared app frame ---- */
+.app { background: var(--app-bg); color: var(--app-text); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; min-width: 0; }
+
+/* ---- /itinerary, copied from ItineraryRenderer.CSS and site.css ---- */
+.day-header { font-weight: 700; font-size: 1rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--app-border); margin-bottom: 0.6rem; }
+.entry-card { border-left: 4px solid transparent; border-radius: 0 6px 6px 0; padding: 0.55rem 0.75rem; margin-bottom: 0.6rem; }
+.entry-card:last-child { margin-bottom: 0; }
+.entry-card--flight { border-left-color: #075985; background: #e0f2fe; }
+.entry-card--ground-transfer { border-left-color: #854d0e; background: #fef9c3; }
+.entry-header { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.2rem; }
+.entry-header svg { width: 13px; height: 13px; flex-shrink: 0; }
+.entry-kind { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.entry-kind--flight { color: #075985; } .entry-kind--ground-transfer { color: #854d0e; }
+.entry-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.2rem; line-height: 1.3; }
+.entry-detail { font-size: 0.82rem; color: var(--app-detail); line-height: 1.4; }
+.icon { display: inline-block; color: var(--site-accent); vertical-align: -2px; margin-left: 0.5rem; }
+.icon svg { display: block; width: 16px; height: 16px; }
+.stale-strip { display: flex; align-items: flex-start; gap: 0.35rem; margin-top: 0.4rem; background: #ffffff; border: 1px solid #d97706; border-radius: 5px; padding: 0.3rem 0.5rem; font-size: 0.8rem; color: #92400e; line-height: 1.35; }
+.stale-strip svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 0.1rem; }
+.stale-strip a { color: #b45309; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+
+/* ---- /schedule-problems ---- */
+.column-heading { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 0.6rem; color: #92400e; }
+.problem-card { border-left: 4px solid #b45309; background: #fef3c7; border-radius: 0 6px 6px 0; padding: 0.6rem 0.85rem; }
+.problem-title { font-weight: 600; font-size: 0.9rem; color: #1f2937; }
+.problem-detail { font-size: 0.82rem; color: #374151; margin-top: 0.15rem; }
+.problem-kind { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #854d0e; }
+.problem-kind svg { width: 13px; height: 13px; flex-shrink: 0; }
+.fix-slot { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fix-summary { display: inline-block; font-size: 0.78rem; font-weight: 600; color: #1f2937; background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.15); border-radius: 5px; padding: 0.15rem 0.5rem; }
+
+/* ---- problem calendar band ---- */
+.pc-band { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 5px; border-left: 4px solid #854d0e; background: rgba(254, 243, 199, 0.85); color: #78350f; max-width: 180px; }
+.pc-band-text { flex: 1; min-width: 0; }
+.pc-band-title { font-weight: 600; font-size: 0.82rem; }
+.pc-band-detail { font-size: 0.75rem; margin-top: 0.1rem; }
+.pc-band-fix { flex-shrink: 0; white-space: nowrap; font-size: 0.68rem; font-weight: 700; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.2); border-radius: 4px; padding: 0 4px; }
+
+/* ---- plan-ground-transfer.html, which the change form is ---- */
+.form-page { max-width: 560px; }
+.form-page h4 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 700; }
+.f-field { margin-bottom: 0.75rem; }
+.f-label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--site-muted); }
+.f-input { padding: 0.3rem 0.5rem; border: 1px solid var(--site-border); border-radius: 5px; font-size: 0.9rem; color: #212529; background: #fff; min-height: 1.4rem; overflow-wrap: anywhere; }
+.f-input--select::after { content: " \25BE"; float: right; color: var(--site-muted); }
+.f-input--empty { color: #6c757d; }
+.f-input--bad { border-color: #b00; }
+.f-input--changed { border-color: var(--site-accent); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18); }
+.f-hint { display: block; font-size: 0.75rem; color: var(--site-muted); margin-top: 2px; }
+.f-error { display: block; margin-top: 2px; font-size: 0.8rem; color: #b00; }
+.f-was { display: block; margin-top: 2px; font-size: 0.8rem; color: #92400e; }
+.f-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.f-row .f-field { flex: 1 1 110px; margin-bottom: 0; min-width: 0; }
+.f-submit { display: inline-block; background: var(--site-accent); color: #fff; border-radius: 6px; padding: 0.45rem 1.4rem; font-size: 0.95rem; }
+.problem-context { background: #fef3c7; color: #78350f; border-left: 4px solid #854d0e; border-radius: 6px; padding: 0.6rem 0.8rem; margin-bottom: 1rem; font-size: 0.9rem; }
+.problem-context-title { font-weight: 600; }
+.problem-context-detail { margin-top: 2px; }
+.problem-context-back { display: inline-block; margin-top: 0.5rem; color: #78350f; font-weight: 600; }
+.error-summary { background: #fdecea; border-left: 4px solid #b00; color: #b00; border-radius: 0 6px 6px 0; padding: 0.4rem 0.7rem; margin-bottom: 1rem; font-size: 0.88rem; }
+
+@media (max-width: 640px) { .side { flex-basis: 100%; } }
+</style>
+<div class="wrap">
+  <header class="intro">
+    <h1>Change Ground Transfer</h1>
+    <p>Mockup for slice 5 of <code>docs/GroundTransferEndpointReferencesPlan.md</code>. It builds on M1, M3 and M5 of the Outdated Ground Transfers mockup, and only shows what slice 5 adds or what M5 left open. Saving records <code>GroundTransferChanged</code> on the same transfer.</p>
+    <div class="status">
+      <strong>Where each part stands</strong>
+      <ul>
+        <li><strong>A. Where you open it:</strong> decided (Ted, 2026-11-27): pencil, then bin, as on flights, trains and hotels.</li>
+        <li><strong>B. The banner&rsquo;s second line:</strong> decided (Ted, 2026-11-27): option 1, the banner adds &ldquo;Currently: route &middot; day, times&rdquo;; the band stays sentence + route.</li>
+        <li><strong>C. The line under each end:</strong> approved as drawn (Ted, 2026-11-27), &ldquo;Unchanged.&rdquo; included.</li>
+        <li><strong>D. Picking a new end:</strong> decided (Ted, 2026-11-27): option 1, keep what still fits.</li>
+        <li><strong>E. Saving:</strong> follows the plan form's rules; shown so nothing about it is a surprise.</li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- A -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Decided</span>
+      <h2>A. Where you open it</h2>
+      <p class="why">From the pencil on the transfer's card, which it never had (a transfer had nothing to edit), and from <strong>Change transfer</strong>, which joins the Schedule Problems card ahead of Cancel transfer, where M1 placed it.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label">Itinerary, owner: pencil then bin, like the flight above it</div>
+        <div class="app"><div class="day-header">Fri, Nov 20</div>
+          <div class="entry-card entry-card--flight">
+            <div class="entry-header"><svg viewBox="0 0 24 24" fill="none" stroke="#075985" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16l20-7-9 13-2-6-9 0z"/></svg><span class="entry-kind entry-kind--flight">Flight</span></div>
+            <div class="entry-title">LH 1234<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span></div>
+            <div class="entry-detail">FRA 5:00 PM &rarr; BER 6:00 PM</div>
+          </div>
+          <div class="entry-card entry-card--ground-transfer">
+            <div class="entry-header"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span class="entry-kind entry-kind--ground-transfer">Ground transfer</span></div>
+            <div class="entry-title">BER&nbsp;&rarr;&nbsp;Leonardo Hotel Berlin Mitte<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span></div>
+            <div class="entry-detail">7:30 PM&nbsp;&rarr;&nbsp;8:15 PM</div>
+          </div>
+        </div>
+        <p class="side-note">The calendar's transfer entry gets the same pair, in the same order. Family sees neither, as today.</p>
+      </div>
+      <div class="side">
+        <div class="side-label">Schedule Problems: Change transfer first</div>
+        <div class="app">
+          <p class="column-heading">Outdated Ground Transfers</p>
+          <div class="problem-card">
+            <div class="problem-title">Motel One Berlin-Alexanderplatz was canceled</div>
+            <div class="problem-kind"><svg viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v5H3zM6 16v2M18 16v2M9 5.5V3.5h6v2"/></svg><span>Ground transfer</span></div>
+            <div class="problem-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz</div>
+            <div class="problem-detail">Fri, Nov 20, 4:00&ndash;5:00 PM</div>
+            <div class="fix-slot"><span class="fix-summary">Change transfer &rarr;</span><span class="fix-summary">Cancel transfer &rarr;</span></div>
+          </div>
+        </div>
+        <p class="side-note">On the problem calendar the band's <strong>Fix &#9662;</strong> menu lists them in the same order.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Decided: 1</span>
+      <h2>B. The banner's second line</h2>
+      <p class="why">Opened from a fix link, the form carries the "why you are here" banner. Every banner's second line today is the problem-calendar band's detail, and you set that to the route alone (D2e). M5 drew it as "Currently: route &middot; day, times". Three ways to square it; each shows the Change form's banner and the band it comes from.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label rec">1. Banner adds "Currently:" (recommended)</div>
+        <div class="app">
+          <div class="problem-context"><div class="problem-context-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="problem-context-detail">Currently: Palace tour &rarr; Motel One Berlin-Alexanderplatz &middot; Fri, Nov 20, 4:00&ndash;5:00 PM</div><span class="problem-context-back">&larr; Back to schedule problems</span></div>
+          <div class="pc-band"><div class="pc-band-text"><div class="pc-band-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="pc-band-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz</div></div><span class="pc-band-fix">Fix &#9662;</span></div>
+        </div>
+        <p class="side-note">What M5 approved. The band stays as D2e set it, where the day is already its column. The banner adds to the band's words in this one case, on both Change and Cancel transfer, and says so in the code.</p>
+      </div>
+      <div class="side">
+        <div class="side-label">2. The band carries the times too</div>
+        <div class="app">
+          <div class="problem-context"><div class="problem-context-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="problem-context-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz &middot; 4:00&ndash;5:00 PM</div><span class="problem-context-back">&larr; Back to schedule problems</span></div>
+          <div class="pc-band"><div class="pc-band-text"><div class="pc-band-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="pc-band-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz &middot; 4:00&ndash;5:00 PM</div></div><span class="pc-band-fix">Fix &#9662;</span></div>
+        </div>
+        <p class="side-note">Banner and band stay word for word the same, with no special case. No "Currently:", and the band grows a line in a one-day cell.</p>
+      </div>
+      <div class="side">
+        <div class="side-label">3. Route only, as banners do today</div>
+        <div class="app">
+          <div class="problem-context"><div class="problem-context-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="problem-context-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz</div><span class="problem-context-back">&larr; Back to schedule problems</span></div>
+          <div class="pc-band"><div class="pc-band-text"><div class="pc-band-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="pc-band-detail">Palace tour &rarr; Motel One Berlin-Alexanderplatz</div></div><span class="pc-band-fix">Fix &#9662;</span></div>
+        </div>
+        <p class="side-note">Nothing new. The date and times are in the form right below the banner. Drops M5's "Currently:".</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Approved</span>
+      <h2>C. The line under each end, in every case</h2>
+      <p class="why">Each form opens filled in from the transfer. An end that is <strong>gone</strong> starts empty, because the thing is no longer one of the choices; every other end stays selected. The line under an end says what happened to it, in the card's sentence turned to sit under the end it belongs to. Drawn with banner option 1; only the From and To fields differ from case to case, so the rest of the form is shown once, in the first.</p>
+    </div>
+    <div class="variants">
+
+      <div class="variant"><div class="variant-label">Hotel canceled (M5, as approved)</div><div class="app"><div class="form-page">
+        <h4>Change Ground Transfer</h4>
+        <div class="problem-context"><div class="problem-context-title">Motel One Berlin-Alexanderplatz was canceled</div><div class="problem-context-detail">Currently: Palace tour &rarr; Motel One Berlin-Alexanderplatz &middot; Fri, Nov 20, 4:00&ndash;5:00 PM</div><span class="problem-context-back">&larr; Back to schedule problems</span></div>
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Palace tour &mdash; Potsdam &middot; ends Fri Nov 20, 4:00 PM</div></div><span class="f-hint">Unchanged.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--empty">Choose a place&hellip;</div></div><span class="f-was">Was Motel One Berlin-Alexanderplatz, which was canceled.</span></div>
+        <div class="f-field"><div class="f-label">Mode<div class="f-input f-input--empty">e.g. Piccadilly Line</div></div></div>
+        <div class="f-row">
+          <div class="f-field"><div class="f-label">Date<div class="f-input">11/20/2026</div></div></div>
+          <div class="f-field"><div class="f-label">Departure time<div class="f-input">4:00 PM</div></div></div>
+          <div class="f-field"><div class="f-label">Arrival time<div class="f-input">5:00 PM</div></div></div>
+        </div>
+        <span class="f-submit">Save changes</span>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Flight rebooked</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select f-input--empty">Choose a place&hellip;</div></div><span class="f-was">Was Flight LH 1234, which was rebooked onto other flights.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Fri Nov 20, 3:00 PM</div></div><span class="f-hint">Unchanged.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Conference declined or dropped</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Hotel Darmstadt Mitte &mdash; Darmstadt &middot; check out Wed Nov 25, 11:00 AM</div></div><span class="f-hint">Unchanged.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--empty">Choose a place&hellip;</div></div><span class="f-was">Was Dev Summit, which is no longer on the schedule.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Hotel check-out moved earlier</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check out Sun Nov 22, 11:00 AM</div></div><span class="f-was">Now checks out Sun, Nov 22.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Berlin Hbf &mdash; Berlin &middot; depart Mon Nov 23, 11:30 AM (ICE 571)</div></div><span class="f-hint">Unchanged.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Hotel check-in moved later</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Palace tour &mdash; Potsdam &middot; ends Fri Nov 20, 4:00 PM</div></div><span class="f-hint">Unchanged.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Sat Nov 21, 3:00 PM</div></div><span class="f-was">Now checks in Sat, Nov 21.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Conference dates changed</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Dev Summit &mdash; Darmstadtium, Darmstadt &middot; Nov 26&ndash;27</div></div><span class="f-was">Now runs Nov 26&ndash;27.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Gathering on another day</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Berlin Crafters Meetup &mdash; Mitte Hall, Berlin &middot; Sat Nov 21, 6:30 PM</div></div><span class="f-was">Now starts Sat, Nov 21.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Train now lands after the ride leaves</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Darmstadt Hbf &mdash; Darmstadt &middot; arrive Mon Nov 23, 6:10 PM (ICE 571)</div></div><span class="f-was">Now arrives 6:10 PM, after this transfer leaves.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Flight moved more than two hours (M7)</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">BER &mdash; Berlin &middot; arrive Fri Nov 20, 3:00 PM (LH 1234)</div></div><span class="f-was">Now arrives 3:00 PM instead of 6:00 PM.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Venue moved (M6)</div><div class="app"><div class="form-page">
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Berlin Crafters Meetup &mdash; c-base, Berlin &middot; Fri Nov 20, 6:30 PM</div></div><span class="f-was">Was Mitte Hall. Save to go to the new venue.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">A ride planned before references (no banner)</div><div class="app"><div class="form-page">
+        <h4>Change Ground Transfer</h4>
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select f-input--empty">Choose a place&hellip;</div></div><span class="f-was">Was Palace tour. Pick it again so a later change to it is noticed.</span></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--empty">Choose a place&hellip;</div></div><span class="f-was">Was Leonardo Hotel Berlin Mitte. Pick it again so a later change to it is noticed.</span></div>
+      </div></div></div>
+
+      <div class="variant"><div class="variant-label">Opened from the pencil, nothing wrong</div><div class="app"><div class="form-page">
+        <h4>Change Ground Transfer</h4>
+        <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">BER &mdash; Berlin &middot; arrive Fri Nov 20, 6:00 PM (LH 1234)</div></div></div>
+        <div class="f-field"><div class="f-label">To<div class="f-input f-input--select">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Fri Nov 20, 3:00 PM</div></div></div>
+      </div></div></div>
+
+    </div>
+    <div class="notes"><ul>
+      <li>A line about a change is amber, the problem's colour; <strong>Unchanged.</strong> is the form's ordinary grey hint. With nothing wrong there is no line at all, so the form reads as a plain edit form.</li>
+      <li><strong>Unchanged.</strong> drops the name M5 had ("Unchanged: the palace tour."), because the selected option right above it already names it.</li>
+      <li><strong>A ride planned before references</strong> is your Nov 20 and Nov 25 rides: they recorded no source, so neither end can be found in the lists, and both start empty with the name they had. Re-picking them is what lets the app notice later changes (the Pre-Push box after this deploy). An airport end reads "Was BER." the same way.</li>
+    </ul></div>
+  </section>
+
+  <!-- D -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Decided: 1</span>
+      <h2>D. Picking a new end</h2>
+      <p class="why">The plan form's script, on a pick, always sets the Date and that end's time from the option. M5 said Change should leave the times alone when they're already valid. The example is the hotel-canceled ride above: Fri, Nov 20, 4:00&ndash;5:00 PM, To left empty. The outlined fields are the ones the pick changed.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label rec">1. Keep what still fits (recommended, M5)</div>
+        <ol class="steps">
+          <li>Under <strong>To</strong>, pick Leonardo Hotel Berlin Mitte (check in Fri Nov 20, 3:00 PM).</li>
+          <li>The ride's day is one of the stay's days, so nothing else changes.</li>
+        </ol>
+        <div class="app"><div class="form-page">
+          <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--changed">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Fri Nov 20, 3:00 PM</div></div></div>
+          <div class="f-row">
+            <div class="f-field"><div class="f-label">Date<div class="f-input">11/20/2026</div></div></div>
+            <div class="f-field"><div class="f-label">Departure time<div class="f-input">4:00 PM</div></div></div>
+            <div class="f-field"><div class="f-label">Arrival time<div class="f-input">5:00 PM</div></div></div>
+          </div>
+        </div></div>
+        <ol class="steps" start="3">
+          <li>Had you picked a hotel checking in <strong>Sat, Nov 21</strong>, Date would become 11/21 and Arrival 3:00 PM, as the plan form does, because the 20th would be refused.</li>
+          <li>A flight or train leg changes its own time only when yours is on the wrong side of it.</li>
+        </ol>
+        <p class="side-note">Fixes the one thing that was wrong and nothing else. The script needs each option's days and, for a leg, its moment; it gets a test in the <code>js</code> tier.</p>
+      </div>
+      <div class="side">
+        <div class="side-label">2. Same as the plan form</div>
+        <ol class="steps">
+          <li>Under <strong>To</strong>, pick Leonardo Hotel Berlin Mitte (check in Fri Nov 20, 3:00 PM).</li>
+          <li>Date becomes its date, Arrival its check-in, and Departure is moved to 45 minutes before if it would otherwise come after.</li>
+        </ol>
+        <div class="app"><div class="form-page">
+          <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--changed">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Fri Nov 20, 3:00 PM</div></div></div>
+          <div class="f-row">
+            <div class="f-field"><div class="f-label">Date<div class="f-input f-input--changed">11/20/2026</div></div></div>
+            <div class="f-field"><div class="f-label">Departure time<div class="f-input f-input--changed">2:15 PM</div></div></div>
+            <div class="f-field"><div class="f-label">Arrival time<div class="f-input f-input--changed">3:00 PM</div></div></div>
+          </div>
+        </div></div>
+        <p class="side-note">Nothing new to build, but the ride you had (4:00&ndash;5:00 PM after the palace tour) becomes 2:15&ndash;3:00 PM, before the tour ends, and you put it back by hand. M5's note would be corrected.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- E -->
+  <section class="surface">
+    <div class="surface-head">
+      <span class="tag">Follows the plan form</span>
+      <h2>E. Saving</h2>
+      <p class="why">Change applies exactly the plan form's rules (D5 and D2a): every problem is reported at once, under the input that fixes it, as the plan form does. Nothing is saved until all pass. A saved change goes back where you came from, and the card or strip is gone.</p>
+    </div>
+    <div class="compare">
+      <div class="side">
+        <div class="side-label">Refused: the ride's day is not one of the hotel's</div>
+        <div class="app"><div class="form-page">
+          <h4>Change Ground Transfer</h4>
+          <div class="f-field"><div class="f-label">From<div class="f-input f-input--select">Palace tour &mdash; Potsdam &middot; ends Fri Nov 20, 4:00 PM</div></div></div>
+          <div class="f-field"><div class="f-label">To<div class="f-input f-input--select f-input--bad">Leonardo Hotel Berlin Mitte &mdash; Berlin &middot; check in Sat Nov 21, 3:00 PM</div></div><span class="f-error">Hotel is Nov 21&ndash;23</span></div>
+          <div class="f-row">
+            <div class="f-field"><div class="f-label">Date<div class="f-input">11/20/2026</div></div></div>
+            <div class="f-field"><div class="f-label">Departure time<div class="f-input">4:00 PM</div></div></div>
+            <div class="f-field"><div class="f-label">Arrival time<div class="f-input">5:00 PM</div></div></div>
+          </div>
+          <span class="f-submit">Save changes</span>
+        </div></div>
+      </div>
+      <div class="side">
+        <div class="side-label">Saved</div>
+        <ul class="steps">
+          <li>Records <code>GroundTransferChanged</code> on the same transfer: every field, the mode, both ends' sources and the times they were planned around, so nothing is silently cleared.</li>
+          <li>Returns to the page it was opened from (Schedule Problems, the itinerary day, the calendar day).</li>
+          <li>The ride now points at the new hotel, so the card and the itinerary strip go away, and from now on a change to that hotel is noticed.</li>
+          <li>The banner's Back link still goes back without saving.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>

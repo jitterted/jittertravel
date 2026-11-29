@@ -23,6 +23,7 @@ import dev.ted.jittertravel.domain.FlightChanged;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelChanged;
@@ -1100,6 +1101,74 @@ class GoldenEventDeserializationTest {
                                                     ZoneId.of("America/Denver")));
         assertThat(event.destinationTimeAsPlanned())
                 .as("a hotel is held to its days, never to a time")
+                .isNull();
+    }
+
+    /**
+     * A change is a full snapshot of the ride under the same id, sources and times as planned
+     * included, born with every field {@code GroundTransferPlanned} has today (plan D6).
+     */
+    @Test
+    void groundTransferChangedSampleDeserializes() {
+        String json = """
+                {
+                  "groundTransferId": {"id": "77777777-7777-7777-7777-777777777777"},
+                  "originAirportCode": "DEN",
+                  "originName": "",
+                  "origin": {
+                    "street": "",
+                    "city": "Denver",
+                    "region": "CO",
+                    "postalCode": "",
+                    "country": "US",
+                    "locationForMatching": "Denver"
+                  },
+                  "destinationAirportCode": "",
+                  "destinationName": "Marriott Lone Tree",
+                  "destination": {
+                    "street": "10345 Park Meadows Dr",
+                    "city": "Lone Tree",
+                    "region": "CO",
+                    "postalCode": "80124",
+                    "country": "US",
+                    "locationForMatching": "Lone Tree"
+                  },
+                  "departsAt": {"utc": "2026-09-14T18:00:00Z", "zone": "America/Denver"},
+                  "arrivesAt": {"utc": "2026-09-14T18:45:00Z", "zone": "America/Denver"},
+                  "mode": "A16 hotel shuttle",
+                  "originSource": {"kind": "FLIGHT_ARRIVAL", "id": "88888888-8888-8888-8888-888888888888"},
+                  "destinationSource": {"kind": "HOTEL", "id": "99999999-9999-9999-9999-999999999999"},
+                  "originTimeAsPlanned": {"utc": "2026-09-14T17:30:00Z", "zone": "America/Denver"},
+                  "destinationTimeAsPlanned": null
+                }
+                """;
+
+        GroundTransferChanged event = deserialize(json, GroundTransferChanged.class);
+
+        assertThat(event.groundTransferId().id())
+                .isEqualTo(UUID.fromString("77777777-7777-7777-7777-777777777777"));
+        assertThat(event.originAirportCode())
+                .isEqualTo("DEN");
+        assertThat(event.destinationName())
+                .isEqualTo("Marriott Lone Tree");
+        assertThat(event.destination().locationForMatching())
+                .isEqualTo("Lone Tree");
+        assertThat(event.departsAt().localDateTime().toString())
+                .isEqualTo("2026-09-14T12:00");
+        assertThat(event.arrivesAt().localDateTime().toString())
+                .isEqualTo("2026-09-14T12:45");
+        assertThat(event.mode())
+                .isEqualTo("A16 hotel shuttle");
+        assertThat(event.originSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL,
+                                              "88888888-8888-8888-8888-888888888888"));
+        assertThat(event.destinationSource())
+                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL,
+                                              "99999999-9999-9999-9999-999999999999"));
+        assertThat(event.originTimeAsPlanned())
+                .isEqualTo(ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 11, 30),
+                                                    ZoneId.of("America/Denver")));
+        assertThat(event.destinationTimeAsPlanned())
                 .isNull();
     }
 

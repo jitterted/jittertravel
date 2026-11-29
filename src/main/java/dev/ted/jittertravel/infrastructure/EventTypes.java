@@ -19,6 +19,7 @@ import dev.ted.jittertravel.domain.FlightChanged;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
@@ -150,6 +151,8 @@ public final class EventTypes {
         // stays v3 — the shape PrivateEventCancelled and TrainCancelled both went in as.
         register("PrivateEventMatchingLocationChanged", PrivateEventMatchingLocationChanged.class);
         register("GroundTransferPlanned", GroundTransferPlanned.class, BORN_ZONED_LOCATION_CODES_SCHEMA_VERSION);
+        // Born with every field GroundTransferPlanned has today, so version 1 and no upcaster.
+        register("GroundTransferChanged", GroundTransferChanged.class);
         register("GroundTransferCancelled", GroundTransferCancelled.class);
         register("DifferentCityConflictCleared", DifferentCityConflictCleared.class);
         register("OneOffTaskCompleted", OneOffTaskCompleted.class);

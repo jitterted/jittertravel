@@ -1,8 +1,13 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleContext;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
 import dev.ted.jittertravel.application.ScheduleProblem;
+import dev.ted.jittertravel.domain.EndpointSource;
+import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.TransferSide;
+import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -10,6 +15,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +51,48 @@ class ProblemContextLookupTest {
         assertThat(banner.markerModifier())
                 .as("the banner wears the kind the band Ted clicked wears")
                 .isEqualTo("bed");
+    }
+
+    /**
+     * D2g B: on an outdated ride the banner adds what the ride is now, because the band carries the
+     * route alone (its day is its column) and the form below is about to change the rest.
+     */
+    @Test
+    void anOutdatedRidesBannerSaysWhatTheRideIsNow() {
+        OutdatedTransferEndpoint outdated = new OutdatedTransferEndpoint(GroundTransferId.random(),
+                "Palace tour → Motel One Berlin-Alexanderplatz",
+                berlin(16, 0), berlin(17, 0),
+                TransferSide.DESTINATION, EndpointSource.Kind.HOTEL,
+                "Motel One Berlin-Alexanderplatz",
+                new OutdatedTransferEndpoint.EndpointGone(OutdatedTransferEndpoint.EndpointGone.How.CANCELLED));
+        given(scheduleGapProjector.problems(NOW)).willReturn(List.of(outdated));
+        given(scheduleGapProjector.context()).willReturn(List.of());
+
+        ProblemContextView banner = bannerFor(outdated, LinkOrigin.PROBLEM_LIST).orElseThrow();
+
+        assertThat(banner.title())
+                .isEqualTo("Motel One Berlin-Alexanderplatz was canceled");
+        assertThat(banner.detail())
+                .isEqualTo("Currently: Palace tour → Motel One Berlin-Alexanderplatz · Fri, Nov 20, 4:00–5:00 PM");
+    }
+
+    @Test
+    void aRideCrossingNoonKeepsBothHalvesOfTheDay() {
+        OutdatedTransferEndpoint outdated = new OutdatedTransferEndpoint(GroundTransferId.random(),
+                "BER → Leonardo Hotel Berlin Mitte",
+                berlin(11, 30), berlin(12, 15),
+                TransferSide.DESTINATION, EndpointSource.Kind.HOTEL,
+                "Leonardo Hotel Berlin Mitte",
+                new OutdatedTransferEndpoint.EndpointGone(OutdatedTransferEndpoint.EndpointGone.How.CANCELLED));
+        given(scheduleGapProjector.problems(NOW)).willReturn(List.of(outdated));
+        given(scheduleGapProjector.context()).willReturn(List.of());
+
+        assertThat(bannerFor(outdated, LinkOrigin.PROBLEM_LIST).orElseThrow().detail())
+                .isEqualTo("Currently: BER → Leonardo Hotel Berlin Mitte · Fri, Nov 20, 11:30 AM–12:15 PM");
+    }
+
+    private static ZonedTimestamp berlin(int hour, int minute) {
+        return ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, 20, hour, minute), ZoneId.of("Europe/Berlin"));
     }
 
     @Test

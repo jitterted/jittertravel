@@ -55,6 +55,7 @@ class ProblemContextFragmentConventionTest {
             "/booked-trains/{id}/cancel", "cancel-train.html",
             "/booked-flights/{id}/cancel", "cancel-flight.html",
             "/ground-transfers/{id}/cancel", "cancel-ground-transfer.html",
+            "/ground-transfers/{id}/change", "change-ground-transfer.html",
             "/clear-conflict", "clear-conflict.html");
 
     private final TemplateSources templates = new TemplateSources();

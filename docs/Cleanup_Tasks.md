@@ -1286,17 +1286,6 @@ count is deliberately not stated here so it cannot go stale again.)
       than grey; and the server refusal stays regardless, since the POST is reachable without the
       page. Needs a mockup first.
       **Trigger:** Ted meets the refusal on a real entry and finds it more annoying than useful.
-- [ ] **Change a ground transfer** — the other half of D11 in `archived/GroundTransferPlan.md`. Cancel
-      shipped 2026-08-20 and took the urgency with it: correcting a transfer is now
-      cancel-then-enter, two forms instead of one, and **nothing is lost in the round trip** —
-      both ends are snapshots in the event by design, so there is no live reference an edit would
-      preserve. **The work, if it ever lands:** a `GroundTransferChanged` full-snapshot event
-      (mirroring `HotelChanged`/`TrainChanged`), a change command + handler reusing
-      `GroundTransferEndpointResolver` wholesale, a form that is the plan form with its fields
-      hydrated, and `put`-branches in the four projectors that already handle `Planned`.
-      **Trigger:** Ted finds himself re-entering the same transfer often enough to notice — most
-      likely if a mode/notes field ever arrives (D7), since that is the kind of detail you edit
-      rather than re-type. Not before.
 - [ ] **Editing a hotel's check-in earlier than its existing `cancelBy` fails on a field nobody
       touched.** Lifted from `Backlog.md` 2026-09-08, where it had sat since the Phase 1 `cancelBy`
       review at the bottom of `HotelCancelReplacePlan.md`. `ChangeHotelCommand` (the `cancelBy` guard,
@@ -1327,6 +1316,16 @@ count is deliberately not stated here so it cannot go stale again.)
 
 ## Done
 
+- [x] **Change a ground transfer — BUILT 2026-11-27** as slice 5 of
+      `GroundTransferEndpointReferencesPlan.md` (unpushed at the time of writing), where it became
+      the fix for an outdated ride. The note's assumption that "nothing is lost in the round trip"
+      stopped holding once a transfer remembered what each end was picked from: cancel and re-plan
+      mints a new id, so the ride that was reported is not the one fixed. Built as the note
+      sketched it: a `GroundTransferChanged` full snapshot, the plan form's resolution shared
+      (`ResolvedRide`) and its fields shared (`fragments/ground-transfer-fields.html`), and a branch
+      in every projector that reads `Planned`. Two things it did not foresee: the form opens each
+      end on the option it was picked from, with a line under it saying what happened to it, and
+      picking a new end keeps the times that still fit it rather than refilling them (plan D2g).
 - [x] **The `/itinerary` missing-hotel fix row carries its day — DONE 2026-11-18** (`699f464`),
       **verified in production by Ted the same day** ("it works"). Lifted the same
       day from `archived/CancelReturnsWhereYouCameFromPlan.md`, which listed it as a bonus and left

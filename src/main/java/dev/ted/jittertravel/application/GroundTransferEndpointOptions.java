@@ -119,7 +119,23 @@ public class GroundTransferEndpointOptions {
                 // a gap says Johannesberg where the hotel's address says Rückersbach.
                 row.place().value(),
                 row.moment().localDateTime().toLocalDate().toString(),
-                INPUT_TIME.format(row.moment().localDateTime()));
+                INPUT_TIME.format(row.moment().localDateTime()),
+                dayOf(row.window() == null ? row.moment() : row.window().start()),
+                dayOf(row.window() == null ? row.moment() : row.window().end()),
+                isLeg(row.end()));
+    }
+
+    private static String dayOf(ZonedTimestamp moment) {
+        return moment.atEntryZone().toLocalDate().toString();
+    }
+
+    /** A flight or train is held to its time as well as its day (D5); a stay or an event only to its days. */
+    private static boolean isLeg(TransferEnd end) {
+        return switch (end) {
+            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> true;
+            case HOTEL_CHECK_OUT, HOTEL_CHECK_IN, GATHERING_START, GATHERING_END,
+                 CONFERENCE_START, CONFERENCE_END, PRIVATE_EVENT_START, PRIVATE_EVENT_END -> false;
+        };
     }
 
     /**

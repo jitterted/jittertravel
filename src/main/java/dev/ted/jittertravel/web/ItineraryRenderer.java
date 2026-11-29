@@ -458,9 +458,9 @@ public class ItineraryRenderer {
      * mode the route stays the title, as it was before the field existed. The itinerary is
      * OWNER/FAMILY only, so the mode is safe in full here.
      * <p>
-     * There is nothing to edit into either, so the owner's action in the pencil's slot is a cancel:
-     * a wrong transfer is corrected by removing it and entering it again — and left in place it
-     * keeps asserting a hop that never happened, masking a real gap on /schedule-problems.
+     * The owner gets the pencil, then the bin, as on a flight (mockup ChangeGroundTransfer A): the
+     * pencil opens Change Ground Transfer, which since slice 5 is how a wrong or outdated ride is
+     * corrected, and the bin removes a ride that is not happening at all.
      */
     private static DivTag renderGroundTransfer(GroundTransferItineraryEntry e, boolean isOwner, LocalDate day) {
         boolean hasMode = !e.mode().isBlank();
@@ -473,8 +473,10 @@ public class ItineraryRenderer {
                 ? div().withClass("entry-title").with(span(e.mode()))
                 : route.withClass("entry-title");
         if (isOwner) {
-            title.with(bin("/ground-transfers/" + e.groundTransferId().id() + "/cancel",
-                    "Cancel ground transfer", day));
+            title.with(pencil("/ground-transfers/" + e.groundTransferId().id() + "/change",
+                            "Change ground transfer", day),
+                    bin("/ground-transfers/" + e.groundTransferId().id() + "/cancel",
+                            "Cancel ground transfer", day));
         }
         DivTag card = div().withClass("entry-card entry-card--ground-transfer").with(
                 div().withClass("entry-header").with(

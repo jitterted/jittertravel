@@ -980,28 +980,30 @@ class ItineraryRendererTest {
                 .doesNotContain("entry-detail entry-location");
     }
 
-    @Test
-    void groundTransferCarriesNoEditPencilBecauseThereIsNothingToEdit() {
-        String html = renderWithEntry(groundTransfer());
-
-        assertThat(html).doesNotContain("class=\"edit-pencil\"");
-    }
 
     /**
-     * The owner's action in the pencil's slot is a cancel: a wrong transfer is corrected by
-     * removing it and entering it again, and left in place it keeps asserting a hop that never
-     * happened.
+     * Pencil, then bin, as a flight or a hotel has (mockup ChangeGroundTransfer A): since slice 5 a
+     * transfer has a change page, so the pencil takes its slot and the bin follows it.
      */
     @Test
-    void groundTransferCarriesTheOwnersCancelBinInThePencilsSlot() {
+    void groundTransferCarriesTheOwnersPencilThenBin() {
         String html = render(
                 threeDays(List.of(groundTransfer()), List.of(), List.of()), MAY_31, JUN_2, JUN_1, true);
 
+        String pencil = "<a class=\"edit-pencil\""
+                        + " href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/change"
+                        + "?from=itinerary&amp;day=2026-06-01\""
+                        + " title=\"Change ground transfer\">";
+        String bin = "<a class=\"cancel-bin\""
+                     + " href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/cancel"
+                     + "?from=itinerary&amp;day=2026-06-01\""
+                     + " title=\"Cancel ground transfer\">";
         assertThat(html)
-                .contains("<a class=\"cancel-bin\""
-                          + " href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/cancel"
-                          + "?from=itinerary&amp;day=2026-06-01\""
-                          + " title=\"Cancel ground transfer\">");
+                .contains(pencil)
+                .contains(bin);
+        assertThat(html.indexOf(pencil))
+                .as("the pencil first, where it is on every other kind")
+                .isLessThan(html.indexOf(bin));
     }
 
     @Test

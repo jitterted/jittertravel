@@ -2,7 +2,9 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.GroundTransferSnapshot;
 import dev.ted.jittertravel.infrastructure.EventStreamConsumer;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 
@@ -29,20 +31,24 @@ public class GroundTransferDetailsViewProjector implements EventStreamConsumer {
         eventStream.forEach(stored -> {
             switch (stored.payload()) {
                 case GroundTransferPlanned e -> viewsById.put(e.groundTransferId(), toView(e));
+                case GroundTransferChanged e -> viewsById.put(e.groundTransferId(), toView(e));
                 case GroundTransferCancelled e -> viewsById.remove(e.groundTransferId());
                 default -> { /* not a ground-transfer event */ }
             }
         });
     }
 
-    private GroundTransferDetailsView toView(GroundTransferPlanned e) {
+    private GroundTransferDetailsView toView(GroundTransferSnapshot e) {
         return new GroundTransferDetailsView(
                 e.groundTransferId(),
                 label.ownerLabel(e.originAirportCode(), e.originName(), e.origin()),
                 label.ownerLabel(e.destinationAirportCode(), e.destinationName(), e.destination()),
                 e.departsAt().localDateTime(),
                 e.arrivesAt().localDateTime(),
-                e.mode());
+                e.mode(),
+                GroundTransferEndpointResolver.tokenOf(e.originSource(), e.originAirportCode()).orElse(""),
+                GroundTransferEndpointResolver.tokenOf(e.destinationSource(), e.destinationAirportCode())
+                        .orElse(""));
     }
 
     public Optional<GroundTransferDetailsView> findById(GroundTransferId id) {

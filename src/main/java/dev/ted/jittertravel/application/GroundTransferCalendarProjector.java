@@ -2,7 +2,9 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.GroundTransferSnapshot;
 import dev.ted.jittertravel.infrastructure.EventStreamConsumer;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 
@@ -39,6 +41,7 @@ public class GroundTransferCalendarProjector implements EventStreamConsumer {
         eventStream.forEach(storedEvent -> {
             switch (storedEvent.payload()) {
                 case GroundTransferPlanned e -> entries.put(e.groundTransferId(), toEntry(e));
+                case GroundTransferChanged e -> entries.put(e.groundTransferId(), toEntry(e));
                 // A hard removal: a cancelled transfer leaves the calendar entirely, for every
                 // viewer. There is no "cancelled" rendering to keep.
                 case GroundTransferCancelled e -> entries.remove(e.groundTransferId());
@@ -47,7 +50,7 @@ public class GroundTransferCalendarProjector implements EventStreamConsumer {
         });
     }
 
-    private CalendarEntry toEntry(GroundTransferPlanned e) {
+    private CalendarEntry toEntry(GroundTransferSnapshot e) {
         // Bucketed on the transfer-zone local day; both ends share one zone, so a transfer is
         // normally a single day column.
         String route = route(label.ownerLabel(e.originAirportCode(), e.originName(), e.origin()),
@@ -57,10 +60,10 @@ public class GroundTransferCalendarProjector implements EventStreamConsumer {
                 e.arrivesAt().localDateTime(),
                 TAXI + (e.mode().isBlank() ? route : e.mode()),
                 subtitle(e, route),
-                // A transfer has nothing to edit — correcting one means removing it and entering it
-                // again — so its owner action is cancel, and the calendar carries the link. The
-                // renderer gates it on isOwner, and it is never built for the public calendar.
+                // Change and cancel, as every bookable kind has. The renderer gates both on isOwner,
+                // and neither is ever built for the public calendar.
                 new EntryDetails.GroundTransfer(
+                        "/ground-transfers/" + e.groundTransferId().id() + "/change",
                         "/ground-transfers/" + e.groundTransferId().id() + "/cancel")
         );
     }
@@ -74,7 +77,7 @@ public class GroundTransferCalendarProjector implements EventStreamConsumer {
      * All of it is the owner's alone: {@link PublicCalendarProjector} builds its own transfer
      * entry straight from the event and reads neither the times nor the mode.
      */
-    private List<SubtitleLine> subtitle(GroundTransferPlanned e, String route) {
+    private List<SubtitleLine> subtitle(GroundTransferSnapshot e, String route) {
         SubtitleLine when = new SubtitleLine.Range(e.departsAt(), e.arrivesAt());
         return e.mode().isBlank()
                 ? List.of(when)

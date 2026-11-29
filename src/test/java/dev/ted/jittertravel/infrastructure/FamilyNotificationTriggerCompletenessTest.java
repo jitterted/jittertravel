@@ -19,6 +19,7 @@ import dev.ted.jittertravel.domain.FlightItineraryRebooked;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
+import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBooked;
@@ -132,7 +133,7 @@ class FamilyNotificationTriggerCompletenessTest {
                 silent, HotelBooked.class, HotelChanged.class, HotelBookingCancelled.class);
         because("trains and ground transfers happen inside a trip already announced by its flights",
                 silent, TrainBooked.class, TrainChanged.class, TrainCancelled.class,
-                GroundTransferPlanned.class, GroundTransferCancelled.class);
+                GroundTransferPlanned.class, GroundTransferChanged.class, GroundTransferCancelled.class);
         because("a local gathering or a private event is not travel family plan around",
                 silent, GatheringPlanned.class, GatheringChanged.class, PrivateEventPlanned.class,
                 PrivateEventCancelled.class, PrivateEventMatchingLocationChanged.class);

@@ -143,11 +143,38 @@ class GroundTransferEndpointOptionsTest {
         assertThat(choices.checkOuts()).containsExactly(new TransferEndpointOption(
                 "hotel:" + LONE_TREE.id(),
                 "Marriott Lone Tree — Lone Tree · check out Fri Sep 18, 11:00 AM",
-                "Lone Tree", "2026-09-18", "11:00"));
+                "Lone Tree", "2026-09-18", "11:00", "2026-09-14", "2026-09-18", false));
         assertThat(choices.checkIns()).containsExactly(new TransferEndpointOption(
                 "hotel:" + LONE_TREE.id(),
                 "Marriott Lone Tree — Lone Tree · check in Mon Sep 14, 3:00 PM",
-                "Lone Tree", "2026-09-14", "15:00"));
+                "Lone Tree", "2026-09-14", "15:00", "2026-09-14", "2026-09-18", false));
+    }
+
+    /**
+     * The Change form keeps a ride's times when a newly picked end still fits them (D2g D), so each
+     * option says which days it covers and whether it is a leg held to its time.
+     */
+    @Test
+    void aStayCoversItsDaysAndIsNotHeldToATime() {
+        given(bookedHotel(LONE_TREE, "Marriott Lone Tree", "Lone Tree",
+                "2026-09-14", "2026-09-18"));
+
+        assertThat(options.choicesAt(NOW).checkIns())
+                .singleElement()
+                .extracting(TransferEndpointOption::firstDay, TransferEndpointOption::lastDay,
+                            TransferEndpointOption::leg)
+                .containsExactly("2026-09-14", "2026-09-18", false);
+    }
+
+    @Test
+    void aFlightLegCoversItsOneDayAndIsHeldToItsTime() {
+        given(flight("SFO", "DEN", "2026-09-14 08:00", "2026-09-14 11:30"));
+
+        assertThat(options.choicesAt(NOW).arrivals())
+                .singleElement()
+                .extracting(TransferEndpointOption::firstDay, TransferEndpointOption::lastDay,
+                            TransferEndpointOption::leg)
+                .containsExactly("2026-09-14", "2026-09-14", true);
     }
 
     /**
@@ -433,11 +460,11 @@ class GroundTransferEndpointOptionsTest {
         assertThat(choices.conferenceStarts()).containsExactly(new TransferEndpointOption(
                 "conference:" + conf.id(),
                 "Craft Conf — Denver · starts Tue Sep 15, 8:00 AM",
-                "Denver", "2026-09-15", "08:00"));
+                "Denver", "2026-09-15", "08:00", "2026-09-15", "2026-09-17", false));
         assertThat(choices.conferenceEnds()).containsExactly(new TransferEndpointOption(
                 "conference:" + conf.id(),
                 "Craft Conf — Denver · ends Thu Sep 17, 6:00 PM",
-                "Denver", "2026-09-17", "18:00"));
+                "Denver", "2026-09-17", "18:00", "2026-09-15", "2026-09-17", false));
     }
 
     private static GatheringPlanned gathering(GatheringId id, String title, String venue,

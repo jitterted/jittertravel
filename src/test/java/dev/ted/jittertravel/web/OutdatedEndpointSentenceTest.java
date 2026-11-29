@@ -116,6 +116,53 @@ class OutdatedEndpointSentenceTest {
                 .isEqualTo(sentence);
     }
 
+    /**
+     * The line under the end on the Change form ({@code docs/mockups/ChangeGroundTransfer.html} C):
+     * the card's sentence turned to sit under the end it belongs to, with a full stop, because it is
+     * a line of prose rather than a title.
+     */
+    static Stream<Arguments> everyLineUnderAnEnd() {
+        return Stream.of(
+                row(Kind.HOTEL, TransferSide.DESTINATION, "Motel One Berlin-Alexanderplatz", 20,
+                    new EndpointGone(EndpointGone.How.CANCELLED),
+                    "Was Motel One Berlin-Alexanderplatz, which was canceled."),
+                row(Kind.FLIGHT_ARRIVAL, TransferSide.ORIGIN, "LH 1234", 20,
+                    new EndpointGone(EndpointGone.How.REBOOKED),
+                    "Was Flight LH 1234, which was rebooked onto other flights."),
+                row(Kind.CONFERENCE, TransferSide.DESTINATION, "Dev Summit", 24,
+                    new EndpointGone(EndpointGone.How.NO_LONGER_ON_THE_SCHEDULE),
+                    "Was Dev Summit, which is no longer on the schedule."),
+                row(Kind.HOTEL, TransferSide.ORIGIN, "Leonardo Hotel Berlin Mitte", 23,
+                    new EndpointDaysMoved(LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 22)),
+                    "Now checks out Sun, Nov 22."),
+                row(Kind.HOTEL, TransferSide.DESTINATION, "Leonardo Hotel Berlin Mitte", 20,
+                    new EndpointDaysMoved(LocalDate.of(2026, 11, 21), LocalDate.of(2026, 11, 23)),
+                    "Now checks in Sat, Nov 21."),
+                row(Kind.CONFERENCE, TransferSide.DESTINATION, "Dev Summit", 24,
+                    new EndpointDaysMoved(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 11, 27)),
+                    "Now runs Nov 26–27."),
+                row(Kind.GATHERING, TransferSide.DESTINATION, "Berlin Crafters Meetup", 20,
+                    new EndpointDaysMoved(LocalDate.of(2026, 11, 21), LocalDate.of(2026, 11, 21)),
+                    "Now starts Sat, Nov 21."),
+                row(Kind.TRAIN_ARRIVAL, TransferSide.ORIGIN, "ICE 571", 23,
+                    new EndpointTimeMoved(berlin(23, 16, 0), berlin(23, 18, 10), EndpointMove.NO_LONGER_FITS_THE_RIDE),
+                    "Now arrives 6:10 PM, after this transfer leaves."),
+                row(Kind.FLIGHT_ARRIVAL, TransferSide.ORIGIN, "LH 1234", 20,
+                    new EndpointTimeMoved(berlin(20, 18, 0), berlin(20, 15, 0), EndpointMove.MOVED_THE_SAME_DAY),
+                    "Now arrives 3:00 PM instead of 6:00 PM."),
+                row(Kind.GATHERING, TransferSide.DESTINATION, "Berlin Crafters Meetup", 20,
+                    new EndpointPlaceMoved("Mitte Hall", MITTE_HALL, "c-base",
+                                           new Address("Rungestr. 20", "Berlin", "", "", "DE", "Berlin")),
+                    "Was Mitte Hall. Save to go to the new venue."));
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("everyLineUnderAnEnd")
+    void underTheEndItSaysWhatHappenedToIt(OutdatedTransferEndpoint outdated, String line) {
+        assertThat(OutdatedEndpointSentence.underTheEnd(outdated))
+                .isEqualTo(line);
+    }
+
     /** A ride on the given day of Nov 2026, 9:00 to 9:45 AM in Berlin. */
     private static Arguments row(Kind kind, TransferSide side, String name, int rideDay,
                                  OutdatedTransferEndpoint.Reason reason, String sentence) {

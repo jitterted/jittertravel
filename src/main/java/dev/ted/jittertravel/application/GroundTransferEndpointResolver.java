@@ -150,6 +150,26 @@ public class GroundTransferEndpointResolver {
     }
 
     /**
+     * The token the option an end was picked from carries: the inverse of what {@link #resolveOrigin}
+     * and {@link #resolveDestination} read, kept beside them so the two cannot drift. The Change form
+     * opens on it. An end pointing at nothing has no option to open on.
+     *
+     * @param airportCode the end's airport code, which a flight's token names; ignored otherwise
+     */
+    public static Optional<String> tokenOf(EndpointSource source, String airportCode) {
+        return Optional.ofNullable(switch (source.kind()) {
+            case NONE -> null;
+            case HOTEL -> HOTEL_PREFIX + source.id();
+            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE -> AIRPORT_PREFIX + airportCode + ":" + source.id();
+            case TRAIN_ARRIVAL -> TRAIN_PREFIX + source.id() + ARRIVAL_SUFFIX;
+            case TRAIN_DEPARTURE -> TRAIN_PREFIX + source.id() + DEPARTURE_SUFFIX;
+            case GATHERING -> GATHERING_PREFIX + source.id();
+            case CONFERENCE -> CONFERENCE_PREFIX + source.id();
+            case PRIVATE_EVENT -> PRIVATE_EVENT_PREFIX + source.id();
+        });
+    }
+
+    /**
      * The part of a token that names the place, with an airport's leg dropped — what the
      * two-different-places rule compares, because landing at DEN on one flight and leaving from DEN
      * on another is still a transfer that goes nowhere. {@code null} comes back unchanged.

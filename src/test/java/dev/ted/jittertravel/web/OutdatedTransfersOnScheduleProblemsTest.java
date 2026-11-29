@@ -64,16 +64,22 @@ class OutdatedTransfersOnScheduleProblemsTest {
 
     // --- The fix ---------------------------------------------------------------------------------
 
-    /** Slice 4 offers Cancel transfer alone; Change and Still fine arrive with their own slices. */
+    /**
+     * Slice 5: Change transfer joins ahead of Cancel transfer (mockup ChangeGroundTransfer A);
+     * Still fine arrives last with its own slice (5b).
+     */
     @Test
-    void theFixIsCancelTransferCarryingItsProblem() {
+    void theFixesAreChangeThenCancelEachCarryingTheProblem() {
         List<ProblemFix> fixes = ProblemFix.forProblem(HOTEL_CANCELLED, LinkOrigin.PROBLEM_LIST);
 
         assertThat(fixes)
                 .extracting(ProblemFix::label)
-                .containsExactly("Cancel transfer");
-        assertThat(fixes.getFirst().href())
-                .as("the existing cancel page, with the banner's problem and the way back")
+                .containsExactly("Change transfer", "Cancel transfer");
+        assertThat(fixes.get(0).href())
+                .as("the change form, with the banner's problem and the way back")
+                .startsWith("/ground-transfers/" + RIDE.id() + "/change?problem=outdated")
+                .endsWith("&from=problems-list");
+        assertThat(fixes.get(1).href())
                 .startsWith("/ground-transfers/" + RIDE.id() + "/cancel?problem=outdated")
                 .endsWith("&from=problems-list");
     }
@@ -134,6 +140,7 @@ class OutdatedTransfersOnScheduleProblemsTest {
                           + "<div class=\"problem-detail\">Palace tour → Motel One Berlin-Alexanderplatz</div>")
                 .contains(">Fri, Nov 20, 4:00</time>&ndash;<time")
                 .contains(">5:00 PM</time>")
+                .contains(">Change transfer &rarr;</a>")
                 .contains(">Cancel transfer &rarr;</a>");
     }
 

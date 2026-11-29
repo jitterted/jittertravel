@@ -1,12 +1,16 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
 import dev.ted.jittertravel.application.ScheduleProblem;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -67,11 +71,40 @@ public class ProblemContextLookup {
         return new ProblemContextView(
                 band.marker().cssModifier(),
                 band.title(),
-                band.detail(),
+                detail(problem, band),
                 causesAround(band),
                 origin.backLabel(),
                 origin.backHrefOn(day));
     }
+
+    /**
+     * The band's detail, word for word — except on an outdated ride, the one banner that adds to the
+     * band (D2g B, Ted 2026-11-27). The band carries the route alone, its day being its column; the
+     * banner sits above the form that changes the ride, so it says what the ride is now:
+     * "Currently: Palace tour → Motel One Berlin-Alexanderplatz · Fri, Nov 20, 4:00–5:00 PM".
+     * The times are written the way the Schedule Problems card writes them.
+     */
+    private static String detail(ScheduleProblem problem, ProblemBand band) {
+        if (problem instanceof OutdatedTransferEndpoint outdated) {
+            return "Currently: " + outdated.route() + " · " + rideTimes(outdated);
+        }
+        return band.detail();
+    }
+
+    /** The first time drops its AM/PM when both share one, as on the card. */
+    private static String rideTimes(OutdatedTransferEndpoint outdated) {
+        LocalDateTime departs = outdated.departsAt().localDateTime();
+        LocalDateTime arrives = outdated.arrivesAt().localDateTime();
+        boolean sameHalfOfTheDay = departs.getHour() / 12 == arrives.getHour() / 12;
+        return departs.format(sameHalfOfTheDay ? DAY_AND_CLOCK : DAY_AND_TIME)
+               + "–" + arrives.format(TIME);
+    }
+
+    private static final DateTimeFormatter DAY_AND_CLOCK =
+            DateTimeFormatter.ofPattern("EEE, MMM d, h:mm", Locale.ENGLISH);
+    private static final DateTimeFormatter DAY_AND_TIME =
+            DateTimeFormatter.ofPattern("EEE, MMM d, h:mm a", Locale.ENGLISH);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
 
     /**
      * What the schedule holds over the problem's own days, widened by a day at each end.

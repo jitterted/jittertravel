@@ -2,8 +2,11 @@
 
 *Status: planned 2026-11-17 (Ted). Built 2026-11-27: slices 1–2 (`fce2ad3`), the day rule of D2a
 (`2469bb6`), slice 3 (`4e246b2`) and slice 4 (the "Outdated Ground Transfers" section, first on the
-page by Ted's choice, and the problem-calendar band; Cancel transfer is its only fix until slice 5).
-Slice 5 is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
+page by Ted's choice, and the problem-calendar band). Slice 5 built 2026-11-27: `GroundTransferChanged`
+and Change Ground Transfer at `/ground-transfers/{id}/change` (D2g, mockup
+`mockups/ChangeGroundTransfer.html`), Change transfer ahead of Cancel transfer on the card, and the
+pencil then bin on the itinerary and calendar. Nothing is pushed yet (Ted: push after slice 5);
+slice 5b (Still fine) is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
 (all five parts approved 2026-11-17; it is the spec for every word on these surfaces). Talk write-up of the bug:
 `docs/talks/TheFactYouDidntWriteDown.md`.*
 
@@ -51,6 +54,7 @@ canceled or moved after the transfer is planned.
 | D2d | **"Still fine" is a one-tap fix** (Ted, 2026-11-27), beside Change transfer and Cancel transfer: Ted says the longer wait is fine and the report goes away. It records an event of its own that makes the endpoint's current time the new time as planned. **Its own event, never a `GroundTransferChanged` that changes nothing** (Ted, 2026-11-27): accepting a moved endpoint is a different intention from editing the ride, and a no-op change would put the wrong fact in the log for anyone tracing why the report went away. Offered **only** for a time moved more than 2 hours that the ride still fits **on the same calendar day** (the endpoint's own zone): for an endpoint gone, on the wrong side of the ride, off its days or at a new place it would be false, and **a move onto another day is withheld** (Ted, 2026-11-27: *try to prevent mistakes for choices that are no longer reasonable*; a ride waiting a day for a flight almost certainly is one). The edge was accepted with it: a flight planned for 12:30 AM that moves to 10:00 PM the evening before is another day, so no Still fine. Change transfer stays as the deliberate way to keep such a ride. The rule is `EndpointSource.moveOf` → `EndpointMove.canBeKeptAsItIs()`, in the domain because the Still fine POST must refuse what the page would not offer. Wording and placement wait on mockup M7. |
 | D2e | **Names** (Ted, 2026-11-27): the section is **"Outdated Ground Transfers"**, replacing M1's approved "Stale Ground Transfers". In code the problem is `OutdatedTransferEndpoint`, with reasons `EndpointGone`, `EndpointDaysMoved`, `EndpointTimeMoved` and `EndpointPlaceMoved`. "Stale" and "off its day" are retired from this plan's vocabulary. On the problem calendar the band's title is the card's sentence and its detail line the route. |
 | D2f | **Mockup M7 approved** (Ted, 2026-11-27). A time moved more than two hours reads **"{thing} now arrives 3:00 PM instead of 6:00 PM"** ("leaves", "starts", "ends" by end; a move onto another day names both days: "now arrives Thu, Nov 19, 6:00 PM instead of Fri, Nov 20"). **✓ Still fine** (a plain ✓, the app's existing "this is OK" mark, over the ✅ emoji) is a solid button placed last, after Change transfer and Cancel transfer, on the Schedule Problems card **and on the owner's itinerary strip**; family sees no control. After the tap the page comes back where it was with a green line in the card's slot: "Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM." On the problem calendar the band's fixes sit behind its Fix ▾ chip, Still fine last. |
+| D2g | **Mockup `ChangeGroundTransfer.html` approved** (Ted, 2026-11-27), settling what M5 left open. **A:** the transfer card gets a pencil, then the bin, as flights, trains and hotels have. On the Schedule Problems card, Change transfer comes before Cancel transfer. **B:** the Change form's banner adds a second line, "Currently: *route · day, times*". The calendar band stays sentence + route (D2e), so this is the one banner whose second line is not the band's detail. **C:** the line under each end is approved as drawn, in every case. A gone end starts empty with "Was X, which was canceled." (or "rebooked", "no longer on the schedule"). A moved end stays selected with "Now checks out Sun, Nov 22." A moved venue reads "Was Mitte Hall. Save to go to the new venue." An end with nothing wrong reads "Unchanged." A ride planned before references has both ends empty, each with "Was Palace tour. Pick it again so a later change to it is noticed." **D:** picking a new end keeps the current times when they still fit it and moves only a time the new end makes impossible. That is **not** what the plan form's script does: on the mockup's example it would turn a 4:00–5:00 PM ride into 2:15–3:00 PM, before the tour ends. **E:** saving follows the plan form's rules, with each error under its own input and no count banner. |
 | D3 | **No backfill.** Old transfers have no reference and are never reported. After the rollout, Ted cancels and re-plans every upcoming transfer by hand (a `Pre-Push-Tasks.md` box). As of the 2026-11-15 backup that is seq 242 (Nov 20) and seq 255 (Nov 25). A confirmed backfill was considered: a new event, a command, an admin page and a one-off task, to link four ends. Rejected as not worth it. |
 | D4 | **Three surfaces:** a new problem on `/schedule-problems` (M1), a consequence line on the cancel pages (M2), and a strip on the transfer's card on `/itinerary` (M3). |
 | D5 | **The plan form refuses a time its leg contradicts** (M4). "Otherwise I might accidentally put in the wrong time for the transfer and that's what I see in my calendar." Strict: no margin. |
@@ -261,16 +265,18 @@ The plan form with the transfer's values filled in, at `/ground-transfers/{id}/c
 - An end that is **gone** is left empty ("Choose a place…"), with "Was *name*, which was canceled."
   under it. An end that **moved** stays selected, with "Now checks out Sun, Nov 22" (or the like)
   under it.
-- Picking a new end fills in only a time that would otherwise be wrong, as the plan form's script
-  does today.
+- Picking a new end keeps the current times when they still fit it, and moves only a time the new
+  end would make impossible. This is **not** the plan form's script, which refills the times on
+  every pick (D2g).
+- Every end has a line under it, in every case, as `mockups/ChangeGroundTransfer.html` C draws
+  them (D2g).
 - The button is **Save changes**, matching Change Hotel and Change Train.
 - New route: OWNER-only in `SecurityConfig` and a row in `AuthorizationMatrixTest`, in the same
   change.
 
-**A consequence to settle when building, not now:** the transfer card on `/itinerary` and the
-calendar puts a cancel bin in the pencil's slot, because there was no edit page. With M5 it should
-get a pencil like every other kind. The "action affordances never move" rule decides where the bin
-goes.
+**Settled (D2g A):** the transfer card on `/itinerary` and the calendar gets a pencil, then the
+bin, like every other kind. Until now the bin sat in the pencil's slot, because there was no edit
+page.
 
 ## Redaction
 
@@ -291,6 +297,10 @@ which must read exactly what its `Planned` branch reads.
 
 Note that a Change on an old transfer *does* add the references, since the form resolves both ends
 again, so "change" is enough once M5 has shipped.
+
+**Removed before the push, 2026-11-28 (Ted):** both rides it named were past by then and no other
+transfer was still to come, so there was nothing left to re-pick. A transfer planned from now on
+records its ends when they are picked.
 
 ## Tests
 

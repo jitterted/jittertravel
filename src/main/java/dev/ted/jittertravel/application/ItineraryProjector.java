@@ -94,12 +94,8 @@ public class ItineraryProjector implements EventStreamConsumer {
                         e.speaking(), e.infoUrl(), e.startsAt(), e.endsAt()));
                 case PrivateEventPlanned e -> privateEventEntries.put(e.privateEventId(), toPrivateEventEntry(e));
                 case PrivateEventCancelled(PrivateEventId privateEventId, String _) -> privateEventEntries.remove(privateEventId);
-                case GroundTransferPlanned e -> {
-                    groundTransferEntries.put(e.groundTransferId(), toGroundTransferEntry(e));
-                    transferLegs.put(e.groundTransferId(), new Leg(
-                            Place.of(e.origin()), e.departsAt(),
-                            Place.of(e.destination()), e.arrivesAt()));
-                }
+                case GroundTransferPlanned e -> putGroundTransfer(e);
+                case GroundTransferChanged e -> putGroundTransfer(e);
                 case GroundTransferCancelled e -> {
                     groundTransferEntries.remove(e.groundTransferId());
                     transferLegs.remove(e.groundTransferId());
@@ -363,7 +359,14 @@ public class ItineraryProjector implements EventStreamConsumer {
      * Anchored on the departure alone: a transfer takes both ends' times from one zone and is a
      * short hop, so unlike a flight or a train it never needs a second, arrival-day entry.
      */
-    private GroundTransferItineraryEntry toGroundTransferEntry(GroundTransferPlanned e) {
+    private void putGroundTransfer(GroundTransferSnapshot e) {
+        groundTransferEntries.put(e.groundTransferId(), toGroundTransferEntry(e));
+        transferLegs.put(e.groundTransferId(), new Leg(
+                Place.of(e.origin()), e.departsAt(),
+                Place.of(e.destination()), e.arrivesAt()));
+    }
+
+    private GroundTransferItineraryEntry toGroundTransferEntry(GroundTransferSnapshot e) {
         return new GroundTransferItineraryEntry(
                 e.groundTransferId(),
                 transferLabel.ownerLabel(e.originAirportCode(), e.originName(), e.origin()),

@@ -674,6 +674,13 @@ public class EventSourcingConfig {
         return new CancelGroundTransfer(commandExecutor);
     }
 
+    /** Folds existence from the event stream like {@link CancelGroundTransfer}; resolves ends like planning. */
+    @Bean
+    public ChangeGroundTransfer changeGroundTransferApplicationService(
+            CommandExecutor commandExecutor, GroundTransferEndpointResolver endpointResolver) {
+        return new ChangeGroundTransfer(commandExecutor, endpointResolver);
+    }
+
     @Bean
     public CalendarAggregator calendarAggregator(ConferenceCalendarProjector conferenceCalendarProjector,
                                                  FlightCalendarProjector flightCalendarProjector,

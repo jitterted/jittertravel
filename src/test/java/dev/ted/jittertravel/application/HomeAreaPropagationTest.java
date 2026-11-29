@@ -131,6 +131,27 @@ class HomeAreaPropagationTest {
                 .isEmpty();
     }
 
+    /** What /home-area lists: the added places in the order they were added, as they were spelt. */
+    @Test
+    void theAddedPlacesAreListedInTheOrderTheyWereAdded() {
+        ScheduleGapProjector projector = projectorWith(
+                added("Redwood Shores"), added("San Leandro"), added("Sunnyvale"), removed("san leandro"));
+
+        assertThat(projector.addedHomePlaces())
+                .containsExactly("Redwood Shores", "Sunnyvale");
+        assertThat(projector.configuredHomeCities())
+                .as("listed separately, as configured")
+                .containsExactly("San Francisco", "San Jose", "Oakland");
+    }
+
+    @Test
+    void addingAPlaceTwiceListsItOnce() {
+        ScheduleGapProjector projector = projectorWith(added("Redwood Shores"), added("redwood shores"));
+
+        assertThat(projector.addedHomePlaces())
+                .hasSize(1);
+    }
+
     /** Probe C. */
     @Test
     void addingThePlaceToTheHomeAreaClearsEveryProblemAndTheAwayBand() {

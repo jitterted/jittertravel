@@ -57,6 +57,11 @@ public class HomeCities {
         return new HomeCities(all);
     }
 
+    /** The cities as configured, trimmed, in their configured order and casing. */
+    public List<String> configured() {
+        return asConfigured;
+    }
+
     public boolean includes(String city) {
         return city != null && cities.contains(city.trim().toLowerCase());
     }

@@ -102,6 +102,12 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     // the problems, which include it.
     private volatile List<OutdatedTransferEndpoint> cachedOutdatedEndpoints = List.of();
 
+    // The sixth and seventh: the home area as of this batch, for the add page's "This clears" list,
+    // and the places added to it, for /home-area. Copied here because addedHomePlaces is only safe
+    // to touch on the handle() thread.
+    private volatile HomeCities cachedHomeArea;
+    private volatile List<String> cachedAddedHomePlaces = List.of();
+
     public ScheduleGapProjector(AirportCityResolver cityResolver) {
         this(cityResolver, new HomeCities(List.of()));
     }
@@ -109,6 +115,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     public ScheduleGapProjector(AirportCityResolver cityResolver, HomeCities homeCities) {
         this.cityResolver = cityResolver;
         this.homeCities = homeCities;
+        this.cachedHomeArea = homeCities;
     }
 
     @Override
@@ -265,6 +272,24 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         cachedContext = computeContext();
         cachedAwayDays = Set.copyOf(timeline.awayDays());
         cachedHomeByLastFact = Collections.unmodifiableNavigableMap(timeline.homeByLastFactOfDay());
+        cachedHomeArea = homeArea();
+        cachedAddedHomePlaces = List.copyOf(addedHomePlaces.values());
+    }
+
+    /**
+     * The places Ted added to his home area and has not removed, in the order he added them, with
+     * the spelling he added them with. For {@code /home-area}, which lists them with Remove.
+     */
+    public List<String> addedHomePlaces() {
+        return cachedAddedHomePlaces;
+    }
+
+    /**
+     * The home cities from {@code jittertravel.home-cities}, which {@code /home-area} lists as
+     * configured: part of the home area, but not removable from inside the app.
+     */
+    public List<String> configuredHomeCities() {
+        return homeCities.configured();
     }
 
     /**
@@ -374,7 +399,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
      */
     public List<ScheduleProblem> clearedByAddingToHomeArea(String place, Instant now) {
         Place added = new Place(place);
-        HomeCities homeArea = homeArea();
+        HomeCities homeArea = cachedHomeArea;
         return problems(now).stream()
                 .filter(problem -> switch (problem) {
                     case ScheduleProblem.MissingHotel missingHotel -> new Place(missingHotel.city()).matches(added);

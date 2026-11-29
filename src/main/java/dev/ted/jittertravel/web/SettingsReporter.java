@@ -284,7 +284,8 @@ final class SettingsReporter {
                         "\"production\" when hosted, \"local\" otherwise."),
                 new Row("jittertravel.home-cities", "Home cities", Level.NEUTRAL, null,
                         in.homeCities().isBlank() ? "none" : in.homeCities(), null,
-                        "No hotel is needed for nights spent in these cities."),
+                        "No hotel is needed for nights spent in these cities, or in places added to the home area.",
+                        "/home-area", "Home area →"),
                 new Row("jittertravel.today.fallback-zone", "Fallback time zone", Level.NEUTRAL, null,
                         in.fallbackZone(), null,
                         "Used for \"today\" when the browser has not reported its own zone.")));

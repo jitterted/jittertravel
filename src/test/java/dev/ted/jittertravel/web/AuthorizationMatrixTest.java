@@ -128,6 +128,8 @@ class AuthorizationMatrixTest {
                 // A "Home area" fix's page. The place says roughly where Ted lives, and the page
                 // lists problems from the OWNER-only report (docs/HomeAreaPlan.md D5).
                 arguments("/home-area/add?place=Redwood+Shores", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
+                // The list itself: every added place, which says roughly where Ted lives (D5).
+                arguments("/home-area",            Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 arguments("/booked-flights",       Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 arguments("/booked-flights/abc",   Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // Two segments past the id, so neither "/booked-flights/*" nor

@@ -7,8 +7,9 @@
 > fold (`HomeCities.including`), and the hotel-night away rule (`ScheduleTimeline.inAHotelOvernight`),
 > pinned by `HomeAreaPropagationTest`. **Slice 2 built 2026-11-28**: "Home area" on missing
 > hotels (Q9 took it off travel gaps, the same day), the `/home-area/add` page
-> (`AddToHomeAreaController`), and the calendar band rule of chips up to three (Q3). **Next: slice
-> 3** — nothing can remove a place yet — then slice 4, a gap into home after a break (Q10).
+> (`AddToHomeAreaController`), and the calendar band rule of chips up to three (Q3). **Slice 3
+> built 2026-11-28**: `/home-area` with Remove (`HomeAreaController`), linked from the Settings
+> home-cities row. **Next: slice 4**, a gap into home after a break (Q10).
 
 ## Context
 

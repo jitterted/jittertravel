@@ -514,6 +514,12 @@ public class EventSourcingConfig {
         return new AddToHomeArea(commandExecutor);
     }
 
+    /** The way back from a "Home area" tap (HomeAreaPlan D4); no fold, like adding. */
+    @Bean
+    public RemoveFromHomeArea removeFromHomeArea(CommandExecutor commandExecutor) {
+        return new RemoveFromHomeArea(commandExecutor);
+    }
+
     /**
      * No projector dependency, for the same reason as {@link CancelGroundTransfer} below:
      * {@link CancelPrivateEvent} folds its one decision fact from the event stream (R1), not from a

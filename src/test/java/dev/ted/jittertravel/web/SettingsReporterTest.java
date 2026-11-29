@@ -337,6 +337,14 @@ class SettingsReporterTest {
     }
 
     @Test
+    void theHomeCitiesRowLinksToTheHomeArea() {
+        SettingsReport.Row homeCities = row(report(healthy()), "jittertravel.home-cities");
+
+        assertThat(homeCities.linkHref()).isEqualTo("/home-area");
+        assertThat(homeCities.linkText()).isEqualTo("Home area →");
+    }
+
+    @Test
     void noRowAnywhereContainsAWholeSecret() {
         SettingsReport report = report(healthy());
 

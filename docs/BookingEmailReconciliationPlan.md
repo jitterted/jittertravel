@@ -204,7 +204,9 @@ prompt. The ten senders above, and the ones Ted cannot recall, then arrive one h
 through the mechanism the feature exists to provide, each tested against a redacted real email
 (D14). Writing them first would mean writing them from guesses about templates.
 
-0. **Probe — built 2026-11-24, unpushed.** Before anything is designed around Brevo, a real
+0. **Probe — built 2026-11-24, live 2026-11-28:** the first real delivery (a hotel confirmation
+   forwarded by hand to `hotel@inbound.jittertravel.com`) arrived at 00:50:09 UTC on 2026-11-29;
+   the questions below are not yet answered from it. Before anything is designed around Brevo, a real
    delivery shows what it sends. `POST /inbound/brevo/{token}` (`InboundEmailProbeController`)
    accepts anything with the right token and 404s otherwise; the last ten deliveries are kept **in
    memory only**, never logged, never in the database, forgotten on restart, and shown OWNER-only on

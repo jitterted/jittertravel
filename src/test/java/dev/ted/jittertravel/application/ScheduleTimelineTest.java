@@ -420,6 +420,27 @@ class ScheduleTimelineTest {
                     .containsExactly(tuple("Oakland", "Amsterdam"));
         }
 
+        /**
+         * An added place is named for home only when home has a name. With nothing configured,
+         * {@code primaryCity()} is blank, and naming the place for it would leave a gap with no city
+         * at that end and a Book flight link prefilled with nothing, so the place keeps its own.
+         */
+        @Test
+        void withNoHomeConfiguredAnAddedPlaceKeepsItsOwnName() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("dev2next", "Denver", "2027-03-02 09:00", "2027-03-04 17:00"),
+                            occupancy("JavaOne", "Redwood Shores", "2027-03-06 09:00", "2027-03-08 17:00"),
+                            occupancy("Devoxx", "Amsterdam", "2027-03-10 09:00", "2027-03-12 17:00")),
+                    List.of(), new HomeCities(List.of()).including(List.of("Redwood Shores")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity)
+                    .containsExactly(tuple("Denver", "Redwood Shores"),
+                                     tuple("Redwood Shores", "Amsterdam"));
+        }
+
         @Test
         void aBreakWithHomeAtOneEndIsAlreadyOneJourneyAndIsNotSplit() {
             // He flies home from Potsdam in November and to Stockholm in February, and only the

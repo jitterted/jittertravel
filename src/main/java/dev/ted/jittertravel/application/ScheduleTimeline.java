@@ -482,10 +482,14 @@ class ScheduleTimeline {
                 destination.city(), destination.country(), arrival.moment(), homeEnd);
     }
 
-    /** An added place as home, by the primary city; anything else as it is. */
+    /**
+     * An added place as home, by the primary city; anything else as it is. With no home configured,
+     * home has no name ({@link HomeCities#isEmpty()}), so the place keeps its own rather than
+     * becoming a blank end.
+     */
     private Whereabouts namedForHome(Whereabouts whereabouts) {
         // Home is configured as a city name alone, so a home end has no country to carry.
-        return homeCities.isAdded(whereabouts.city())
+        return !homeCities.isEmpty() && homeCities.isAdded(whereabouts.city())
                 ? new Whereabouts(homeCities.primaryCity(), "")
                 : whereabouts;
     }

@@ -13,7 +13,10 @@
 > on the day the trip ended (`ScheduleTimeline.gapsLeaving`/`tripHome`). Checked against the
 > 2026-11-26 production backup: no current gap changes; with Redwood Shores added, "Rust →
 > Redwood Shores, Mar 4 → Mar 23" becomes "Rust → San Francisco, Mar 4". Its mirror, a gap
-> leaving an added place, is named for home too (Q11).
+> leaving an added place, is named for home too (Q11). **Q12 built 2026-11-28**: a gap into an
+> added place within a trip points at home too, and every gap's home end is titled "Home" on the
+> problem displays (`ProblemBand.route`). Where Q9 changed it, `mockups/HomeAreaOptionA.html`
+> overrides `mockups/HomeArea.html`.
 
 ## Context
 
@@ -187,9 +190,10 @@ is no typed word either.
     `Book hotel →` · `Home area →`. On the calendar the band stops being one big link and carries
     **two chips**, each its own link. The chips **wrap** inside the band when they do not fit, and
     that happens on a one-night band (one day column, about 115px on the iPad in portrait): the
-    band grows taller rather than turning into a menu. That is a change to
-    `ProblemCalendarViewBuilder.renderBandSegment`, which today turns any band with 2+ fixes into
-    a menu. The new rule there is links up to three, and a menu above that.
+    band grows taller rather than turning into a menu. That changed
+    `ProblemCalendarViewBuilder.renderBandSegment`, which until slice 2 turned any band with 2+
+    fixes into a menu. The rule there is now chips up to three, and a menu above that
+    (`ProblemFix.MENU_THRESHOLD`, shared with the list cards).
 - **Q4 — Label "Home area"**, the same on both problems. It is shortened from "In my home area" (Ted:
   "of course it's 'my' home area, because I'm the one clicking links").
 - **Q5 — The configured cities stay in config.** The home area is the configured cities plus the
@@ -245,6 +249,9 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
     city names.
   - `MissingTravel` carries `homeEnd` again (Q7's approach), set by the timeline, because the
     titles now read it.
+  - *Guarded, found in the pre-push review:* with no home city configured, home has no name to
+    point at, so an added place keeps its own ("Denver → Redwood Shores"). Without the guard the
+    gap read "Denver → " with a blank city for Book flight to prefill.
 
 ## Slices
 
@@ -266,4 +273,5 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
    `ScheduleGapProjectorTest` are the ones to watch. Once it lands,
    `ScheduleGapProjector.clearedByAddingToHomeArea`'s javadoc loses its known exception.
 
-The mockup is `mockups/HomeArea.html`, and it is the spec for slices 2 and 3. 
+The mockup is `mockups/HomeArea.html`, and it is the spec for slices 2 and 3, except where Q9
+took "Home area" off travel gaps: there `mockups/HomeAreaOptionA.html` is the spec.

@@ -92,7 +92,7 @@ Two channels, chosen together:
 
 - **An amber problem on `/schedule-problems`** ("Hotel email not accounted for: Holiday Inn – the
   niu, Mannheim"), so it appears among the other problems and on the problem calendar. It is a new
-  `ScheduleProblem` variant, so `ProblemRef` needs a key for it (the switch is exhaustive) and its
+  `ScheduleProblem` variant, so `ProblemKey` needs a key for it (the switch is exhaustive) and its
   fix links lead to D4's three outcomes.
 - **An email to Ted** when an email is still unhandled after a delay, one message listing every
   unhandled email. Its exact wording needs Ted's approval before commit, and it needs a card on
@@ -106,7 +106,7 @@ An amber row on `/schedule-problems`, "Cancelled by email but still booked here:
 niu, Potsdam", with a fix link to that stay's cancel page. Linking **does not** record the
 cancellation itself: one tap doing two things means a wrong link (Potsdam for Mannheim, the exact
 confusion behind this plan) cancels the wrong stay in the app. Another `ScheduleProblem` variant,
-with its own `ProblemRef` key.
+with its own `ProblemKey` key.
 
 ### D9 — Existing bookings are backfilled by forwarding them by hand, once (O5, 2026-11-24)
 

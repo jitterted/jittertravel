@@ -413,8 +413,10 @@ week-grid cell that is one day wide — not a card with a whole column to itself
 survive, it still needs a **visible affordance**: a control that only reveals itself to someone who
 already knows to click is a hidden affordance, which this project does not ship. Worked examples:
 `ScheduleProblemsRenderer.fixSlot` (links up to three, menu above), and
-`ProblemCalendarViewBuilder.renderBandSegment` (one fix makes the whole band a link; several keep
-the menu, and either way a `Fix ▾`/named chip on the band's face says the action is there).
+`ProblemCalendarViewBuilder.renderBandSegment` (one fix makes the whole band a link with a named
+chip; two or three are chips, each its own link, wrapping inside a narrow band; above three the band
+is a menu with a `Fix ▾` chip on its face — the same threshold, `ProblemFix.MENU_THRESHOLD`, for
+both surfaces).
 
 **A fourth rule, and it is absolute: never have an affordance that relies on `:hover`** (Ted,
 2026-09-04). A control's visible sign of being a control must be there when nothing is pointing at
@@ -522,9 +524,9 @@ a second tab to re-read the report he had just left (2026-08-21). Full reasoning
    wiring is an advice no controller mentions and nothing else would notice.
 3. Keep the route **OWNER-only**. The banner prints hotel cities, gathering names and exact arrival
    times — the content of a report `SecurityConfig` gates at OWNER. This is a standing condition on
-   all six current targets, not a one-time check.
+   every target in `TEMPLATE_FOR_PATH`, not a one-time check.
 
-**The link carries a reference, never the words.** `ProblemRef` derives the key from the problem's
+**The link carries a reference, never the words.** `ProblemKey` derives the key from the problem's
 own content in an exhaustive switch (problems have no id — they are recomputed from events every
 batch), so a new `ScheduleProblem` variant cannot be added without deciding how it is referenced. A
 key matching nothing — hand-edited, bookmarked, or naming a problem since fixed — renders **no

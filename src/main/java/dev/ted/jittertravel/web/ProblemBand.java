@@ -151,16 +151,6 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
     }
 
     /**
-     * A gap between two cities covers the days from the arrival that stranded you to the departure
-     * you have to make. Each end is read in <em>its own</em> zone, because that is the day the
-     * traveller is living at that end.
-     * <p>
-     * The two ends can come out in the wrong order — a Tokyo morning arrival and a San Francisco
-     * evening departure are ordered one way as instants and the other way as local dates — so the
-     * band is placed across the span of both rather than from one to the other, which would render
-     * as nothing at all.
-     */
-    /**
      * A gap's two ends as the problem displays name them, with a home end read as "Home"
      * (docs/HomeAreaPlan.md Q12): the home cities are interchangeable by design, so naming one of
      * them claims a precision the gap does not have. Only the words change. The gap still carries
@@ -174,6 +164,16 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
         return from + " → " + to;
     }
 
+    /**
+     * A gap between two cities covers the days from the arrival that stranded you to the departure
+     * you have to make. Each end is read in <em>its own</em> zone, because that is the day the
+     * traveller is living at that end.
+     * <p>
+     * The two ends can come out in the wrong order — a Tokyo morning arrival and a San Francisco
+     * evening departure are ordered one way as instants and the other way as local dates — so the
+     * band is placed across the span of both rather than from one to the other, which would render
+     * as nothing at all.
+     */
     private static ProblemBand travelBand(ScheduleProblem.MissingTravel missingTravel) {
         LocalDate arrivalDay = missingTravel.arrivedAt().localDateTime().toLocalDate();
         LocalDate departureDay = missingTravel.nextDepartureAt().localDateTime().toLocalDate();

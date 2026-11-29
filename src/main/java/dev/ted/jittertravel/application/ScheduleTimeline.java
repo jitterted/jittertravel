@@ -461,9 +461,20 @@ class ScheduleTimeline {
                 homeCities.primaryCity(), "", lastMoment);
     }
 
+    /**
+     * One missing journey, from where he was to where he is next needed. Leaving home, the window is
+     * the single moment he is needed: time at home is not part of the problem. Leaving a place
+     * <em>added</em> to the home area, the gap is named for home rather than for the place (Q11 of
+     * {@code docs/HomeAreaPlan.md}): he leaves from home, and Redwood Shores has no airport for a
+     * Book flight link to prefill. A configured city keeps its own name, being one of home's own.
+     */
     private ScheduleProblem.MissingTravel gapLeaving(Whereabouts from, ZonedTimestamp lastMoment, Point arrival) {
         ZonedTimestamp windowStart = homeCities.includes(from.city()) ? arrival.moment() : lastMoment;
-        return new ScheduleProblem.MissingTravel(from.city(), from.country(), windowStart,
+        // Home is configured as a city name alone, so a home end has no country to carry.
+        Whereabouts origin = homeCities.isAdded(from.city())
+                ? new Whereabouts(homeCities.primaryCity(), "")
+                : from;
+        return new ScheduleProblem.MissingTravel(origin.city(), origin.country(), windowStart,
                 arrival.city(), arrival.country(), arrival.moment());
     }
 

@@ -12,8 +12,8 @@
 > home-cities row. **Slice 4 built 2026-11-28**: a gap into home after a break is the trip home
 > on the day the trip ended (`ScheduleTimeline.gapsLeaving`/`tripHome`). Checked against the
 > 2026-11-26 production backup: no current gap changes; with Redwood Shores added, "Rust →
-> Redwood Shores, Mar 4 → Mar 23" becomes "Rust → San Francisco, Mar 4". One mirror case is open
-> as Q11.
+> Redwood Shores, Mar 4 → Mar 23" becomes "Rust → San Francisco, Mar 4". Its mirror, a gap
+> leaving an added place, is named for home too (Q11).
 
 ## Context
 
@@ -224,13 +224,17 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
   area — `ScheduleTimeline.gapsLeaving` splits a gap across a break only when *neither* end is
   home, so a gap straight into home keeps its whole window — and the home area makes it happen for
   every added place. Ted wants it fixed as its own slice (4).
-- **Q11 — open: a gap *out of* an added place is named for the place.** Found replaying the
+- **Q11 — A gap leaving an added place is named for home** (Ted, 2026-11-28). Found replaying the
   2026-11-26 production backup with Redwood Shores added: JavaOne is followed six days later by a
-  conference in Amsterdam, and the gap reads "Redwood Shores → Amsterdam", needed by Mar 31. That is
-  where the schedule last placed him, but its Book flight link prefills a town with no airport.
-  The mirror of Q10 within a trip rather than across a break, so slice 4 did not cover it. Not
-  decided: whether a gap leaving an *added* place should be named for home (`primaryCity()`), as
-  the trip home now is.
+  conference in Amsterdam, and the gap read "Redwood Shores → Amsterdam", needed by Mar 31, whose
+  Book flight link prefills a town with no airport. It now reads "San Francisco → Amsterdam"
+  (`ScheduleTimeline.gapLeaving`, `HomeCities.isAdded`). A configured city such as Oakland keeps
+  its own name, being one of home's own and having an airport. `HomeCities` now keeps added places
+  apart from configured ones, and `isEmpty()` means "nothing configured". Replayed: no change to
+  today's report; with Redwood Shores added, that one gap is the only difference.
+  - **Not changed, and not asked:** a gap *into* an added place within a trip, with no break,
+    still names the place ("Denver → Redwood Shores" when JavaOne is two days after dev2next). He
+    really is going to Redwood Shores, but its Book flight link has the same airport problem.
 
 ## Slices
 

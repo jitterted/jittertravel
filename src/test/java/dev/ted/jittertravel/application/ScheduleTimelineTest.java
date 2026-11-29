@@ -357,6 +357,45 @@ class ScheduleTimelineTest {
                                            at("2027-03-04 17:00"), at("2027-03-06 09:00")));
         }
 
+        /**
+         * Q11 of docs/HomeAreaPlan.md, found in the production backup: JavaOne in Redwood Shores,
+         * then a conference in Amsterdam six days later. He leaves from home, and a town with no
+         * airport is no use to a Book flight link, so the gap leaving an added place is named for
+         * home. Its window is unchanged: time at home is not part of the problem.
+         */
+        @Test
+        void aGapLeavingAnAddedPlaceIsNamedForHome() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("JavaOne", "Redwood Shores", "2027-03-23 09:00", "2027-03-25 17:00"),
+                            occupancy("Devoxx", "Amsterdam", "2027-03-31 09:00", "2027-04-02 17:00")),
+                    List.of(), HOME_IN_SF.including(List.of("Redwood Shores")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::fromCountry,
+                                ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::arrivedAt,
+                                ScheduleProblem.MissingTravel::nextDepartureAt)
+                    .containsExactly(tuple("San Francisco", "", "Amsterdam",
+                                           at("2027-03-31 09:00"), at("2027-03-31 09:00")));
+        }
+
+        @Test
+        void aGapLeavingAConfiguredHomeCityKeepsItsOwnName() {
+            // Oakland is configured, and has an airport of its own: the gap says where he is.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("East Bay JUG", "Oakland", "2027-03-23 18:00", "2027-03-23 21:00"),
+                            occupancy("Devoxx", "Amsterdam", "2027-03-31 09:00", "2027-04-02 17:00")),
+                    List.of(), new HomeCities(List.of("San Francisco", "Oakland")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity)
+                    .containsExactly(tuple("Oakland", "Amsterdam"));
+        }
+
         @Test
         void aBreakWithHomeAtOneEndIsAlreadyOneJourneyAndIsNotSplit() {
             // He flies home from Potsdam in November and to Stockholm in February, and only the

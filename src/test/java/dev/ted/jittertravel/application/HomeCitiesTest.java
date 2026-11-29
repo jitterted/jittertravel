@@ -56,6 +56,32 @@ class HomeCitiesTest {
     }
 
     @Test
+    void anAddedPlaceIsAddedAndAConfiguredCityIsNot() {
+        HomeCities homeArea = BAY_AREA.including(List.of("Redwood Shores"));
+
+        assertThat(homeArea.isAdded(" redwood shores "))
+                .as("added from the problem report, whatever its case or spacing")
+                .isTrue();
+        assertThat(homeArea.isAdded("Oakland"))
+                .as("configured, so one of home's own names")
+                .isFalse();
+        assertThat(homeArea.isAdded("Denver"))
+                .as("not home at all")
+                .isFalse();
+    }
+
+    @Test
+    void addedPlacesAloneGiveHomeNoName() {
+        HomeCities onlyAdded = new HomeCities(List.of()).including(List.of("Redwood Shores"));
+
+        assertThat(onlyAdded.isEmpty())
+                .as("nothing configured, so nothing to split a trip at or band against")
+                .isTrue();
+        assertThat(onlyAdded.includes("Redwood Shores"))
+                .isTrue();
+    }
+
+    @Test
     void configuredNamesAreTrimmed() {
         HomeCities homeCities = new HomeCities(List.of(" San Francisco ", "", "  "));
 

@@ -1,6 +1,5 @@
 package dev.ted.jittertravel.application;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,17 +15,32 @@ import java.util.Set;
  */
 public class HomeCities {
 
+    // Every home name, configured and added, lowercased for comparison.
     private final Set<String> cities = new LinkedHashSet<>();
+    // The configured ones alone: they name home out loud, and only they are airports' cities.
+    private final Set<String> configuredCities = new LinkedHashSet<>();
     private final List<String> asConfigured;
 
     public HomeCities(Collection<String> cityNames) {
-        this.asConfigured = cityNames.stream()
+        this(cityNames, List.of());
+    }
+
+    private HomeCities(Collection<String> configuredNames, Collection<String> addedPlaces) {
+        this.asConfigured = cleaned(configuredNames);
+        asConfigured.stream()
+                .map(String::toLowerCase)
+                .forEach(configuredCities::add);
+        cities.addAll(configuredCities);
+        cleaned(addedPlaces).stream()
+                .map(String::toLowerCase)
+                .forEach(cities::add);
+    }
+
+    private static List<String> cleaned(Collection<String> names) {
+        return names.stream()
                 .map(String::trim)
                 .filter(name -> !name.isEmpty())
                 .toList();
-        asConfigured.stream()
-                .map(String::toLowerCase)
-                .forEach(cities::add);
     }
 
     /**
@@ -46,15 +60,12 @@ public class HomeCities {
 
     /**
      * The home area: these cities plus the places Ted added from the problem report
-     * ({@code docs/HomeAreaPlan.md} D3). The added places come <em>after</em> the configured cities,
-     * so {@link #primaryCity()} still names a configured one — the name a gap says out loud stays
-     * San Francisco, not Redwood Shores. (With nothing configured, which production never is, the
-     * first added place would be named instead.)
+     * ({@code docs/HomeAreaPlan.md} D3). The added places are home for {@link #includes} and
+     * {@link #sameLocation}, but they never name home: {@link #primaryCity()} stays a configured
+     * city, and {@link #isAdded} tells the two apart.
      */
     public HomeCities including(Collection<String> addedPlaces) {
-        List<String> all = new ArrayList<>(asConfigured);
-        all.addAll(addedPlaces);
-        return new HomeCities(all);
+        return new HomeCities(asConfigured, addedPlaces);
     }
 
     /** The cities as configured, trimmed, in their configured order and casing. */
@@ -67,12 +78,25 @@ public class HomeCities {
     }
 
     /**
+     * In the home area because Ted added it, not because it is configured. A gap leaving such a
+     * place is named for home, since a town like Redwood Shores has no airport to book from
+     * (Q11 of docs/HomeAreaPlan.md).
+     */
+    public boolean isAdded(String city) {
+        return includes(city) && !configuredCities.contains(city.trim().toLowerCase());
+    }
+
+    /**
      * No home is configured at all. A reader that asks "is he away?" has no answer to give in
      * that case — {@link #includes} says no to every city, which would read as "away, always" —
      * so it wants to know, rather than to ask city by city.
+     * <p>
+     * Configured is what counts: added places alone give home no name ({@link #primaryCity()} is
+     * {@code ""}), so a schedule with places added but nothing configured still has no home to
+     * split a trip at or to band against.
      */
     public boolean isEmpty() {
-        return cities.isEmpty();
+        return configuredCities.isEmpty();
     }
 
     /**

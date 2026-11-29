@@ -2,11 +2,13 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.EndpointSource.Kind;
+import dev.ted.jittertravel.domain.EndpointSources;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +36,7 @@ class EndpointTokenTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("everyKind")
     void aSourceIsTheTokenItsOptionCarries(Kind kind, String airportCode, String token) {
-        assertThat(GroundTransferEndpointResolver.tokenOf(new EndpointSource(kind, ID), airportCode))
+        assertThat(GroundTransferEndpointResolver.tokenOf(EndpointSources.of(kind, UUID.fromString(ID)), airportCode))
                 .as("the token for " + kind)
                 .hasValue(token);
     }

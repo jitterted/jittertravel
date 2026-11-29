@@ -157,15 +157,16 @@ public class GroundTransferEndpointResolver {
      * @param airportCode the end's airport code, which a flight's token names; ignored otherwise
      */
     public static Optional<String> tokenOf(EndpointSource source, String airportCode) {
-        return Optional.ofNullable(switch (source.kind()) {
-            case NONE -> null;
-            case HOTEL -> HOTEL_PREFIX + source.id();
-            case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE -> AIRPORT_PREFIX + airportCode + ":" + source.id();
-            case TRAIN_ARRIVAL -> TRAIN_PREFIX + source.id() + ARRIVAL_SUFFIX;
-            case TRAIN_DEPARTURE -> TRAIN_PREFIX + source.id() + DEPARTURE_SUFFIX;
-            case GATHERING -> GATHERING_PREFIX + source.id();
-            case CONFERENCE -> CONFERENCE_PREFIX + source.id();
-            case PRIVATE_EVENT -> PRIVATE_EVENT_PREFIX + source.id();
+        return Optional.ofNullable(switch (source) {
+            case EndpointSource.None _ -> null;
+            case EndpointSource.Hotel hotel -> HOTEL_PREFIX + hotel.hotelBookingId().id();
+            case EndpointSource.FlightArrival flight -> AIRPORT_PREFIX + airportCode + ":" + flight.flightId().id();
+            case EndpointSource.FlightDeparture flight -> AIRPORT_PREFIX + airportCode + ":" + flight.flightId().id();
+            case EndpointSource.TrainArrival train -> TRAIN_PREFIX + train.trainTripId().id() + ARRIVAL_SUFFIX;
+            case EndpointSource.TrainDeparture train -> TRAIN_PREFIX + train.trainTripId().id() + DEPARTURE_SUFFIX;
+            case EndpointSource.Gathering gathering -> GATHERING_PREFIX + gathering.gatheringId().id();
+            case EndpointSource.Conference conference -> CONFERENCE_PREFIX + conference.conferenceId().id();
+            case EndpointSource.PrivateEvent privateEvent -> PRIVATE_EVENT_PREFIX + privateEvent.privateEventId().id();
         });
     }
 
@@ -282,7 +283,7 @@ public class GroundTransferEndpointResolver {
                         "That conference is no longer available"));
         return new TransferEndpoint("", conference.venueName(), conference.venueAddress(),
                 conference.startDate().zone(),
-                new EndpointSource(EndpointSource.Kind.CONFERENCE, conferenceId.id().toString()));
+                new EndpointSource.Conference(conferenceId));
     }
 
     private ConferenceId parseConferenceId(String rawConferenceId, String wholeToken) {
@@ -306,7 +307,7 @@ public class GroundTransferEndpointResolver {
                         "That gathering is no longer available"));
         return new TransferEndpoint("", gathering.venueName(), gathering.location(),
                 gathering.startsAt().zone(),
-                new EndpointSource(EndpointSource.Kind.GATHERING, gatheringId.id().toString()));
+                new EndpointSource.Gathering(gatheringId));
     }
 
     private GatheringId parseGatheringId(String rawGatheringId) {
@@ -346,10 +347,9 @@ public class GroundTransferEndpointResolver {
         }
         try {
             FlightId flightId = FlightId.of(UUID.fromString(rawEndpoint.substring(leg + 1)));
-            return new EndpointSource(side == TransferSide.ORIGIN
-                                              ? EndpointSource.Kind.FLIGHT_ARRIVAL
-                                              : EndpointSource.Kind.FLIGHT_DEPARTURE,
-                                      flightId.id().toString());
+            return side == TransferSide.ORIGIN
+                    ? new EndpointSource.FlightArrival(flightId)
+                    : new EndpointSource.FlightDeparture(flightId);
         } catch (IllegalArgumentException e) {
             throw new UnknownTransferEndpoint("Not an airport: " + AIRPORT_PREFIX + rawEndpoint);
         }
@@ -383,7 +383,7 @@ public class GroundTransferEndpointResolver {
         // disagree with the stay it is meant to connect to.
         return new TransferEndpoint("", hotel.hotelName(), hotel.address(),
                 locationZones.resolve(hotel.address()),
-                new EndpointSource(EndpointSource.Kind.HOTEL, bookingId.id().toString()));
+                new EndpointSource.Hotel(bookingId));
     }
 
     /**
@@ -415,9 +415,8 @@ public class GroundTransferEndpointResolver {
                 new Address("", station.city(), "", "", station.country(),
                         Place.of(station).value()),
                 moment.zone(),
-                new EndpointSource(arrival ? EndpointSource.Kind.TRAIN_ARRIVAL
-                                           : EndpointSource.Kind.TRAIN_DEPARTURE,
-                                   tripId.id().toString()));
+                arrival ? new EndpointSource.TrainArrival(tripId)
+                        : new EndpointSource.TrainDeparture(tripId));
     }
 
     private TrainTripId parseTripId(String rawTripId, String wholeToken) {

@@ -79,12 +79,25 @@ public record GroundTransferPlanned(
 ) implements Event { … }
 
 /** What an end was picked from. NONE for a bare airport, and for every transfer planned before this field. */
-public record EndpointSource(Kind kind, String id) {
-    public enum Kind { NONE, HOTEL, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE,
-                       TRAIN_ARRIVAL, TRAIN_DEPARTURE, GATHERING, CONFERENCE, PRIVATE_EVENT }
-    public static final EndpointSource NONE = new EndpointSource(Kind.NONE, "");
+public sealed interface EndpointSource {
+    record None() implements EndpointSource {}
+    record Hotel(HotelBookingId hotelBookingId) implements EndpointSource {}
+    record FlightArrival(FlightId flightId) implements EndpointSource {}
+    record FlightDeparture(FlightId flightId) implements EndpointSource {}
+    record TrainArrival(TrainTripId trainTripId) implements EndpointSource {}
+    record TrainDeparture(TrainTripId trainTripId) implements EndpointSource {}
+    record Gathering(GatheringId gatheringId) implements EndpointSource {}
+    record Conference(ConferenceId conferenceId) implements EndpointSource {}
+    record PrivateEvent(PrivateEventId privateEventId) implements EndpointSource {}
+    EndpointSource NONE = new None();
+    Kind kind();   // the id-free name, derived from the variant
 }
 ```
+
+- **Sealed, with typed ids (R14, Ted, 2026-11-28).** Slices 1–5 were built with
+  `record EndpointSource(Kind kind, String id)`, and it was converted before the first push, so no
+  stored event ever held the pair as a Java shape anyone relied on. The stored JSON is unchanged:
+  `TypedReferenceJson` (infrastructure) writes each variant as `{"kind": "HOTEL", "id": "<uuid>"}`.
 
 - **Additive, the `mode` precedent:** no schema bump, no upcaster, no migration. A stored payload
   without the field binds `null`, and the compact constructor turns that into `NONE`. Backup files

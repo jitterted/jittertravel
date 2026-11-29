@@ -1,17 +1,21 @@
 package dev.ted.jittertravel.domain;
 
-import java.util.UUID;
-
 /**
- * What a family notification is about: the kind of thing, and its id. Two fields rather than a
- * sealed hierarchy because the value is stored in an event and Jackson would need type annotations
- * to rebuild a sealed one, and {@code domain} may not depend on Jackson ({@code DomainIsPureTest}).
- * The {@link Kind} enum is what a {@code switch} is exhaustive over, so a new kind is still a
- * decision the compiler asks for.
+ * What a family notification is about: one flight, one itinerary, or one conference, each by its
+ * typed id.
+ * <p>
+ * <strong>A sealed type, one variant per kind</strong> (R14, Ted, 2026-11-28). Until then it was a
+ * {@code (Kind, UUID id)} pair, chosen because Jackson would need type annotations to rebuild a
+ * sealed hierarchy and {@code domain} may not depend on Jackson ({@code DomainIsPureTest}). That
+ * reason no longer holds: an infrastructure serializer ({@code TypedReferenceJson}) writes each variant
+ * as the same {@code {"kind", "id"}} pair as before, so stored {@link FamilyNotified} events read
+ * back unchanged and the domain carries no annotations.
+ * <p>
+ * {@link Kind} stays as the variant's id-free name, which is also its stored discriminator.
  */
-public record NotifiedSubject(Kind kind, UUID id) {
+public sealed interface NotifiedSubject {
 
-    public enum Kind {
+    enum Kind {
         /** One flight, entered on its own. */
         FLIGHT,
         /** A whole itinerary: the legs one confirmation booked together, told as one trip. */
@@ -20,24 +24,47 @@ public record NotifiedSubject(Kind kind, UUID id) {
         CONFERENCE
     }
 
-    public NotifiedSubject {
-        if (kind == null) {
-            throw new IllegalArgumentException("A notification's subject has a kind");
+    record Flight(FlightId flightId) implements NotifiedSubject {
+        public Flight {
+            requireId(flightId);
         }
+    }
+
+    record FlightItinerary(FlightItineraryId flightItineraryId) implements NotifiedSubject {
+        public FlightItinerary {
+            requireId(flightItineraryId);
+        }
+    }
+
+    record Conference(ConferenceId conferenceId) implements NotifiedSubject {
+        public Conference {
+            requireId(conferenceId);
+        }
+    }
+
+    private static void requireId(Object id) {
         if (id == null) {
             throw new IllegalArgumentException("A notification's subject has an id");
         }
     }
 
-    public static NotifiedSubject flight(FlightId flightId) {
-        return new NotifiedSubject(Kind.FLIGHT, flightId.id());
+    static NotifiedSubject flight(FlightId flightId) {
+        return new Flight(flightId);
     }
 
-    public static NotifiedSubject conference(ConferenceId conferenceId) {
-        return new NotifiedSubject(Kind.CONFERENCE, conferenceId.id());
+    static NotifiedSubject conference(ConferenceId conferenceId) {
+        return new Conference(conferenceId);
     }
 
-    public static NotifiedSubject itinerary(FlightItineraryId itineraryId) {
-        return new NotifiedSubject(Kind.FLIGHT_ITINERARY, itineraryId.id());
+    static NotifiedSubject itinerary(FlightItineraryId itineraryId) {
+        return new FlightItinerary(itineraryId);
+    }
+
+    default Kind kind() {
+        return switch (this) {
+            case Flight _ -> Kind.FLIGHT;
+            case FlightItinerary _ -> Kind.FLIGHT_ITINERARY;
+            case Conference _ -> Kind.CONFERENCE;
+        };
     }
 }

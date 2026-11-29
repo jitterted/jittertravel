@@ -14,6 +14,7 @@ import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.EndpointMove;
 import dev.ted.jittertravel.domain.EndpointSource;
+import dev.ted.jittertravel.domain.EndpointSources;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightCancellationCause;
@@ -559,7 +560,7 @@ class OutdatedTransferEndpointsTest {
     }
 
     private static EndpointSource source(EndpointSource.Kind kind, UUID id) {
-        return new EndpointSource(kind, id.toString());
+        return EndpointSources.of(kind, id);
     }
 
     private static GroundTransferPlanned ride(End from, End to, ZonedTimestamp departs, ZonedTimestamp arrives) {

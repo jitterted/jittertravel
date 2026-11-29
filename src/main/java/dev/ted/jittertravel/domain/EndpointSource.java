@@ -2,7 +2,6 @@ package dev.ted.jittertravel.domain;
 
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.Objects;
 
 /**
  * What one end of a ground transfer was picked from: the hotel booking, the flight or train leg, or
@@ -18,21 +17,98 @@ import java.util.Objects;
  * detail; a stored payload is a contract forever (R7), so the kind is an enum and the id is the id.
  * The leg's end is stored rather than implied by which side of the transfer the source is on: a
  * stored contract says what it means.
+ * <p>
+ * <strong>A sealed type, one variant per kind, each holding that kind's typed id</strong> (R14, Ted,
+ * 2026-11-28). It was a {@code (Kind, String id)} pair until then, which let a flight's id be stored
+ * under {@code HOTEL} and made every reader parse the string back. The stored JSON did not change: an
+ * infrastructure serializer ({@code TypedReferenceJson}) writes each variant as the same
+ * {@code {"kind", "id"}} pair, so this type needs no Jackson annotations.
+ * <p>
+ * {@link Kind} stays as the id-free name of the variant, for what is said about an end without
+ * pointing at it: a refusal under the form, a line in the schedule report.
  */
-public record EndpointSource(Kind kind, String id) {
+public sealed interface EndpointSource {
 
-    public enum Kind {
+    enum Kind {
         NONE, HOTEL, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE,
         TRAIN_ARRIVAL, TRAIN_DEPARTURE, GATHERING, CONFERENCE, PRIVATE_EVENT
     }
 
-    public static final EndpointSource NONE = new EndpointSource(Kind.NONE, "");
+    EndpointSource NONE = new None();
 
-    public EndpointSource {
-        Objects.requireNonNull(kind, "kind");
-        if (id == null) {
-            id = "";
+    /** A bare airport, or a transfer planned before the sources existed. */
+    record None() implements EndpointSource {
+    }
+
+    record Hotel(HotelBookingId hotelBookingId) implements EndpointSource {
+        public Hotel {
+            requireId(hotelBookingId);
         }
+    }
+
+    /** The flight whose landing the ride leaves from. */
+    record FlightArrival(FlightId flightId) implements EndpointSource {
+        public FlightArrival {
+            requireId(flightId);
+        }
+    }
+
+    /** The flight whose departure the ride is going to. */
+    record FlightDeparture(FlightId flightId) implements EndpointSource {
+        public FlightDeparture {
+            requireId(flightId);
+        }
+    }
+
+    record TrainArrival(TrainTripId trainTripId) implements EndpointSource {
+        public TrainArrival {
+            requireId(trainTripId);
+        }
+    }
+
+    record TrainDeparture(TrainTripId trainTripId) implements EndpointSource {
+        public TrainDeparture {
+            requireId(trainTripId);
+        }
+    }
+
+    record Gathering(GatheringId gatheringId) implements EndpointSource {
+        public Gathering {
+            requireId(gatheringId);
+        }
+    }
+
+    record Conference(ConferenceId conferenceId) implements EndpointSource {
+        public Conference {
+            requireId(conferenceId);
+        }
+    }
+
+    record PrivateEvent(PrivateEventId privateEventId) implements EndpointSource {
+        public PrivateEvent {
+            requireId(privateEventId);
+        }
+    }
+
+    private static void requireId(Object id) {
+        if (id == null) {
+            throw new IllegalArgumentException("An end picked from something names it");
+        }
+    }
+
+    /** The variant's name without its id. */
+    default Kind kind() {
+        return switch (this) {
+            case None _ -> Kind.NONE;
+            case Hotel _ -> Kind.HOTEL;
+            case FlightArrival _ -> Kind.FLIGHT_ARRIVAL;
+            case FlightDeparture _ -> Kind.FLIGHT_DEPARTURE;
+            case TrainArrival _ -> Kind.TRAIN_ARRIVAL;
+            case TrainDeparture _ -> Kind.TRAIN_DEPARTURE;
+            case Gathering _ -> Kind.GATHERING;
+            case Conference _ -> Kind.CONFERENCE;
+            case PrivateEvent _ -> Kind.PRIVATE_EVENT;
+        };
     }
 
     /**
@@ -50,8 +126,8 @@ public record EndpointSource(Kind kind, String id) {
      *
      * @param window the end's days as they stand, or {@code null} when nothing is known about them
      */
-    public boolean excludesDay(TransferEndpointWindow window, LocalDate day) {
-        return switch (kind) {
+    default boolean excludesDay(TransferEndpointWindow window, LocalDate day) {
+        return switch (kind()) {
             case HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT -> window != null && !window.coversDay(day);
             case NONE, FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> false;
         };
@@ -63,11 +139,11 @@ public record EndpointSource(Kind kind, String id) {
      * start when ridden to. {@code null} for a hotel, which is held to its days and never to a time,
      * for a bare airport, and when the end's window is not known.
      */
-    public ZonedTimestamp momentFor(TransferSide side, TransferEndpointWindow window) {
+    default ZonedTimestamp momentFor(TransferSide side, TransferEndpointWindow window) {
         if (window == null) {
             return null;
         }
-        return switch (kind) {
+        return switch (kind()) {
             case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE -> window.start();
             case GATHERING, CONFERENCE, PRIVATE_EVENT -> side == TransferSide.ORIGIN ? window.end() : window.start();
             case NONE, HOTEL -> null;
@@ -83,19 +159,16 @@ public record EndpointSource(Kind kind, String id) {
      * One rule for two callers, like {@link #excludesDay}: the commands refuse such a ride, and the
      * schedule reports a planned one whose leg has since moved to the wrong side of it.
      */
-    public boolean isContradictedBy(ZonedTimestamp legMoment, ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
+    default boolean isContradictedBy(ZonedTimestamp legMoment, ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
         if (legMoment == null) {
             return false;
         }
-        return switch (kind) {
+        return switch (kind()) {
             case FLIGHT_ARRIVAL, TRAIN_ARRIVAL -> departsAt.utc().isBefore(legMoment.utc());
             case FLIGHT_DEPARTURE, TRAIN_DEPARTURE -> arrivesAt.utc().isAfter(legMoment.utc());
             case NONE, HOTEL, GATHERING, CONFERENCE, PRIVATE_EVENT -> false;
         };
     }
-
-    /** More than this, either way, and Ted would probably take a different ride (D2b). */
-    private static final Duration MOVED_AT_MOST = Duration.ofHours(2);
 
     /**
      * Whether this end's moment has moved more than two hours, earlier or later, from the one the
@@ -103,14 +176,16 @@ public record EndpointSource(Kind kind, String id) {
      * Exactly two hours is still the same ride. A hotel never moves this way, being held to its days,
      * and an end with no moment as planned (one recorded before D2b) is never checked.
      */
-    public boolean hasMovedTooFar(ZonedTimestamp asPlanned, ZonedTimestamp now) {
+    default boolean hasMovedTooFar(ZonedTimestamp asPlanned, ZonedTimestamp now) {
         if (asPlanned == null || now == null) {
             return false;
         }
-        return switch (kind) {
+        // More than this, either way, and Ted would probably take a different ride (D2b).
+        Duration movedAtMost = Duration.ofHours(2);
+        return switch (kind()) {
             case FLIGHT_ARRIVAL, FLIGHT_DEPARTURE, TRAIN_ARRIVAL, TRAIN_DEPARTURE,
                  GATHERING, CONFERENCE, PRIVATE_EVENT ->
-                    Duration.between(asPlanned.utc(), now.utc()).abs().compareTo(MOVED_AT_MOST) > 0;
+                    Duration.between(asPlanned.utc(), now.utc()).abs().compareTo(movedAtMost) > 0;
             case NONE, HOTEL -> false;
         };
     }
@@ -120,8 +195,8 @@ public record EndpointSource(Kind kind, String id) {
      * fine" command, which must refuse what the page would not offer (D2d). The wrong side comes
      * first, because it holds however small the move. The day is read in the end's own zone.
      */
-    public EndpointMove moveOf(ZonedTimestamp asPlanned, ZonedTimestamp now,
-                               ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
+    default EndpointMove moveOf(ZonedTimestamp asPlanned, ZonedTimestamp now,
+                                ZonedTimestamp departsAt, ZonedTimestamp arrivesAt) {
         if (isContradictedBy(now, departsAt, arrivesAt)) {
             return EndpointMove.NO_LONGER_FITS_THE_RIDE;
         }

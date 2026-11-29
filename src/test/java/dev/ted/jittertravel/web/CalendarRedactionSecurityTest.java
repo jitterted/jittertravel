@@ -536,7 +536,7 @@ class CalendarRedactionSecurityTest {
                 ZonedTimestamp.fromLocal(GT_DEPARTS, DENVER),
                 ZonedTimestamp.fromLocal(GT_ARRIVES, DENVER),
                 "A16 shuttle with Susan",
-                EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, bookingId),
+                EndpointSource.NONE, new EndpointSource.Hotel(HotelBookingId.of(UUID.fromString(bookingId))),
                 null, null));
 
         assertThat(mockMvc.get().uri("/calendar").with(anonymous()))

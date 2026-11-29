@@ -82,10 +82,10 @@ class ChangeGroundTransferTest {
                 .isEqualTo("Leonardo Hotel Berlin Mitte");
         assertThat(changed.destinationSource())
                 .as("the new end is watched from now on")
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL, LEONARDO.id().toString()));
+                .isEqualTo(new EndpointSource.Hotel(LEONARDO));
         assertThat(changed.originSource())
                 .as("the end that was not touched is round-tripped, not cleared")
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.GATHERING, PALACE_TOUR.id().toString()));
+                .isEqualTo(new EndpointSource.Gathering(PALACE_TOUR));
         assertThat(changed.mode())
                 .isEqualTo("Taxi");
         assertThat(changed.departsAt())
@@ -165,8 +165,8 @@ class ChangeGroundTransferTest {
                 "", "Palace tour", PALACE,
                 "", "Motel One Berlin-Alexanderplatz", ALEXANDERPLATZ,
                 berlin(20, 16, 0), berlin(20, 17, 0), "",
-                new EndpointSource(EndpointSource.Kind.GATHERING, PALACE_TOUR.id().toString()),
-                new EndpointSource(EndpointSource.Kind.HOTEL, MOTEL_ONE.id().toString()),
+                new EndpointSource.Gathering(PALACE_TOUR),
+                new EndpointSource.Hotel(MOTEL_ONE),
                 berlin(20, 16, 0), null);
     }
 
@@ -175,8 +175,8 @@ class ChangeGroundTransferTest {
                 "", "Palace tour", PALACE,
                 "", "Leonardo Hotel Berlin Mitte", MITTE,
                 berlin(20, 16, 0), berlin(20, 17, 0), "",
-                new EndpointSource(EndpointSource.Kind.GATHERING, PALACE_TOUR.id().toString()),
-                new EndpointSource(EndpointSource.Kind.HOTEL, LEONARDO.id().toString()),
+                new EndpointSource.Gathering(PALACE_TOUR),
+                new EndpointSource.Hotel(LEONARDO),
                 berlin(20, 16, 0), null);
     }
 

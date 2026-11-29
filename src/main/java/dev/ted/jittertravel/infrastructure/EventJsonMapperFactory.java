@@ -29,6 +29,8 @@ public final class EventJsonMapperFactory {
     public static JsonMapper create() {
         return JsonMapper.builder()
                 .findAndAddModules()
+                // Sealed references in the domain, stored as their {"kind", "id"} pair (R14).
+                .addModule(TypedReferenceJson.module())
                 .build();
     }
 }

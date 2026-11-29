@@ -1125,6 +1125,11 @@ Built with slice 1a, shipping dark. Everything in the list above exists except w
   over it is exhaustive, so a new kind is still a decision the compiler asks for. The subject is the
   kind **and** the id together, which a test pins (a flight and an itinerary may not share an id, but
   nothing should rely on that).
+  **Superseded 2026-11-28 (R14):** it is now the sealed interface after all, one record per kind
+  (`Flight(FlightId)`, `FlightItinerary(FlightItineraryId)`, `Conference(ConferenceId)`). The
+  Jackson objection is answered in infrastructure: `TypedReferenceJson` writes each variant as the
+  same `{"kind", "id"}` pair as before, so the stored `FamilyNotified` rows read back unchanged and
+  `domain` still carries no annotations.
 - **A second subject kind and fact, from the 2026-10-04 decisions:** `FLIGHT_ITINERARY` and
   `ITINERARY_BOOKED`. The translator reads the **batch**: a `FlightItineraryBooked` is one
   notification carrying its legs (in departure order); a `FlightBooked` in the same batch as an

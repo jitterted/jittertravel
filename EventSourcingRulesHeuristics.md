@@ -568,6 +568,59 @@ mechanical guard; it is cheap, but no violation has ever existed for it to catch
 
 ---
 
+### R14. An id stored in an event is typed, and a reference to one of several kinds of thing is a sealed type.
+
+Every id an event holds is the typed `*Id` record of what it names
+(`HotelBookingId`, `FlightId`, …), never a bare `String` or `UUID`. A reference
+that can point at more than one kind of thing is a **sealed interface with one
+record per kind**, each holding that kind's typed id: `EndpointSource.Hotel(HotelBookingId)`,
+`EndpointSource.FlightArrival(FlightId)`, `NotifiedSubject.Conference(ConferenceId)`.
+Never a `(Kind kind, String id)` or `(Kind kind, UUID id)` pair (Ted, 2026-11-28).
+
+**Why:** a pair lets a flight's id be stored under `HOTEL`, and nothing can stop
+it: the kind and the id are checked against each other by no one. Every reader then
+parses the string back and guesses (`ScheduleGapProjector` wrapped a
+`UUID.fromString` in a try/catch for every end it checked). A sealed
+type makes the wrong pairing fail to compile, and makes each `switch` over the
+reference exhaustive by variant, so a new kind is a decision every reader is asked
+for. It also says what a leg's end means: `FlightArrival` and `FlightDeparture` of
+one flight are different ends, and the type says so.
+
+**The stored JSON does not change shape for it.** The domain carries no Jackson
+annotations (`DomainIsPureTest`), so the mapping lives in infrastructure:
+`TypedReferenceJson` writes each variant as a `{"kind": "HOTEL", "id": "<uuid>"}`
+pair and reads it back, one exhaustive switch each way, registered in
+`EventJsonMapperFactory`. That pair is the stored contract (R7): a new variant is a
+new kind name, renaming one is a migration. **A new sealed reference goes there
+too**, with every variant in `TypedReferenceWireFormatTest`, which pins both
+directions.
+
+An id-free `Kind` enum beside the sealed type is fine when something has to name
+the kind without pointing at the thing, such as a refusal under a form ("Hotel is Aug
+27–30") or the stored discriminator. It is derived from the variant (`kind()`),
+never stored beside it.
+
+**History.** `NotifiedSubject` shipped as a `(Kind, UUID)` pair on 2026-10-05,
+its Javadoc rejecting a sealed type because Jackson would need annotations in
+`domain`. `EndpointSource` followed as `(Kind, String)` in slice 1 of
+`docs/GroundTransferEndpointReferencesPlan.md`. Both were converted the day this rule
+was written, and neither stored shape changed: `NotifiedSubject`'s production rows
+read back as before, and `EndpointSource` had not been pushed.
+
+**What this is not.** A carrier's identifier is not one of our ids: a train's
+`serviceId` ("ICE 597") or a flight number is printed on a ticket and names nothing
+in this app, so it stays a `String`. Neither is `OneOffTaskCompleted.taskId`, a
+hand-written registry key that must outlive the code declaring it.
+
+**Enforcement.** `EventIdsAreTypedTest` walks every record component reachable from
+an `Event` (nested records, sealed variants, collection elements) and fails on one
+named `id` or `…Id` whose type is `String` or `UUID`, outside a typed id record and
+the short exemption list above. It is tested against fixtures that break the rule
+in each of those positions. **It finds ids by name**, so an id under another name
+passes it: apply the English rule in review, and treat the test as the floor.
+
+---
+
 ## Heuristics (prefer, with reason)
 
 ### H1. Prefer the smallest delta events over full-snapshot deltas when feasible.

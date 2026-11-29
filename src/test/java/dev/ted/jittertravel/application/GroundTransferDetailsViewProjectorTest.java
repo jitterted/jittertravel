@@ -3,7 +3,9 @@ package dev.ted.jittertravel.application;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.Event;
+import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.GroundTransferId;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -32,8 +34,8 @@ class GroundTransferDetailsViewProjectorTest {
         GroundTransferDetailsViewProjector projector = new GroundTransferDetailsViewProjector();
 
         projector.handle(Stream.of(stored(planned(
-                new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, FLIGHT),
-                new EndpointSource(EndpointSource.Kind.HOTEL, STAY)))));
+                new EndpointSource.FlightArrival(FlightId.of(UUID.fromString(FLIGHT))),
+                new EndpointSource.Hotel(HotelBookingId.of(UUID.fromString(STAY)))))));
 
         assertThat(projector.findById(transferId))
                 .as("transfer " + transferId)

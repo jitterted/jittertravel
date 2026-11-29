@@ -15,6 +15,7 @@ import dev.ted.jittertravel.domain.GroundTransferNotFound;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
+import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.InvalidGroundTransferDate;
 import dev.ted.jittertravel.domain.InvalidGroundTransferTimeRange;
@@ -90,15 +91,15 @@ class ChangeGroundTransferControllerTest {
                 "", "Palace tour", PALACE,
                 "", "Motel One Berlin-Alexanderplatz", ALEXANDERPLATZ,
                 berlin(20, 18, 0), berlin(20, 19, 0), "",
-                EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, MOTEL_ONE.id().toString()),
+                EndpointSource.NONE, new EndpointSource.Hotel(MOTEL_ONE),
                 null, null);
         given(stored(hotel()), stored(otherRide), stored(new HotelBookingCancelled(MOTEL_ONE, "")),
               stored(new GroundTransferPlanned(RIDE,
                       "", "Palace tour", PALACE,
                       "", "Somewhere else", ALEXANDERPLATZ,
                       berlin(20, 16, 0), berlin(20, 17, 0), "",
-                      new EndpointSource(EndpointSource.Kind.GATHERING, UUID.randomUUID().toString()),
-                      new EndpointSource(EndpointSource.Kind.HOTEL, UUID.randomUUID().toString()),
+                      new EndpointSource.Gathering(GatheringId.random()),
+                      new EndpointSource.Hotel(HotelBookingId.random()),
                       null, null)));
         Model model = new ConcurrentModel();
 
@@ -263,7 +264,7 @@ class ChangeGroundTransferControllerTest {
                 "", "Palace tour", PALACE,
                 "", "Motel One Berlin-Alexanderplatz", ALEXANDERPLATZ,
                 berlin(20, 16, 0), berlin(20, 17, 0), "",
-                EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, MOTEL_ONE.id().toString()),
+                EndpointSource.NONE, new EndpointSource.Hotel(MOTEL_ONE),
                 null, null);
     }
 

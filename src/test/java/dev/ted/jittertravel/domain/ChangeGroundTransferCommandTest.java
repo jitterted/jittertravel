@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,9 +21,9 @@ class ChangeGroundTransferCommandTest {
     private static final ZonedTimestamp LANDS = at(18, 0);
     private static final GroundTransferId TRANSFER = GroundTransferId.random();
     private static final EndpointSource FLIGHT =
-            new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, UUID.randomUUID().toString());
+            new EndpointSource.FlightArrival(FlightId.random());
     private static final EndpointSource STAY =
-            new EndpointSource(EndpointSource.Kind.HOTEL, UUID.randomUUID().toString());
+            new EndpointSource.Hotel(HotelBookingId.random());
     private static final TransferEndpointWindow STAY_WINDOW =
             new TransferEndpointWindow(at(15, 0), ZonedTimestamp.fromLocal(
                     LocalDateTime.of(2026, 11, 23, 11, 0), BERLIN));

@@ -349,8 +349,7 @@ public class TransferEndpointProjector implements EventStreamConsumer {
         return Optional.ofNullable(privateEvents.get(privateEventId))
                 .map(event -> new TransferEndpoint("", event.venueName(), event.location(),
                         event.startsAt().zone(),
-                        new EndpointSource(EndpointSource.Kind.PRIVATE_EVENT,
-                                           privateEventId.id().toString())));
+                        new EndpointSource.PrivateEvent(privateEventId)));
     }
 
     /**

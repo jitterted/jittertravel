@@ -5,6 +5,7 @@ import dev.ted.jittertravel.domain.CfpOpened;
 import dev.ted.jittertravel.domain.ConferenceDatesChanged;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
+import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.FlightBooked;
@@ -26,6 +27,7 @@ import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBooked;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelChanged;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
@@ -1090,11 +1092,11 @@ class GoldenEventDeserializationTest {
         GroundTransferPlanned event = deserialize(json, GroundTransferPlanned.class);
 
         assertThat(event.originSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL,
-                                              "88888888-8888-8888-8888-888888888888"));
+                .isEqualTo(new EndpointSource.FlightArrival(
+                        FlightId.of(UUID.fromString("88888888-8888-8888-8888-888888888888"))));
         assertThat(event.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL,
-                                              "99999999-9999-9999-9999-999999999999"));
+                .isEqualTo(new EndpointSource.Hotel(
+                        HotelBookingId.of(UUID.fromString("99999999-9999-9999-9999-999999999999"))));
         assertThat(event.originTimeAsPlanned())
                 .as("the flight's landing the ride was planned around (D2b)")
                 .isEqualTo(ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 11, 30),
@@ -1160,11 +1162,11 @@ class GoldenEventDeserializationTest {
         assertThat(event.mode())
                 .isEqualTo("A16 hotel shuttle");
         assertThat(event.originSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL,
-                                              "88888888-8888-8888-8888-888888888888"));
+                .isEqualTo(new EndpointSource.FlightArrival(
+                        FlightId.of(UUID.fromString("88888888-8888-8888-8888-888888888888"))));
         assertThat(event.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL,
-                                              "99999999-9999-9999-9999-999999999999"));
+                .isEqualTo(new EndpointSource.Hotel(
+                        HotelBookingId.of(UUID.fromString("99999999-9999-9999-9999-999999999999"))));
         assertThat(event.originTimeAsPlanned())
                 .isEqualTo(ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 11, 30),
                                                     ZoneId.of("America/Denver")));
@@ -1305,8 +1307,8 @@ class GoldenEventDeserializationTest {
         FamilyNotified event = deserialize(json, FamilyNotified.class);
 
         assertThat(event.subject())
-                .isEqualTo(new NotifiedSubject(NotifiedSubject.Kind.FLIGHT,
-                        UUID.fromString("88888888-8888-8888-8888-888888888888")));
+                .isEqualTo(NotifiedSubject.flight(
+                        FlightId.of(UUID.fromString("88888888-8888-8888-8888-888888888888"))));
         assertThat(event.fact())
                 .isEqualTo(NotifiedFact.FLIGHT_BOOKED);
         assertThat(event.notifiedAt())
@@ -1401,8 +1403,8 @@ class GoldenEventDeserializationTest {
         FamilyNotified notGoingEvent = deserialize(notGoing, FamilyNotified.class);
 
         assertThat(goingEvent.subject())
-                .isEqualTo(new NotifiedSubject(NotifiedSubject.Kind.CONFERENCE,
-                        UUID.fromString("77777777-7777-7777-7777-777777777777")));
+                .isEqualTo(NotifiedSubject.conference(
+                        ConferenceId.of(UUID.fromString("77777777-7777-7777-7777-777777777777"))));
         assertThat(goingEvent.fact())
                 .isEqualTo(NotifiedFact.CONFERENCE_GOING);
         assertThat(notGoingEvent.fact())

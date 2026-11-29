@@ -290,7 +290,7 @@ class PublicCalendarProjectorTest {
                         zoned(LocalDateTime.of(2026, 9, 16, 11, 15), BERLIN),
                         zoned(LocalDateTime.of(2026, 9, 16, 11, 30), BERLIN),
                         "U3, then Susan drives",
-                        EndpointSource.NONE, new EndpointSource(EndpointSource.Kind.HOTEL, bookingId),
+                        EndpointSource.NONE, new EndpointSource.Hotel(HotelBookingId.of(UUID.fromString(bookingId))),
                         null, null))));
 
         CalendarEntry entry = projector.entries().getFirst();

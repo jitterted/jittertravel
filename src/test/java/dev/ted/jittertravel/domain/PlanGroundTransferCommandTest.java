@@ -272,8 +272,8 @@ class PlanGroundTransferCommandTest {
 
     @Test
     void whatEachEndWasPickedFromReachesTheEvent() {
-        EndpointSource landing = new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, "flight-1");
-        EndpointSource stay = new EndpointSource(EndpointSource.Kind.HOTEL, "booking-1");
+        EndpointSource landing = new EndpointSource.FlightArrival(FlightId.random());
+        EndpointSource stay = new EndpointSource.Hotel(HotelBookingId.random());
         PlanGroundTransferCommand command = commandFromTo(
                 denverTime(TODAY, DEPARTS), denverTime(TODAY, ARRIVES),
                 landing, null, stay, null);
@@ -539,7 +539,7 @@ class PlanGroundTransferCommandTest {
     }
 
     private static EndpointSource source(EndpointSource.Kind kind) {
-        return new EndpointSource(kind, "some-id");
+        return EndpointSources.of(kind);
     }
 
     private static PlanGroundTransferCommand commandFromTo(

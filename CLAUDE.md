@@ -2,7 +2,7 @@
 
 ## Architecture Rules
 
-**Event-sourcing rules live in `EventSourcingRulesHeuristics.md`** (repo root) — R1–R13 and H1–H9,
+**Event-sourcing rules live in `EventSourcingRulesHeuristics.md`** (repo root) — R1–R14 and H1–H9,
 the numbered rules a dozen plan docs cite by number. Read it before designing anything that touches
 events, commands, projectors or a schema migration. The ones most often needed: **R1** never decide
 from an asynchronous projection (until LSN-seen and conditional appends exist; R3 says which source
@@ -12,7 +12,10 @@ never the store's envelope, **R12** a read model is built from events alone and 
 read model — compose them a layer up, in an aggregator or a controller
 (`ProjectorsDependOnEventsAloneTest`), **R13** a stored payload is opaque — nothing outside the
 event store queries into `event_log.payload`, and an ad-hoc question is answered by a read model
-that persists its own tables, never by SQL over the log or a restored backup.
+that persists its own tables, never by SQL over the log or a restored backup, **R14** an id an
+event stores is its typed `*Id`, and a reference to one of several kinds of thing is a sealed type
+with one variant per kind — never a `(Kind, String id)` pair (`EventIdsAreTypedTest`; the stored
+`{"kind", "id"}` shape is written by `TypedReferenceJson` in infrastructure).
 
 It and this file overlap deliberately: the sections below carry the rules with a *mechanical* guard
 in this repo (an enforcing test, a wiring order), while the numbered rules carry the reasoning and

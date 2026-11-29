@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -278,33 +277,27 @@ public class ScheduleGapProjector implements EventStreamConsumer {
      * form cannot produce, so there is nothing true to say about it.
      */
     private Optional<TransferEndpointCheck.EndNow> endNow(EndpointSource source) {
-        UUID id;
-        try {
-            id = UUID.fromString(source.id());
-        } catch (IllegalArgumentException notAnId) {
-            return Optional.empty();
-        }
-        return switch (source.kind()) {
-            case NONE -> Optional.empty();
-            case HOTEL -> presentOrGone(HotelBookingId.of(id), hotelStays, cancelledHotels,
+        return switch (source) {
+            case EndpointSource.None _ -> Optional.empty();
+            case EndpointSource.Hotel(HotelBookingId id) -> presentOrGone(id, hotelStays, cancelledHotels,
                     stay -> new TransferEndpointCheck.Present(stay.hotelName(),
                             new TransferEndpointWindow(stay.checkIn(), stay.checkOut()), null));
-            case FLIGHT_ARRIVAL -> presentOrGone(FlightId.of(id), flightLegs, cancelledFlights,
+            case EndpointSource.FlightArrival(FlightId id) -> presentOrGone(id, flightLegs, cancelledFlights,
                     leg -> legAt(leg, leg.arrival()));
-            case FLIGHT_DEPARTURE -> presentOrGone(FlightId.of(id), flightLegs, cancelledFlights,
+            case EndpointSource.FlightDeparture(FlightId id) -> presentOrGone(id, flightLegs, cancelledFlights,
                     leg -> legAt(leg, leg.departure()));
-            case TRAIN_ARRIVAL -> presentOrGone(TrainTripId.of(id), trainLegs, cancelledTrains,
+            case EndpointSource.TrainArrival(TrainTripId id) -> presentOrGone(id, trainLegs, cancelledTrains,
                     leg -> legAt(leg, leg.arrival()));
-            case TRAIN_DEPARTURE -> presentOrGone(TrainTripId.of(id), trainLegs, cancelledTrains,
+            case EndpointSource.TrainDeparture(TrainTripId id) -> presentOrGone(id, trainLegs, cancelledTrains,
                     leg -> legAt(leg, leg.departure()));
             // A gathering has no cancel, so it is never gone (mockup M3).
-            case GATHERING -> presentOrGone(GatheringId.of(id), gatherings, Map.of(),
-                    gathering -> occupancyWithVenue(gathering, gatheringVenues.get(GatheringId.of(id))));
-            case CONFERENCE -> presentOrGone(ConferenceId.of(id), conferences, droppedConferences,
-                    tracked -> occupancyWithVenue(tracked.occupancy(), conferenceVenues.get(ConferenceId.of(id))));
+            case EndpointSource.Gathering(GatheringId id) -> presentOrGone(id, gatherings, Map.of(),
+                    gathering -> occupancyWithVenue(gathering, gatheringVenues.get(id)));
+            case EndpointSource.Conference(ConferenceId id) -> presentOrGone(id, conferences, droppedConferences,
+                    tracked -> occupancyWithVenue(tracked.occupancy(), conferenceVenues.get(id)));
             // Its venue has no event that moves it, so it is not watched for a move.
-            case PRIVATE_EVENT -> presentOrGone(PrivateEventId.of(id), privateEvents, cancelledPrivateEvents,
-                    privateEvent -> occupancyWithVenue(privateEvent, null));
+            case EndpointSource.PrivateEvent(PrivateEventId id) -> presentOrGone(id, privateEvents,
+                    cancelledPrivateEvents, privateEvent -> occupancyWithVenue(privateEvent, null));
         };
     }
 

@@ -595,7 +595,7 @@ class PlanGroundTransferHandlerTest {
                 request("airport:DEN", "hotel:" + BOOKING.id(), bookedHotel()));
 
         assertThat(command.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL, BOOKING.id().toString()));
+                .isEqualTo(new EndpointSource.Hotel(BOOKING));
     }
 
     /** The airport token's leg was only ever for the form; now it says which flight can move. */
@@ -607,7 +607,7 @@ class PlanGroundTransferHandlerTest {
                 request("airport:DEN:" + flight.id(), "hotel:" + BOOKING.id(), bookedHotel()));
 
         assertThat(command.originSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_ARRIVAL, flight.id().toString()));
+                .isEqualTo(new EndpointSource.FlightArrival(flight));
     }
 
     @Test
@@ -618,7 +618,7 @@ class PlanGroundTransferHandlerTest {
                 request("hotel:" + BOOKING.id(), "airport:DEN:" + flight.id(), bookedHotel()));
 
         assertThat(command.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.FLIGHT_DEPARTURE, flight.id().toString()));
+                .isEqualTo(new EndpointSource.FlightDeparture(flight));
     }
 
     /** A bare airport was never offered by a leg, so there is nothing that could move under it. */
@@ -647,9 +647,9 @@ class PlanGroundTransferHandlerTest {
                 beforeTheTrainLeaves("airport:FRA", "train:" + TRIP.id() + ":departure", bookedTrain()));
 
         assertThat(fromArrival.originSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.TRAIN_ARRIVAL, TRIP.id().toString()));
+                .isEqualTo(new EndpointSource.TrainArrival(TRIP));
         assertThat(toDeparture.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.TRAIN_DEPARTURE, TRIP.id().toString()));
+                .isEqualTo(new EndpointSource.TrainDeparture(TRIP));
     }
 
     @Test
@@ -666,12 +666,11 @@ class PlanGroundTransferHandlerTest {
                         stored(fixture.dinner()), stored(fixture.matchedInAnotherCity())));
 
         assertThat(toGathering.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.GATHERING, GATHERING.id().toString()));
+                .isEqualTo(new EndpointSource.Gathering(GATHERING));
         assertThat(toConference.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.CONFERENCE, CONFERENCE.id().toString()));
+                .isEqualTo(new EndpointSource.Conference(CONFERENCE));
         assertThat(toPrivateEvent.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.PRIVATE_EVENT,
-                                              fixture.dinnerId().id().toString()));
+                .isEqualTo(new EndpointSource.PrivateEvent(fixture.dinnerId()));
     }
 
     /** The source and the window meet in the command: a real train token is held to its arrival. */
@@ -691,7 +690,7 @@ class PlanGroundTransferHandlerTest {
                 request("airport:DEN", "hotel:" + BOOKING.id().toString().toUpperCase(), bookedHotel()));
 
         assertThat(command.destinationSource())
-                .isEqualTo(new EndpointSource(EndpointSource.Kind.HOTEL, BOOKING.id().toString()));
+                .isEqualTo(new EndpointSource.Hotel(BOOKING));
     }
 
     private static StoredEvent plannedConference() {

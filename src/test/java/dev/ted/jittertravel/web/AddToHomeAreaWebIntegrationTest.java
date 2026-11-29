@@ -136,6 +136,23 @@ class AddToHomeAreaWebIntegrationTest {
     }
 
     @Test
+    void anyOtherFailureIsReportedOnThePageRatherThanAsABlank500() {
+        given(scheduleGapProjector.clearedByAddingToHomeArea("Redwood Shores", NOW))
+                .willReturn(List.of(MISSING_BED));
+        doThrow(new IllegalStateException("database unreachable"))
+                .when(addToHomeArea).add(any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/home-area/add")
+                .with(csrf())
+                .param("place", "Redwood Shores"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<p class=\"error\">Could not add Redwood Shores: database unreachable</p>")
+                .as("the page still says what the tap would clear")
+                .contains("<li>No hotel — Redwood Shores, Mar 23 – Apr 1</li>");
+    }
+
+    @Test
     void readOnlyModeRedirectsToTheReadOnlyPage() {
         doThrow(new ReadOnlyModeException("read-only"))
                 .when(addToHomeArea).add(any(), any(), any());

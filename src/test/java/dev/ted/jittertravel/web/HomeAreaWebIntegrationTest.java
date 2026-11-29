@@ -106,6 +106,22 @@ class HomeAreaWebIntegrationTest {
     }
 
     @Test
+    void anyOtherFailureIsReportedOnThePageRatherThanAsABlank500() {
+        given(scheduleGapProjector.addedHomePlaces()).willReturn(List.of("Redwood Shores"));
+        doThrow(new IllegalStateException("database unreachable"))
+                .when(removeFromHomeArea).remove(any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/home-area/remove")
+                .with(csrf())
+                .param("place", "Redwood Shores"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<p class=\"error\">Could not remove Redwood Shores: database unreachable</p>")
+                .as("the list is still there, so the Remove can be tried again")
+                .contains("<span>Redwood Shores</span>");
+    }
+
+    @Test
     void readOnlyModeRedirectsToTheReadOnlyPage() {
         doThrow(new ReadOnlyModeException("read-only"))
                 .when(removeFromHomeArea).remove(any(), any(), any());

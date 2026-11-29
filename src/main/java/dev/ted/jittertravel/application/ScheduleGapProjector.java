@@ -393,9 +393,8 @@ public class ScheduleGapProjector implements EventStreamConsumer {
      * hotel in that place, and a gap between that place and home, in either direction.
      * <p>
      * A prediction from the problems as they stand, not a re-run of the walk with the place added.
-     * The two agree for the cases the fix exists for (pinned by {@code HomeAreaPropagationTest}).
-     * One known shape they do not: across a long break, a gap into a place that becomes home is
-     * re-drawn rather than cleared — slice 4 of the plan, "a gap into home after a break".
+     * The two agree for the cases the fix exists for, including a trip that ends weeks before the
+     * place's event (pinned by {@code HomeAreaPropagationTest}; that one needed slice 4 of the plan).
      */
     public List<ScheduleProblem> clearedByAddingToHomeArea(String place, Instant now) {
         Place added = new Place(place);

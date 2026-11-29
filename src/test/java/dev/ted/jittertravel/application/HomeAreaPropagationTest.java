@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -101,6 +102,30 @@ class HomeAreaPropagationTest {
         assertThat(predicted)
                 .as("the hotel run and the journeys out and back")
                 .hasSize(3);
+        assertThat(after.problems())
+                .as("everything predicted is gone, and nothing else changed")
+                .isEqualTo(before.problems().stream().filter(problem -> !predicted.contains(problem)).toList());
+    }
+
+    /**
+     * Q10, the shape mockups/HomeAreaAfterAdd.html found: dev2next in Denver with no flight home,
+     * then JavaOne three weeks later. Adding Redwood Shores used to turn "Denver → San Francisco,
+     * needed by Mar 4" into "Denver → Redwood Shores", Mar 4 → Mar 23. Now the Denver gap is the
+     * same before and after, and the prediction on the add page is exactly what changes.
+     */
+    @Test
+    void addingTheNextTripsPlaceLeavesTheTripHomeBeforeItAlone() {
+        Event[] schedule = {flightToDenver(), dev2next(), javaOne(), leaving()};
+        ScheduleGapProjector before = projectorWith(schedule);
+        ScheduleGapProjector after = projectorWith(append(schedule, added("Redwood Shores")));
+
+        List<ScheduleProblem> predicted = before.clearedByAddingToHomeArea("Redwood Shores", Instant.EPOCH);
+
+        assertThat(after.problems())
+                .filteredOn(ScheduleProblem.MissingTravel.class::isInstance)
+                .extracting(problem -> route((ScheduleProblem.MissingTravel) problem))
+                .as("the trip home from Denver, unchanged")
+                .containsExactly("Denver -> San Francisco");
         assertThat(after.problems())
                 .as("everything predicted is gone, and nothing else changed")
                 .isEqualTo(before.problems().stream().filter(problem -> !predicted.contains(problem)).toList());
@@ -283,6 +308,26 @@ class HomeAreaPropagationTest {
     private static FlightBooked landing() {
         return new FlightBooked(FlightId.random(), "United Airlines", "UA1",
                 AirportCode.of("ORD"), at(LANDS, 9, 0), AirportCode.of("SFO"), at(LANDS, 12, 0));
+    }
+
+    private static FlightBooked flightToDenver() {
+        return new FlightBooked(FlightId.random(), "United Airlines", "UA100",
+                AirportCode.of("SFO"), at(LANDS, 8, 0), AirportCode.of("DEN"), at(LANDS, 11, 0));
+    }
+
+    private static ConferencePlanned dev2next() {
+        ZoneId denver = ZoneId.of("America/Denver");
+        return new ConferencePlanned(ConferenceId.random(), "dev2next",
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 2, 9, 0), denver),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 4, 17, 0), denver),
+                "Gaylord Rockies", new Address("", "Denver", "CO", "", "US", "Denver"),
+                ConferenceFormat.ACCEPTANCE_REQUIRED, "");
+    }
+
+    private static Event[] append(Event[] events, Event last) {
+        Event[] longer = Arrays.copyOf(events, events.length + 1);
+        longer[events.length] = last;
+        return longer;
     }
 
     private static FlightBooked leaving() {

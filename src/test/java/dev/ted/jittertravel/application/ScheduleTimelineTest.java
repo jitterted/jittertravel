@@ -292,6 +292,71 @@ class ScheduleTimelineTest {
                     .containsExactly(tuple("Potsdam", "Stockholm"));
         }
 
+        /**
+         * Slice 4 of docs/HomeAreaPlan.md (Q10). After a break, the next thing being at home means
+         * he went home when the trip ended: the trip home is the missing journey, needed when the
+         * conference ended, and the weeks at home are not part of any problem — the same anchoring
+         * the split's first half has. Before this it was one gap spanning the whole break.
+         */
+        @Test
+        void aBreakIntoAHomeCityIsTheTripHomeOnTheDayTheTripEnded() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("ATD", "Potsdam", "2026-11-16 09:00", "2026-11-19 17:00"),
+                            occupancy("SF JUG", "San Francisco", "2027-02-08 18:00", "2027-02-08 21:00")),
+                    List.of(), HOME_IN_SF);
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::arrivedAt,
+                                ScheduleProblem.MissingTravel::nextDepartureAt)
+                    .containsExactly(tuple("Potsdam", "San Francisco",
+                                           at("2026-11-19 17:00"), at("2026-11-19 17:00")));
+        }
+
+        /**
+         * The same with a place added to the home area, which is how Q10 was found: the gap was
+         * named for the added place (no airport) and ran from the end of one trip to the start of
+         * the next. It is named for home, as the split names it, and the hop from home to the added
+         * place is no journey.
+         */
+        @Test
+        void aBreakIntoAnAddedPlaceIsTheTripHomeNamedForTheConfiguredHome() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("dev2next", "Denver", "2027-03-02 09:00", "2027-03-04 17:00"),
+                            occupancy("JavaOne", "Redwood Shores", "2027-03-23 09:00", "2027-03-25 17:00")),
+                    List.of(), HOME_IN_SF.including(List.of("Redwood Shores")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::arrivedAt,
+                                ScheduleProblem.MissingTravel::nextDepartureAt)
+                    .containsExactly(tuple("Denver", "San Francisco",
+                                           at("2027-03-04 17:00"), at("2027-03-04 17:00")));
+        }
+
+        @Test
+        void withoutABreakAGapIntoHomeStillRunsToWhereHeIsNeeded() {
+            // Two days is a trip in progress: he goes from Denver straight to the next thing, so the
+            // gap is Denver -> Redwood Shores, from the end of one to the start of the other.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("dev2next", "Denver", "2027-03-02 09:00", "2027-03-04 17:00"),
+                            occupancy("JavaOne", "Redwood Shores", "2027-03-06 09:00", "2027-03-08 17:00")),
+                    List.of(), HOME_IN_SF.including(List.of("Redwood Shores")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::arrivedAt,
+                                ScheduleProblem.MissingTravel::nextDepartureAt)
+                    .containsExactly(tuple("Denver", "Redwood Shores",
+                                           at("2027-03-04 17:00"), at("2027-03-06 09:00")));
+        }
+
         @Test
         void aBreakWithHomeAtOneEndIsAlreadyOneJourneyAndIsNotSplit() {
             // He flies home from Potsdam in November and to Stockholm in February, and only the

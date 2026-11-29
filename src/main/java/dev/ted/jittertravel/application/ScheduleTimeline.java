@@ -430,22 +430,35 @@ class ScheduleTimeline {
      * directions for the first time: the home half is literally {@code gapLeaving} with home as the
      * origin, and the outbound half is its mirror.
      * <p>
-     * It takes a configured home to split at, and it must not fire where one end is already home:
+     * It takes a configured home to split at, and it must not fire where the trip starts at home:
      * that is the single gap {@code gapLeaving} handles, and splitting it would report a journey
      * from home to home.
+     * <p>
+     * <strong>Where the trip <em>ends</em> at home, only the first half is reported</strong> (slice
+     * 4 of {@code docs/HomeAreaPlan.md}, Q10). The next thing being in the home area means he went
+     * home when the trip ended, so the trip home is the missing journey — anchored at the away end
+     * and named for home, exactly as the split's first half is — and the hop from home to the next
+     * thing is no journey at all. Before this it was one gap spanning the whole break, named for
+     * whatever was next: weeks of amber, and for an added place like Redwood Shores, a Book flight
+     * link prefilled with a town that has no airport.
      */
     private List<ScheduleProblem.MissingTravel> gapsLeaving(Whereabouts from, ZonedTimestamp lastMoment,
                                                             Point arrival, boolean tripEnded) {
-        if (!tripEnded || homeCities.isEmpty()
-            || homeCities.includes(from.city()) || homeCities.includes(arrival.city())) {
+        if (!tripEnded || homeCities.isEmpty() || homeCities.includes(from.city())) {
             return List.of(gapLeaving(from, lastMoment, arrival));
         }
+        ScheduleProblem.MissingTravel tripHome = tripHome(from, lastMoment);
+        if (homeCities.includes(arrival.city())) {
+            return List.of(tripHome);
+        }
         // Home is configured as a city name alone, so this end has no country to carry.
-        Whereabouts home = new Whereabouts(homeCities.primaryCity(), "");
-        return List.of(
-                new ScheduleProblem.MissingTravel(from.city(), from.country(), lastMoment,
-                        home.city(), home.country(), lastMoment),
-                gapLeaving(home, lastMoment, arrival));
+        return List.of(tripHome, gapLeaving(new Whereabouts(homeCities.primaryCity(), ""), lastMoment, arrival));
+    }
+
+    /** From the away end to home, needed the moment the trip ended. */
+    private ScheduleProblem.MissingTravel tripHome(Whereabouts from, ZonedTimestamp lastMoment) {
+        return new ScheduleProblem.MissingTravel(from.city(), from.country(), lastMoment,
+                homeCities.primaryCity(), "", lastMoment);
     }
 
     private ScheduleProblem.MissingTravel gapLeaving(Whereabouts from, ZonedTimestamp lastMoment, Point arrival) {

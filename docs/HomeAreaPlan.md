@@ -1,6 +1,6 @@
 # Plan: Home area — places that need no travel and no hotel
 
-> **Status: `in progress`** — written 2026-11-27 (Ted). Every question was settled the
+> **Status: `done` (slices 1–4, 2026-11-28)** — written 2026-11-27 (Ted). Every question was settled the
 > same day: per place, hotel nights banded, label "Home area", fix chips up to three and a menu
 > above, configured cities stay in config, `addedAt`/`removedAt` in the payload. The approved
 > mockup is `mockups/HomeArea.html` (C2, D1). **Slice 1 built 2026-11-28**: the two events, the
@@ -9,7 +9,11 @@
 > hotels (Q9 took it off travel gaps, the same day), the `/home-area/add` page
 > (`AddToHomeAreaController`), and the calendar band rule of chips up to three (Q3). **Slice 3
 > built 2026-11-28**: `/home-area` with Remove (`HomeAreaController`), linked from the Settings
-> home-cities row. **Next: slice 4**, a gap into home after a break (Q10).
+> home-cities row. **Slice 4 built 2026-11-28**: a gap into home after a break is the trip home
+> on the day the trip ended (`ScheduleTimeline.gapsLeaving`/`tripHome`). Checked against the
+> 2026-11-26 production backup: no current gap changes; with Redwood Shores added, "Rust →
+> Redwood Shores, Mar 4 → Mar 23" becomes "Rust → San Francisco, Mar 4". One mirror case is open
+> as Q11.
 
 ## Context
 
@@ -220,6 +224,13 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
   area — `ScheduleTimeline.gapsLeaving` splits a gap across a break only when *neither* end is
   home, so a gap straight into home keeps its whole window — and the home area makes it happen for
   every added place. Ted wants it fixed as its own slice (4).
+- **Q11 — open: a gap *out of* an added place is named for the place.** Found replaying the
+  2026-11-26 production backup with Redwood Shores added: JavaOne is followed six days later by a
+  conference in Amsterdam, and the gap reads "Redwood Shores → Amsterdam", needed by Mar 31. That is
+  where the schedule last placed him, but its Book flight link prefills a town with no airport.
+  The mirror of Q10 within a trip rather than across a break, so slice 4 did not cover it. Not
+  decided: whether a gap leaving an *added* place should be named for home (`primaryCity()`), as
+  the trip home now is.
 
 ## Slices
 

@@ -458,24 +458,36 @@ class ScheduleTimeline {
     /** From the away end to home, needed the moment the trip ended. */
     private ScheduleProblem.MissingTravel tripHome(Whereabouts from, ZonedTimestamp lastMoment) {
         return new ScheduleProblem.MissingTravel(from.city(), from.country(), lastMoment,
-                homeCities.primaryCity(), "", lastMoment);
+                homeCities.primaryCity(), "", lastMoment, ScheduleProblem.HomeEnd.TO);
     }
 
     /**
      * One missing journey, from where he was to where he is next needed. Leaving home, the window is
-     * the single moment he is needed: time at home is not part of the problem. Leaving a place
-     * <em>added</em> to the home area, the gap is named for home rather than for the place (Q11 of
-     * {@code docs/HomeAreaPlan.md}): he leaves from home, and Redwood Shores has no airport for a
-     * Book flight link to prefill. A configured city keeps its own name, being one of home's own.
+     * the single moment he is needed: time at home is not part of the problem.
+     * <p>
+     * <strong>An end that is a place <em>added</em> to the home area is named for home</strong>
+     * (docs/HomeAreaPlan.md Q11 and Q12): leaving Redwood Shores he leaves from home, going to it
+     * he goes home, and Redwood Shores has no airport for a Book flight link to prefill. The window
+     * is unchanged — he still has to be at the event when it starts. A configured city keeps its
+     * own name, being one of home's own.
      */
     private ScheduleProblem.MissingTravel gapLeaving(Whereabouts from, ZonedTimestamp lastMoment, Point arrival) {
         ZonedTimestamp windowStart = homeCities.includes(from.city()) ? arrival.moment() : lastMoment;
-        // Home is configured as a city name alone, so a home end has no country to carry.
-        Whereabouts origin = homeCities.isAdded(from.city())
-                ? new Whereabouts(homeCities.primaryCity(), "")
-                : from;
+        Whereabouts origin = namedForHome(from);
+        Whereabouts destination = namedForHome(arrival.whereabouts());
+        ScheduleProblem.HomeEnd homeEnd = homeCities.includes(origin.city()) ? ScheduleProblem.HomeEnd.FROM
+                : homeCities.includes(destination.city()) ? ScheduleProblem.HomeEnd.TO
+                : ScheduleProblem.HomeEnd.NONE;
         return new ScheduleProblem.MissingTravel(origin.city(), origin.country(), windowStart,
-                arrival.city(), arrival.country(), arrival.moment());
+                destination.city(), destination.country(), arrival.moment(), homeEnd);
+    }
+
+    /** An added place as home, by the primary city; anything else as it is. */
+    private Whereabouts namedForHome(Whereabouts whereabouts) {
+        // Home is configured as a city name alone, so a home end has no country to carry.
+        return homeCities.isAdded(whereabouts.city())
+                ? new Whereabouts(homeCities.primaryCity(), "")
+                : whereabouts;
     }
 
     /**
@@ -583,10 +595,6 @@ class ScheduleTimeline {
 
         String city() {
             return whereabouts.city();
-        }
-
-        String country() {
-            return whereabouts.country();
         }
 
         static Point leaves(Whereabouts whereabouts, ZonedTimestamp moment) {

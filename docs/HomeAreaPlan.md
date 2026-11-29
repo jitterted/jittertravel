@@ -232,9 +232,19 @@ Asked at the start of slice 2 (Ted, 2026-11-28):
   its own name, being one of home's own and having an airport. `HomeCities` now keeps added places
   apart from configured ones, and `isEmpty()` means "nothing configured". Replayed: no change to
   today's report; with Redwood Shores added, that one gap is the only difference.
-  - **Not changed, and not asked:** a gap *into* an added place within a trip, with no break,
-    still names the place ("Denver → Redwood Shores" when JavaOne is two days after dev2next). He
-    really is going to Redwood Shores, but its Book flight link has the same airport problem.
+- **Q12 — A gap into an added place goes home, and every home end is titled "Home"** (Ted,
+  2026-11-28, mockup `mockups/HomeGapTitles.html`). Two changes:
+  - *Data:* a gap into an added place within a trip ("Denver → Redwood Shores" when JavaOne is
+    two days after dev2next) now points at the primary home city, so Book flight prefills San
+    Francisco. Its window is unchanged.
+  - *Display:* a gap's home end reads "Home" on the list card and the calendar band
+    (`ProblemBand.route`), and so in the fix-page banner and the add page's "This clears" list,
+    which reuse that title. Configured cities included: "Potsdam → San Francisco" reads
+    "Potsdam → Home", and a gap leaving Oakland reads "Home → …". The gap still carries the city
+    for the booking links, and the calendar's grey context labels and the booking forms keep real
+    city names.
+  - `MissingTravel` carries `homeEnd` again (Q7's approach), set by the timeline, because the
+    titles now read it.
 
 ## Slices
 

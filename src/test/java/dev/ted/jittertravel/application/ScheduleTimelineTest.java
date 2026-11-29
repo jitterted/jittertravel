@@ -339,9 +339,10 @@ class ScheduleTimelineTest {
         }
 
         @Test
-        void withoutABreakAGapIntoHomeStillRunsToWhereHeIsNeeded() {
-            // Two days is a trip in progress: he goes from Denver straight to the next thing, so the
-            // gap is Denver -> Redwood Shores, from the end of one to the start of the other.
+        void withoutABreakAGapIntoAnAddedPlaceGoesHomeButKeepsItsWindow() {
+            // Two days is a trip in progress, so the window runs from the end of one event to the
+            // start of the next. Redwood Shores is home, so the gap goes home — by the configured
+            // city, which a Book flight link can find an airport for (docs/HomeAreaPlan.md Q12).
             ScheduleTimeline timeline = new ScheduleTimeline(
                     List.of(),
                     List.of(occupancy("dev2next", "Denver", "2027-03-02 09:00", "2027-03-04 17:00"),
@@ -351,10 +352,33 @@ class ScheduleTimelineTest {
             assertThat(timeline.missingTravel())
                     .extracting(ScheduleProblem.MissingTravel::fromCity,
                                 ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::toCountry,
                                 ScheduleProblem.MissingTravel::arrivedAt,
-                                ScheduleProblem.MissingTravel::nextDepartureAt)
-                    .containsExactly(tuple("Denver", "Redwood Shores",
-                                           at("2027-03-04 17:00"), at("2027-03-06 09:00")));
+                                ScheduleProblem.MissingTravel::nextDepartureAt,
+                                ScheduleProblem.MissingTravel::homeEnd)
+                    .containsExactly(tuple("Denver", "San Francisco", "",
+                                           at("2027-03-04 17:00"), at("2027-03-06 09:00"),
+                                           ScheduleProblem.HomeEnd.TO));
+        }
+
+        @Test
+        void eachGapSaysWhichOfItsEndsIsHome() {
+            // Out of home, back into it, and a hop between two away places.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(),
+                    List.of(occupancy("SF JUG", "San Francisco", "2027-03-01 18:00", "2027-03-01 21:00"),
+                            occupancy("dev2next", "Denver", "2027-03-02 09:00", "2027-03-04 17:00"),
+                            occupancy("Dinner", "Lone Tree", "2027-03-04 19:00", "2027-03-04 21:00"),
+                            occupancy("East Bay JUG", "Oakland", "2027-03-06 18:00", "2027-03-06 21:00")),
+                    List.of(), HOME_IN_SF.including(List.of("Oakland")));
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity,
+                                ScheduleProblem.MissingTravel::homeEnd)
+                    .containsExactly(tuple("San Francisco", "Denver", ScheduleProblem.HomeEnd.FROM),
+                                     tuple("Denver", "Lone Tree", ScheduleProblem.HomeEnd.NONE),
+                                     tuple("Lone Tree", "San Francisco", ScheduleProblem.HomeEnd.TO));
         }
 
         /**

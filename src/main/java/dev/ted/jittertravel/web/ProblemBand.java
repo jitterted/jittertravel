@@ -45,6 +45,8 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
     }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
+    /** What a gap's home end is called on the problem displays; see {@link #route}. */
+    private static final String HOME = "Home";
     private static final DateTimeFormatter ZONE_ABBREVIATION = DateTimeFormatter.ofPattern("z", Locale.ENGLISH);
 
     /**
@@ -158,6 +160,20 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
      * band is placed across the span of both rather than from one to the other, which would render
      * as nothing at all.
      */
+    /**
+     * A gap's two ends as the problem displays name them, with a home end read as "Home"
+     * (docs/HomeAreaPlan.md Q12): the home cities are interchangeable by design, so naming one of
+     * them claims a precision the gap does not have. Only the words change. The gap still carries
+     * the city, which the booking links prefill, and the calendar's context labels keep naming real
+     * cities, since a flight lands at a real airport. The list card, this band, the fix-page banner
+     * and the add page's "This clears" list all read it from here.
+     */
+    static String route(ScheduleProblem.MissingTravel missingTravel) {
+        String from = missingTravel.homeEnd() == ScheduleProblem.HomeEnd.FROM ? HOME : missingTravel.fromCity();
+        String to = missingTravel.homeEnd() == ScheduleProblem.HomeEnd.TO ? HOME : missingTravel.toCity();
+        return from + " → " + to;
+    }
+
     private static ProblemBand travelBand(ScheduleProblem.MissingTravel missingTravel) {
         LocalDate arrivalDay = missingTravel.arrivedAt().localDateTime().toLocalDate();
         LocalDate departureDay = missingTravel.nextDepartureAt().localDateTime().toLocalDate();
@@ -171,7 +187,7 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
                 : "Arrive " + zonedTime(missingTravel.arrivedAt())
                   + " · depart " + zonedTime(missingTravel.nextDepartureAt());
         return new ProblemBand(Marker.TRAVEL, firstDay, lastDay,
-                "No travel — " + missingTravel.fromCity() + " → " + missingTravel.toCity(),
+                "No travel — " + route(missingTravel),
                 detail,
                 ProblemFix.forProblem(missingTravel, LinkOrigin.PROBLEM_CALENDAR));
     }

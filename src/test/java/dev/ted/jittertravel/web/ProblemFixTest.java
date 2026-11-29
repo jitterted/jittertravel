@@ -61,7 +61,8 @@ class ProblemFixTest {
         ZoneId pacific = ZoneId.of("America/Los_Angeles");
         ScheduleProblem.MissingTravel outOfHome = new ScheduleProblem.MissingTravel(
                 "San Francisco", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific),
-                "Redwood Shores", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific));
+                "Redwood Shores", "US", ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 3, 23, 9, 0), pacific),
+                ScheduleProblem.HomeEnd.FROM);
 
         assertThat(ProblemFix.forProblem(outOfHome, LinkOrigin.PROBLEM_LIST))
                 .extracting(ProblemFix::label)
@@ -126,7 +127,8 @@ class ProblemFixTest {
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 18, 0),
                         ZoneId.of("America/Los_Angeles")),
                 "Basel", "CH",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), ZoneId.of("Europe/Zurich")));
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), ZoneId.of("Europe/Zurich")),
+                ScheduleProblem.HomeEnd.FROM);
 
         ProblemFix train = ProblemFix.forProblem(fromHome, LinkOrigin.PROBLEM_LIST).get(1);
 
@@ -164,7 +166,8 @@ class ProblemFixTest {
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 18, 0),
                         ZoneId.of("America/Los_Angeles")),
                 "Tokyo", "JP",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), TOKYO));
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 16, 9, 0), TOKYO),
+                ScheduleProblem.HomeEnd.FROM);
 
         assertThat(ProblemFix.forProblem(crossesTheDateLine, LinkOrigin.PROBLEM_LIST).getFirst().href())
                 .contains("&date=2026-09-16&problem=");
@@ -388,6 +391,7 @@ class ProblemFixTest {
                         ZoneId.of("America/Denver")),
                 "Lone Tree", "US",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 15, 9, 0),
-                        ZoneId.of("America/Denver")));
+                        ZoneId.of("America/Denver")),
+                ScheduleProblem.HomeEnd.NONE);
     }
 }

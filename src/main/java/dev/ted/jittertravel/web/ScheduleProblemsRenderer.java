@@ -164,7 +164,7 @@ public class ScheduleProblemsRenderer {
                         ? p("None").withClass("empty-column")
                         : div().withClass("problem-list").with(
                                 each(travel, p -> div().withClass("problem-card problem-card--missing-travel").with(
-                                        div(p.fromCity() + " → " + p.toCity()).withClass("problem-title"),
+                                        div(ProblemBand.route(p)).withClass("problem-title"),
                                         travelDetail(p),
                                         fixSlot(p)
                                 ))

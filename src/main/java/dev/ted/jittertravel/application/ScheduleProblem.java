@@ -54,7 +54,8 @@ public sealed interface ScheduleProblem extends TemporalView
             ZonedTimestamp arrivedAt,
             String toCity,
             String toCountry,
-            ZonedTimestamp nextDepartureAt
+            ZonedTimestamp nextDepartureAt,
+            HomeEnd homeEnd
     ) implements ScheduleProblem {
         // The window to insert the missing leg closes when the next leg departs.
         @Override
@@ -62,6 +63,14 @@ public sealed interface ScheduleProblem extends TemporalView
             return nextDepartureAt.utc();
         }
     }
+
+    /**
+     * Which end of a {@link MissingTravel} is home, decided by the timeline that found the gap — the
+     * only place that knows the home area. A home end is titled "Home" on the problem displays
+     * while its city stays in the record for the booking links (docs/HomeAreaPlan.md Q12). Never
+     * both: two home ends are one place for travel, so no gap is raised between them.
+     */
+    public enum HomeEnd { NONE, FROM, TO }
 
     /**
      * {@code country} is carried for the fix link's prefill, as on {@link MissingTravel}: the

@@ -66,7 +66,8 @@ class ProblemBandTest {
     void missingTravelBecomesATravelBandFromArrivalToNextDeparture() {
         ScheduleProblem problem = new ScheduleProblem.MissingTravel(
                 "London", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 1, 14, 30), ZoneId.of("Europe/London")),
-                "Berlin", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin")));
+                "Berlin", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin")),
+                ScheduleProblem.HomeEnd.NONE);
 
         ProblemBand band = ProblemBand.from(problem);
 
@@ -85,7 +86,8 @@ class ProblemBandTest {
         // without the zone names the detail line invites the reader to subtract the wrong numbers.
         ScheduleProblem problem = new ScheduleProblem.MissingTravel(
                 "Tokyo", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Asia/Tokyo")),
-                "Seoul", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 10, 0), ZoneId.of("Asia/Seoul")));
+                "Seoul", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 10, 0), ZoneId.of("Asia/Seoul")),
+                ScheduleProblem.HomeEnd.NONE);
 
         assertThat(ProblemBand.from(problem))
                 .extracting(ProblemBand::detail)
@@ -99,7 +101,8 @@ class ProblemBandTest {
         // covers the span of both ends instead.
         ScheduleProblem problem = new ScheduleProblem.MissingTravel(
                 "Tokyo", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Asia/Tokyo")),
-                "San Francisco", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 2, 20, 0), ZoneId.of("America/Los_Angeles")));
+                "San Francisco", "", ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 2, 20, 0), ZoneId.of("America/Los_Angeles")),
+                ScheduleProblem.HomeEnd.TO);
 
         assertThat(ProblemBand.from(problem))
                 .extracting(ProblemBand::firstDay, ProblemBand::lastDay)
@@ -111,7 +114,7 @@ class ProblemBandTest {
         ZonedTimestamp needed = ZonedTimestamp.fromLocal(
                 LocalDateTime.of(2026, 11, 11, 9, 0), ZoneId.of("Europe/Amsterdam"));
         ScheduleProblem problem = new ScheduleProblem.MissingTravel(
-                "San Francisco", "", needed, "Ede", "", needed);
+                "San Francisco", "", needed, "Ede", "", needed, ScheduleProblem.HomeEnd.FROM);
 
         assertThat(ProblemBand.from(problem))
                 .extracting(ProblemBand::firstDay, ProblemBand::lastDay, ProblemBand::detail)

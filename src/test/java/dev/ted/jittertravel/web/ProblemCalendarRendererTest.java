@@ -314,7 +314,7 @@ class ProblemCalendarRendererTest {
                                                  String toCity, int departureDayOfJuly) {
         return new ScheduleProblem.MissingTravel(
                 fromCity, "", at(arrivalDayOfJuly, 14, 30),
-                toCity, "", at(departureDayOfJuly, 9, 0));
+                toCity, "", at(departureDayOfJuly, 9, 0), ScheduleProblem.HomeEnd.NONE);
     }
 
     private static ZonedTimestamp at(int dayOfJuly, int hour, int minute) {

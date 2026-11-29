@@ -42,7 +42,8 @@ class ScheduleProblemsRendererTest {
                 "London", "",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 1, 14, 30), ZoneId.of("Europe/London")),
                 "Berlin", "",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin"))
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin")),
+                ScheduleProblem.HomeEnd.NONE
         );
 
         String html = ScheduleProblemsRenderer.render(List.of(problem));
@@ -62,7 +63,8 @@ class ScheduleProblemsRendererTest {
                 "London", "",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 1, 14, 30), ZoneId.of("Europe/London")),
                 "Berlin", "",
-                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin"))
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 3, 9, 0), ZoneId.of("Europe/Berlin")),
+                ScheduleProblem.HomeEnd.NONE
         );
 
         String html = ScheduleProblemsRenderer.render(List.of(problem));
@@ -216,7 +218,7 @@ class ScheduleProblemsRendererTest {
     void aTravelCardOffersFlightTrainAndGroundTransferInThatOrder() {
         String html = ScheduleProblemsRenderer.render(List.of(new ScheduleProblem.MissingTravel(
                 "Denver", "", zonedDenver(2026, 9, 14, 11, 30),
-                "Lone Tree", "", zonedDenver(2026, 9, 15, 9, 0))));
+                "Lone Tree", "", zonedDenver(2026, 9, 15, 9, 0), ScheduleProblem.HomeEnd.NONE)));
 
         // Three answers is not more than three, so they are links rather than a menu.
         assertThat(html)
@@ -283,7 +285,7 @@ class ScheduleProblemsRendererTest {
         // A travel gap, because that is a card that actually has a menu to dismiss.
         String html = ScheduleProblemsRenderer.render(List.of(new ScheduleProblem.MissingTravel(
                 "Denver", "", zonedDenver(2026, 9, 14, 11, 30),
-                "Lone Tree", "", zonedDenver(2026, 9, 15, 9, 0))));
+                "Lone Tree", "", zonedDenver(2026, 9, 15, 9, 0), ScheduleProblem.HomeEnd.NONE)));
 
         assertThat(html)
                 .as("without it the menus open and never close")
@@ -312,14 +314,44 @@ class ScheduleProblemsRendererTest {
         ZonedTimestamp needed = ZonedTimestamp.fromLocal(
                 LocalDateTime.of(2026, 11, 11, 9, 0), ZoneId.of("Europe/Amsterdam"));
         ScheduleProblem gap = new ScheduleProblem.MissingTravel(
-                "San Francisco", "", needed, "Ede", "", needed);
+                "San Francisco", "", needed, "Ede", "", needed, ScheduleProblem.HomeEnd.FROM);
 
         String html = ScheduleProblemsRenderer.render(List.of(gap));
 
         assertThat(html)
-                .contains("<div class=\"problem-title\">San Francisco → Ede</div>")
+                .contains("<div class=\"problem-title\">Home → Ede</div>")
                 .contains("Nothing booked — needed by")
                 .doesNotContain("next leg departs");
+    }
+
+    /**
+     * docs/HomeAreaPlan.md Q12: the home cities are interchangeable, so a home end is titled
+     * "Home"; the city stays in the gap for the booking links.
+     */
+    @Test
+    void aGapsHomeEndIsTitledHomeWhileItsLinksKeepTheCity() {
+        ZonedTimestamp arrived = ZonedTimestamp.fromLocal(
+                LocalDateTime.of(2026, 11, 19, 17, 0), ZoneId.of("Europe/Berlin"));
+        ScheduleProblem tripHome = new ScheduleProblem.MissingTravel(
+                "Potsdam", "DE", arrived, "San Francisco", "", arrived, ScheduleProblem.HomeEnd.TO);
+
+        String html = ScheduleProblemsRenderer.render(List.of(tripHome));
+
+        assertThat(html)
+                .contains("<div class=\"problem-title\">Potsdam → Home</div>")
+                .as("the flight link still prefills the city")
+                .contains("toCity=San+Francisco");
+    }
+
+    @Test
+    void aGapWithNoHomeEndKeepsBothCities() {
+        ZonedTimestamp at = ZonedTimestamp.fromLocal(
+                LocalDateTime.of(2026, 9, 14, 17, 0), ZoneId.of("America/Denver"));
+        ScheduleProblem hop = new ScheduleProblem.MissingTravel(
+                "Lone Tree", "US", at, "Centennial", "US", at, ScheduleProblem.HomeEnd.NONE);
+
+        assertThat(ScheduleProblemsRenderer.render(List.of(hop)))
+                .contains("<div class=\"problem-title\">Lone Tree → Centennial</div>");
     }
 
     @Test

@@ -176,7 +176,8 @@ class ScheduleProblemTest {
             Instant nextDeparture = Instant.parse("2026-08-16T09:30:00Z");
             ScheduleProblem.MissingTravel problem = new ScheduleProblem.MissingTravel(
                     "Lisbon", "", at("2026-08-16T04:00:00Z"),
-                    "Casablanca", "", new ZonedTimestamp(nextDeparture, ZoneId.of("Africa/Casablanca")));
+                    "Casablanca", "", new ZonedTimestamp(nextDeparture, ZoneId.of("Africa/Casablanca")),
+                    ScheduleProblem.HomeEnd.NONE);
 
             assertThat(problem.relevantUntil())
                     .isEqualTo(nextDeparture);

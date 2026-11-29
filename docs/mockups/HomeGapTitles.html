@@ -1,0 +1,100 @@
+<title>Home in Gap Titles</title>
+<!-- Mockup for docs/HomeAreaPlan.md Q12. APPROVED by Ted 2026-11-28, built as shown. "Now" is real
+     events through the real projector (f25e534); "Proposed" applied both changes to the same
+     problems before they were built. -->
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: a table of the three gaps up top, then list and calendar, now beside proposed; stacks on a phone. */
+  :root {
+    --bg: #f7f7f4;
+    --surface: #ffffff;
+    --fg: #23231f;
+    --muted: #64645c;
+    --rule: #dcdcd3;
+    --now: #8a6d1f;
+    --new: #2f5d8a;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a18; --surface: #23231f; --fg: #ecece6; --muted: #a3a39a; --rule: #3a3a35;
+      --now: #d9b45a; --new: #8db8e2; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1a18; --surface: #23231f; --fg: #ecece6; --muted: #a3a39a; --rule: #3a3a35;
+    --now: #d9b45a; --new: #8db8e2; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5; }
+  .page {
+    max-width: 1280px; margin: 0 auto;
+    padding-block: 2rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1 { font-family: var(--font-head); font-size: 1.8rem; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-family: var(--font-head); font-size: 1.25rem; margin: 2.25rem 0 0.75rem; }
+  p { max-width: 72ch; margin: 0 0 0.75rem; }
+  .lede { color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; min-width: 640px; }
+  th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: 0.92rem; }
+  th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.now { color: var(--now); font-weight: 600; }
+  td.new { color: var(--new); font-weight: 600; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+  figure { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  figcaption { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  figcaption.now { color: var(--now); }
+  figcaption.new { color: var(--new); }
+  figure img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  ul { margin: 0.25rem 0 0.75rem; padding-left: 1.2rem; max-width: 75ch; }
+  li { margin-bottom: 0.35rem; }
+</style>
+
+<div class="page">
+  <h1>"Home" in gap titles</h1>
+  <p class="lede">Real events through the real schedule code, with Redwood Shores added to the home area, drawn by the real renderers at iPad width (820px).
+    The trip: fly SFO → DEN Mar 1, dev2next in Denver Mar 2–4, JavaOne in Redwood Shores Mar 6–8, Devoxx in Amsterdam Mar 14–16, then nothing until an SF JUG evening on Apr 20.
+    No flight home from Denver or Amsterdam.</p>
+
+  <h2>The two changes</h2>
+  <ul>
+    <li><strong>A gap into an added place points at home.</strong> Its destination becomes San Francisco, so Book flight prefills a city with an airport. The window doesn't change: he still has to be at JavaOne by Mar 6, 9:00 AM.</li>
+    <li><strong>A home end reads "Home" in a gap's title</strong>, on the list card and on the calendar band, for configured cities and added places alike. The gap still carries "San Francisco" underneath, for the booking links. Nothing else changes wording: the grey context labels still name real cities ("San Francisco → Denver" for the flight out), and so do the booking forms.</li>
+  </ul>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The gap</th><th>Now</th><th>Proposed</th><th>Book flight prefills</th></tr></thead>
+      <tbody>
+        <tr><td>Denver to JavaOne, two days later (no break)</td><td class="now">Denver → Redwood Shores</td><td class="new">Denver → Home</td><td>Denver → San Francisco <span class="lede">(now: Redwood Shores, no airport)</span></td></tr>
+        <tr><td>JavaOne to Devoxx, six days later (Q11)</td><td class="now">San Francisco → Amsterdam</td><td class="new">Home → Amsterdam</td><td>San Francisco → Amsterdam <span class="lede">(unchanged)</span></td></tr>
+        <tr><td>Devoxx, then five weeks of nothing (slice 4)</td><td class="now">Amsterdam → San Francisco</td><td class="new">Amsterdam → Home</td><td>Amsterdam → San Francisco <span class="lede">(unchanged)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>List view</h2>
+  <div class="compare">
+    <figure><figcaption class="now">Now</figcaption><img src="HomeGapTitles/list-now.png" alt="Now. Missing travel: Denver to Redwood Shores, San Francisco to Amsterdam, Amsterdam to San Francisco. Missing hotel: Denver and Amsterdam."></figure>
+    <figure><figcaption class="new">Proposed</figcaption><img src="HomeGapTitles/list-proposed.png" alt="Proposed. Missing travel: Denver to Home, Home to Amsterdam, Amsterdam to Home. Missing hotel rows unchanged."></figure>
+  </div>
+
+  <h2>Calendar view</h2>
+  <div class="compare">
+    <figure><figcaption class="now">Now</figcaption><img src="HomeGapTitles/calendar-now.png" alt="Now, calendar. Travel bands read No travel Denver to Redwood Shores, San Francisco to Amsterdam, and Amsterdam to San Francisco."></figure>
+    <figure><figcaption class="new">Proposed</figcaption><img src="HomeGapTitles/calendar-proposed.png" alt="Proposed, calendar. Travel bands read No travel Denver to Home, Home to Amsterdam, and Amsterdam to Home. The grey context labels still name San Francisco."></figure>
+  </div>
+
+  <h2>Worth knowing</h2>
+  <ul>
+    <li><strong>Every gap into or out of home changes wording</strong>, not only ones involving Redwood Shores. "Potsdam → San Francisco" becomes "Potsdam → Home". The same title shows up in the problem banner on fix pages and in the "This clears" list on the add page, because they all reuse it.</li>
+    <li><strong>A configured city reads "Home" too.</strong> A gap leaving an Oakland gathering would read "Home → Amsterdam", and you'd see that it's OAK only on the booking form.</li>
+    <li><strong>Unchanged by either change:</strong> the Denver hotel row still asks for nights until Mar 6. With no flight booked, the schedule keeps you in Denver until JavaOne, the same as it did before Redwood Shores was added.</li>
+  </ul>
+</div>

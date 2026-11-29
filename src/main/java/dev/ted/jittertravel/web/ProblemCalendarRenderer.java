@@ -164,7 +164,13 @@ public class ProblemCalendarRenderer {
                (docs/HomeAreaPlan.md Q3). They wrap onto a line of their own when the band is too
                narrow — a one-night band is one day column — so the band grows taller rather than
                becoming a menu. The chip's border and fill are the affordance at rest. */
-            .pc-band:has(> .pc-band-fixes) { flex-wrap: wrap; }
+            /* flex-start: a band stretched to a taller neighbour's row keeps its words and its
+               chips together at the top, rather than spreading the two lines apart. */
+            .pc-band:has(> .pc-band-fixes) { flex-wrap: wrap; align-content: flex-start; }
+            /* The words keep their own width when there are chips. `flex: 1` alone has a basis of
+               0, so the chips never wrap and the title is squeezed to a letter per line. With
+               `auto` the chips move to their own line whenever the words need the band's width. */
+            .pc-band:has(> .pc-band-fixes) > .pc-band-text { flex: 1 1 auto; }
             .pc-band-anchor > .pc-band { flex: 1; min-width: 0; }
             .pc-band-fixes { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; max-width: 100%; }
             /* Inside the row a chip may shrink and wrap its own words: "Ground transfer" is wider

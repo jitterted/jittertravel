@@ -8,7 +8,11 @@ and Change Ground Transfer at `/ground-transfers/{id}/change` (D2g, mockup
 pencil then bin on the itinerary and calendar. Slices 1–5 pushed 2026-11-28 (through `8f68f86`,
 which also made `EndpointSource` a sealed type with typed ids, R14). Slice 5b (Still fine) built
 2026-11-28 as two taps rather than one (D2h). Slice 6, the itinerary strip, built 2026-11-30
-(`74a2a20`); slice 7, the cancel-page line, built the same day (D2i); slice 8 is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
+(`74a2a20`); slice 7, the cancel-page line, built the same day (`0f3ef9e`, D2i); slice 8, the
+redaction tests, also that day. **Every slice is built.** Left in `docs/` rather than archived
+because two plans build on it: `CityOnlyTransferEndpointPlan.md` (next, same form and resolver) and
+`ChangeConferenceNameVenueLinkPlan.md` (the conference half of "place moved", and the M2 line on
+Conference Venue). Mockup: `docs/mockups/StaleGroundTransfer.html`
 (all five parts approved 2026-11-17; it is the spec for every word on these surfaces). Talk write-up of the bug:
 `docs/talks/TheFactYouDidntWriteDown.md`.*
 
@@ -386,7 +390,14 @@ What this deliberately does **not** do:
    `fragments/transfers-left-behind.html`, styled in `site.css`, on all six cancel pages and on Change
    Gathering (M6), where a `@ModelAttribute` keeps it on a rejected submit too.
 8. Redaction tests, `Pre-Push-Tasks.md` box, `Backlog.md` status, and the `Cleanup_Tasks.md`
-   "Change a ground transfer" item moved to Done.
+   "Change a ground transfer" item moved to Done. Built 2026-11-30. The box had already gone (see
+   "Pre-Push-Tasks box" above) and the cleanup item was moved with slice 5, so this slice is the
+   redaction tests: a **planned** ride with a flight and a hotel source and a time as planned, then a
+   Still fine, in `PublicCalendarProjectorTest` and through the real chain in
+   `CalendarRedactionSecurityTest` (the changed-ride pair came with slice 5). The time as planned is
+   the one the plan did not name: it is a flight's clock time, which a stranger never gets.
+   Mutation-verified: publishing the origin's time as planned and source in the route fails both,
+   and nothing else.
 
 Slices 1–4 are useful alone: from the first deploy, every newly planned transfer is watched and
 reported.

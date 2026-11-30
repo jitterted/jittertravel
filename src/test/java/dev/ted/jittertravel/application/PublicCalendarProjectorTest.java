@@ -36,6 +36,8 @@ import dev.ted.jittertravel.domain.PrivateEventPlanned;
 import dev.ted.jittertravel.domain.TrainBooked;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 import org.junit.jupiter.api.Test;
@@ -273,6 +275,46 @@ class PublicCalendarProjectorTest {
      * transfer is the one travel kind with a public subtitle line, so appending the mode to it
      * would be a one-line change that looked like an improvement.
      */
+    /**
+     * What each end was picked from and the time the ride was planned around
+     * ({@code GroundTransferEndpointReferencesPlan.md}, Redaction): an id ties a public ride to a
+     * private booking, and a time as planned is a flight's clock time, which an anonymous viewer
+     * never gets. A Still fine afterwards moves only that private time, so the public entry stays
+     * exactly as it was.
+     */
+    @Test
+    void aPlannedTransferPublishesNeitherItsSourcesNorItsTimesAsPlanned() {
+        GroundTransferId ride = GroundTransferId.random();
+        String flightId = "88888888-8888-8888-8888-888888888888";
+        String bookingId = "99999999-9999-9999-9999-999999999999";
+        ZonedTimestamp landsAsPlanned = zoned(LocalDateTime.of(2026, 9, 16, 10, 40), BERLIN);
+        projector.handle(Stream.of(stored(new GroundTransferPlanned(ride,
+                "HAM", "", new Address("", "Hamburg", "", "", "DE", "Hamburg"),
+                "", "Reichshof", new Address("Kirchenallee 34", "Hamburg", "", "20099", "DE", "Hamburg"),
+                zoned(LocalDateTime.of(2026, 9, 16, 11, 15), BERLIN),
+                zoned(LocalDateTime.of(2026, 9, 16, 11, 45), BERLIN), "",
+                new EndpointSource.FlightArrival(FlightId.of(UUID.fromString(flightId))),
+                new EndpointSource.Hotel(HotelBookingId.of(UUID.fromString(bookingId))),
+                landsAsPlanned, null))));
+        String before = projector.entries().toString();
+
+        assertThat(projector.entries().getFirst().subTitle())
+                .as("the airport code and the hotel's city, and nothing else")
+                .isEqualTo(List.of(new SubtitleLine.Text("HAM → Hamburg, Germany")));
+        assertThat(before)
+                .doesNotContain(flightId)
+                .doesNotContain(bookingId)
+                .doesNotContain(landsAsPlanned.utc().toString())
+                .doesNotContain("10:40");
+
+        projector.handle(Stream.of(stored(new TransferEndpointMoveAccepted(ride, TransferSide.ORIGIN,
+                zoned(LocalDateTime.of(2026, 9, 16, 9, 5), BERLIN)))));
+
+        assertThat(projector.entries().toString())
+                .as("a Still fine changes nothing public")
+                .isEqualTo(before);
+    }
+
     /** A change reads exactly what a plan reads: the new route's cities, never the new hotel or mode. */
     @Test
     void aChangedTransferPublishesItsNewCitiesAndNeverItsHotelModeOrSource() {

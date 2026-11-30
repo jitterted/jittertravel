@@ -34,6 +34,8 @@ import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.TransferEndpointMoveAccepted;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.TrainBooked;
@@ -548,6 +550,40 @@ class CalendarRedactionSecurityTest {
                 .doesNotContain("A16 shuttle")
                 .doesNotContain(bookingId)
                 .doesNotContain("/ground-transfers/");
+    }
+
+    /**
+     * What each end was picked from, the time the ride was planned around, and a Still fine that
+     * moved it (GroundTransferEndpointReferencesPlan.md, Redaction): ids tie a public ride to private
+     * bookings, and a time as planned is a flight's clock time, which a stranger never gets, in the
+     * text or in a {@code datetime} attribute.
+     */
+    @Test
+    void anonymousUserSeesAPlannedTransferWithoutItsSourcesOrTimesAsPlanned() {
+        String flightId = "88888888-8888-8888-8888-888888888888";
+        String bookingId = "99999999-9999-9999-9999-999999999999";
+        ZonedTimestamp landsAsPlanned = ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 11, 10), DENVER);
+        ZonedTimestamp landsNow = ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 9, 14, 8, 25), DENVER);
+        anonymousSees(
+                new GroundTransferPlanned(GroundTransferId.of(GT_ID),
+                        "DEN", "", new Address("", "Denver", "CO", "", "US", null),
+                        "", "Marriott Lone Tree", new Address("6 Sleep St", "Lone Tree", "CO", "80124", "US", null),
+                        ZonedTimestamp.fromLocal(GT_DEPARTS, DENVER), ZonedTimestamp.fromLocal(GT_ARRIVES, DENVER), "",
+                        new EndpointSource.FlightArrival(FlightId.of(UUID.fromString(flightId))),
+                        new EndpointSource.Hotel(HotelBookingId.of(UUID.fromString(bookingId))),
+                        landsAsPlanned, null),
+                new TransferEndpointMoveAccepted(GroundTransferId.of(GT_ID), TransferSide.ORIGIN, landsNow));
+
+        assertThat(mockMvc.get().uri("/calendar").with(anonymous()))
+                .hasStatusOk()
+                .bodyText()
+                .contains("DEN → Lone Tree, CO")
+                .doesNotContain(flightId)
+                .doesNotContain(bookingId)
+                .doesNotContain(landsAsPlanned.utc().toString())
+                .doesNotContain(landsNow.utc().toString())
+                .doesNotContain("11:10")
+                .doesNotContain("8:25");
     }
 
     /**

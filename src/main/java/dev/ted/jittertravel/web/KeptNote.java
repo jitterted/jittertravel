@@ -16,6 +16,9 @@ import static j2html.TagCreator.span;
  * is clicked from. Drawn under the view toggle on both rather than in the card's old slot: after the
  * tap the card is gone, and the confirmation page already named the ride, so the line's job is to
  * say it worked.
+ * <p>
+ * The itinerary draws the same line on the kept ride's card instead, where its strip was (M7, 4a):
+ * there the card is still on the page.
  */
 final class KeptNote {
 

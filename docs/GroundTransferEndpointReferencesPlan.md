@@ -7,7 +7,8 @@ and Change Ground Transfer at `/ground-transfers/{id}/change` (D2g, mockup
 `mockups/ChangeGroundTransfer.html`), Change transfer ahead of Cancel transfer on the card, and the
 pencil then bin on the itinerary and calendar. Slices 1–5 pushed 2026-11-28 (through `8f68f86`,
 which also made `EndpointSource` a sealed type with typed ids, R14). Slice 5b (Still fine) built
-2026-11-28 as two taps rather than one (D2h); the itinerary strip (slice 6) is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
+2026-11-28 as two taps rather than one (D2h). Slice 6, the itinerary strip, built 2026-11-30; the
+cancel-page line (slice 7) is next. Mockup: `docs/mockups/StaleGroundTransfer.html`
 (all five parts approved 2026-11-17; it is the spec for every word on these surfaces). Talk write-up of the bug:
 `docs/talks/TheFactYouDidntWriteDown.md`.*
 
@@ -373,7 +374,11 @@ What this deliberately does **not** do:
    `AuthorizationMatrixTest` in the same change), the fix on M1, golden sample and propagation case.
    Built 2026-11-28.
 6. M3: the itinerary strip, with Still fine after Change transfer (M7), as a link to the same page
-   (D2h).
+   (D2h). Built 2026-11-30. The strip offers **Change transfer and Still fine only**, as M3 draws it:
+   the card's own bin is the cancel. Its ends are the ones `problems(now)` reports, so a ride that
+   has already happened has no strip, as on Schedule Problems. The Still fine POST flashes the ride's
+   id beside the "Kept …" line, and the itinerary draws the line on that ride's card (M7, 4a); the
+   report ignores the id.
 7. `TransfersByEndpointProjector` + the cancel-page line (M2).
 8. Redaction tests, `Pre-Push-Tasks.md` box, `Backlog.md` status, and the `Cleanup_Tasks.md`
    "Change a ground transfer" item moved to Done.

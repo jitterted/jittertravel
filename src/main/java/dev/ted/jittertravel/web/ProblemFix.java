@@ -121,16 +121,46 @@ public record ProblemFix(String label, String href) {
      * no CSRF plumbing).
      */
     private static List<ProblemFix> outdatedTransferFixes(OutdatedTransferEndpoint outdated) {
-        String ride = "/ground-transfers/" + outdated.groundTransferId().id();
-        List<ProblemFix> fixes = new ArrayList<>(List.of(
-                new ProblemFix("Change transfer", ride + "/change"),
-                new ProblemFix("Cancel transfer", ride + "/cancel")));
+        List<ProblemFix> fixes = new ArrayList<>(List.of(changeTransfer(outdated), cancelTransfer(outdated)));
+        stillFine(outdated).ifPresent(fixes::add);
+        return List.copyOf(fixes);
+    }
+
+    /**
+     * The fixes on the itinerary strip (mockup M3, with M7's Still fine): Change transfer, then Still
+     * fine where it applies, each carrying its problem and the window's first {@code day} as the
+     * report's links do. <strong>No Cancel transfer</strong>: the strip sits on the ride's own card,
+     * whose bin already cancels it, and the approved strip draws none. Everything else about the
+     * links is {@link #forProblem}'s, so the strip and the report cannot disagree about where a fix
+     * goes.
+     */
+    public static List<ProblemFix> forItineraryStrip(OutdatedTransferEndpoint outdated, LocalDate day) {
+        List<ProblemFix> fixes = new ArrayList<>(List.of(changeTransfer(outdated)));
+        stillFine(outdated).ifPresent(fixes::add);
+        return fixes.stream()
+                .map(fix -> fix.explaining(outdated, LinkOrigin.ITINERARY, day))
+                .toList();
+    }
+
+    private static ProblemFix changeTransfer(OutdatedTransferEndpoint outdated) {
+        return new ProblemFix("Change transfer", ride(outdated) + "/change");
+    }
+
+    private static ProblemFix cancelTransfer(OutdatedTransferEndpoint outdated) {
+        return new ProblemFix("Cancel transfer", ride(outdated) + "/cancel");
+    }
+
+    private static Optional<ProblemFix> stillFine(OutdatedTransferEndpoint outdated) {
         if (outdated.reason() instanceof OutdatedTransferEndpoint.EndpointTimeMoved moved
             && moved.move().canBeKeptAsItIs()) {
-            fixes.add(new ProblemFix("✓ Still fine",
-                    ride + "/still-fine?end=" + outdated.side().name().toLowerCase(Locale.ROOT)));
+            return Optional.of(new ProblemFix("✓ Still fine",
+                    ride(outdated) + "/still-fine?end=" + outdated.side().name().toLowerCase(Locale.ROOT)));
         }
-        return List.copyOf(fixes);
+        return Optional.empty();
+    }
+
+    private static String ride(OutdatedTransferEndpoint outdated) {
+        return "/ground-transfers/" + outdated.groundTransferId().id();
     }
 
     private static ProblemFix bookHotel(ScheduleProblem.MissingHotel missingHotel) {

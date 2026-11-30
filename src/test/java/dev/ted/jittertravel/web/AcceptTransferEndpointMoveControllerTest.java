@@ -105,6 +105,9 @@ class AcceptTransferEndpointMoveControllerTest {
                 .isEqualTo("redirect:/schedule-problems?view=list");
         assertThat(redirect.getFlashAttributes().get(AcceptTransferEndpointMoveController.KEPT))
                 .isEqualTo("Kept BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM, with Flight LH 1234 arriving 3:00 PM.");
+        assertThat(redirect.getFlashAttributes().get(AcceptTransferEndpointMoveController.KEPT_RIDE))
+                .as("which ride, so the itinerary can draw the line on its card")
+                .isEqualTo(RIDE.toString());
         then(acceptTransferEndpointMove).should()
                 .accept(any(), any());
     }

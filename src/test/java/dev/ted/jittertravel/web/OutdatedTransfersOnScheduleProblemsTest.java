@@ -108,6 +108,38 @@ class OutdatedTransfersOnScheduleProblemsTest {
         }
     }
 
+    // --- The itinerary strip (slice 6) -----------------------------------------------------------
+
+    /**
+     * The strip sits on the ride's own card, whose bin already cancels it, so it offers Change and
+     * Still fine only (M3, M7), each carrying the problem and the itinerary's window.
+     */
+    @Test
+    void theStripOffersChangeThenStillFineAndNoCancel() {
+        List<ProblemFix> fixes = ProblemFix.forItineraryStrip(
+                flightMoved(EndpointMove.MOVED_THE_SAME_DAY), LocalDate.of(2026, 11, 19));
+
+        assertThat(fixes)
+                .extracting(ProblemFix::label)
+                .containsExactly("Change transfer", "✓ Still fine");
+        assertThat(fixes.get(0).href())
+                .isEqualTo("/ground-transfers/" + RIDE.id() + "/change?problem=outdated%7C" + RIDE.id()
+                           + "%7CORIGIN&from=itinerary&day=2026-11-19");
+        assertThat(fixes.get(1).href())
+                .isEqualTo("/ground-transfers/" + RIDE.id() + "/still-fine?end=origin&problem=outdated%7C"
+                           + RIDE.id() + "%7CORIGIN&from=itinerary&day=2026-11-19");
+    }
+
+    @Test
+    void theStripOffersOnlyChangeWhereStillFineWouldBeFalse() {
+        assertThat(ProblemFix.forItineraryStrip(HOTEL_CANCELLED, LocalDate.of(2026, 11, 19)))
+                .extracting(ProblemFix::label)
+                .containsExactly("Change transfer");
+        assertThat(ProblemFix.forItineraryStrip(flightMoved(EndpointMove.MOVED_TO_ANOTHER_DAY), LocalDate.of(2026, 11, 19)))
+                .extracting(ProblemFix::label)
+                .containsExactly("Change transfer");
+    }
+
     // --- The band --------------------------------------------------------------------------------
 
     @Test

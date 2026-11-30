@@ -2,12 +2,15 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.*;
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.GroundTransferId;
 import j2html.tags.DomContent;
 import j2html.tags.Text;
 import j2html.tags.specialized.DivTag;
+import j2html.tags.specialized.SpanTag;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +34,9 @@ public class ItineraryRenderer {
     // you sleep tonight", and only the answer differs.
     // The same hotel, drawn in amber: the row still means lodging, it just means the missing kind.
     private static final String HOTEL_MISSING_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20\"/><path d=\"M6 8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2\"/></svg>";
-    private static final String HOME_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#166534\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5.5 9.5V20h13V9.5\"/><path d=\"M10 20v-5h4v5\"/></svg>";
+    // A warning triangle in the problem amber, for the strip on a ride whose end is no longer valid.
+    private static final String WARNING_SVG = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l10 18H2z\"/><path d=\"M12 10v5M12 18v.5\"/></svg>";
+    private static final String HOME_SVG ="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#166534\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5.5 9.5V20h13V9.5\"/><path d=\"M10 20v-5h4v5\"/></svg>";
 
     private static final String CSS = """
                 .page { max-width: 1200px; }
@@ -94,14 +99,38 @@ public class ItineraryRenderer {
                 /* Colours are site.css's --chip-maybe-* tokens, shared with .entry-maybe-badge on
                    /calendar and .conf-commitment--watching on /conferences — see CalendarRenderer
                    for why yellow and not amber. */
+                /* A ride whose end is no longer valid (mockup StaleGroundTransfer M3, design A): a
+                   white strip inside the card, outlined in the problem amber, so it is not lost in
+                   the card's own yellow. The links are permanently underlined in a colour of their
+                   own: the strip's sentence is amber text too, and hover is never the affordance. */
+                .outdated-strip { display: flex; align-items: flex-start; gap: 0.35rem; margin-top: 0.4rem; background: #ffffff; border: 1px solid #d97706; border-radius: 5px; padding: 0.3rem 0.5rem; font-size: 0.8rem; color: #92400e; line-height: 1.35; }
+                .outdated-strip svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 0.1rem; }
+                .outdated-strip a { color: #b45309; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+                /* Wraps under the sentence on a narrow card; nothing else on the card moves. */
+                .strip-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+                /* After Still fine the green line takes the strip's place, inside the card. */
+                .entry-card .kept-note { margin: 0.4rem 0 0; font-size: 0.8rem; }
                 .maybe-badge { display: inline-block; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: var(--chip-maybe-bg); color: var(--chip-maybe-fg); box-shadow: inset 0 0 0 1px var(--chip-maybe-edge); border-radius: 4px; padding: 0.1rem 0.4rem; margin-top: 0.25rem; }
             """;
+
+    /**
+     * The ride a Still fine was just tapped for, and the green line saying what was kept (mockup
+     * M7, 4a): drawn on that ride's card where its strip was, once.
+     */
+    record KeptRide(GroundTransferId groundTransferId, String sentence) {
+    }
 
     public static String render(List<ItineraryDay> days, LocalDate prevDate, LocalDate nextDate,
                                 LocalDate today, Optional<LocalDate> nextEntryDate,
                                 boolean isOwner, ZoneDisplay zoneDisplay) {
+        return render(days, prevDate, nextDate, today, nextEntryDate, isOwner, zoneDisplay, Optional.empty());
+    }
+
+    static String render(List<ItineraryDay> days, LocalDate prevDate, LocalDate nextDate,
+                         LocalDate today, Optional<LocalDate> nextEntryDate,
+                         boolean isOwner, ZoneDisplay zoneDisplay, Optional<KeptRide> kept) {
         return "<!DOCTYPE html>\n" + BrowserZoneScript.markRoot(html(
-                Page.head("Itinerary", CSS),
+                Page.head("Itinerary", CSS + KeptNote.CSS),
                 body(
                         div().withClass("page").with(
                                 Page.viewNav(isOwner ? Page.NavAudience.OWNER : Page.NavAudience.FAMILY,
@@ -111,7 +140,7 @@ public class ItineraryRenderer {
                                 renderDateNav(days, prevDate, nextDate, today, nextEntryDate),
                                 div().withClass("itinerary-grid").with(
                                         days.stream()
-                                                .map(day -> renderDay(day, isOwner, windowStart(days)))
+                                                .map(day -> renderDay(day, isOwner, windowStart(days), kept))
                                                 .toList()
                                 )
                         ),
@@ -156,7 +185,8 @@ public class ItineraryRenderer {
         return days.getFirst().date();
     }
 
-    private static DivTag renderDay(ItineraryDay day, boolean isOwner, LocalDate windowStart) {
+    private static DivTag renderDay(ItineraryDay day, boolean isOwner, LocalDate windowStart,
+                                    Optional<KeptRide> kept) {
         DivTag dayDiv = div(
                 div(day.date().format(DAY_HEADER_FMT)).withClass("day-header")
         );
@@ -166,7 +196,7 @@ public class ItineraryRenderer {
             dayDiv.with(renderWhereabouts(day, isOwner, windowStart));
         } else {
             day.entries().stream()
-                    .map(entry -> renderEntry(entry, isOwner, windowStart))
+                    .map(entry -> renderEntry(entry, isOwner, windowStart, day.outdatedTransferEnds(), kept))
                     .forEach(dayDiv::with);
         }
         return dayDiv;
@@ -237,7 +267,9 @@ public class ItineraryRenderer {
      * {@code day} is the window's first day ({@link #windowStart}), which each bin carries so the
      * cancel page comes back to the same three columns.
      */
-    private static DomContent renderEntry(ItineraryEntry entry, boolean isOwner, LocalDate day) {
+    private static DomContent renderEntry(ItineraryEntry entry, boolean isOwner, LocalDate day,
+                                          List<OutdatedTransferEndpoint> outdatedEnds,
+                                          Optional<KeptRide> kept) {
         return switch (entry) {
             case FlightItineraryEntry e -> renderFlight(e, isOwner, day);
             case TrainItineraryEntry e -> renderTrain(e, isOwner, day);
@@ -245,7 +277,7 @@ public class ItineraryRenderer {
             case GatheringItineraryEntry e -> renderGathering(e, isOwner, day);
             case ConferenceItineraryEntry e -> renderConference(e, isOwner);
             case PrivateEventItineraryEntry e -> renderPrivateEvent(e, isOwner, day);
-            case GroundTransferItineraryEntry e -> renderGroundTransfer(e, isOwner, day);
+            case GroundTransferItineraryEntry e -> renderGroundTransfer(e, isOwner, day, outdatedEnds, kept);
         };
     }
 
@@ -462,8 +494,15 @@ public class ItineraryRenderer {
      * The owner gets the pencil, then the bin, as on a flight (mockup ChangeGroundTransfer A): the
      * pencil opens Change Ground Transfer, which since slice 5 is how a wrong or outdated ride is
      * corrected, and the bin removes a ride that is not happening at all.
+     * <p>
+     * An end that is no longer valid gets a strip at the foot of the card (mockup StaleGroundTransfer
+     * M3), one per end, origin first: the sentence Schedule Problems uses, then the owner's fixes.
+     * Family sees the sentence alone, with no greyed control in the links' place. After a Still fine
+     * the green line stands where the strip was.
      */
-    private static DivTag renderGroundTransfer(GroundTransferItineraryEntry e, boolean isOwner, LocalDate day) {
+    private static DivTag renderGroundTransfer(GroundTransferItineraryEntry e, boolean isOwner, LocalDate day,
+                                               List<OutdatedTransferEndpoint> outdatedEnds,
+                                               Optional<KeptRide> kept) {
         boolean hasMode = !e.mode().isBlank();
         DivTag route = div().with(
                 span(e.origin()),
@@ -494,7 +533,27 @@ public class ItineraryRenderer {
         if (hasMode) {
             card.with(route.withClass("entry-detail"));
         }
+        outdatedEnds.stream()
+                .filter(outdated -> outdated.groundTransferId().equals(e.groundTransferId()))
+                .sorted(Comparator.comparing(OutdatedTransferEndpoint::side))
+                .map(outdated -> outdatedStrip(outdated, isOwner, day))
+                .forEach(card::with);
+        kept.filter(keptRide -> keptRide.groundTransferId().equals(e.groundTransferId()))
+                .map(keptRide -> KeptNote.render(Optional.of(keptRide.sentence())))
+                .ifPresent(card::with);
         return card;
+    }
+
+    /** "Motel One Berlin-Alexanderplatz was canceled. Change transfer →", in the problem amber. */
+    private static DivTag outdatedStrip(OutdatedTransferEndpoint outdated, boolean isOwner, LocalDate day) {
+        SpanTag sentence = span(OutdatedEndpointSentence.of(outdated) + ".");
+        if (isOwner) {
+            sentence.with(text(" "), span().withClass("strip-actions").with(
+                    ProblemFix.forItineraryStrip(outdated, day).stream()
+                            .map(fix -> a().withHref(fix.href()).with(text(fix.label()), rawHtml(" &rarr;")))
+                            .toList()));
+        }
+        return div().withClass("outdated-strip").with(rawHtml(WARNING_SVG), sentence);
     }
 
     /**

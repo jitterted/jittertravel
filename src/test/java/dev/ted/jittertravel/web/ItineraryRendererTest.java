@@ -4,12 +4,15 @@ import dev.ted.jittertravel.application.*;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.ConferenceId;
+import dev.ted.jittertravel.domain.EndpointMove;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.PrivateEventId;
 import dev.ted.jittertravel.domain.TrainTripId;
+import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 
@@ -1057,7 +1060,119 @@ class ItineraryRendererTest {
                 .doesNotContain("<div class=\"entry-detail\"></div>");
     }
 
+    // --- Ground transfer: an end no longer valid (mockup StaleGroundTransfer M3, M7) ---
+
+    private static final String OUTDATED_KEY = "problem=outdated%7C11111111-2222-3333-4444-555555555555%7C";
+
+    @Test
+    void theOwnerSeesTheSentenceAndChangeTransferOnAStripInTheCard() {
+        String html = renderWithOutdatedEnds(true, hotelCancelled());
+
+        assertThat(html)
+                .contains("<span>Marriott Lone Tree was canceled. <span class=\"strip-actions\">"
+                          + "<a href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/change?"
+                          + OUTDATED_KEY + "DESTINATION&amp;from=itinerary&amp;day=2026-06-01\">"
+                          + "Change transfer &rarr;</a></span></span></div>");
+        assertThat(html.indexOf("<div class=\"outdated-strip\">"))
+                .as("the strip is inside the ride's card, after its times")
+                .isGreaterThan(html.indexOf("data-fmt=\"h:mm a\">12:45 PM</time>"));
+    }
+
+    /** Family sees the same sentence and no control at all: they can never change Ted's ride. */
+    @Test
+    void familySeesTheSentenceAloneWithNoLinks() {
+        String html = renderWithOutdatedEnds(false, hotelCancelled());
+
+        assertThat(html)
+                .contains("<span>Marriott Lone Tree was canceled.</span></div>")
+                .doesNotContain("<span class=\"strip-actions\">")
+                .doesNotContain("/ground-transfers/");
+    }
+
+    @Test
+    void aSameDayMoveAddsStillFineAfterChangeTransfer() {
+        String html = renderWithOutdatedEnds(true, flightMovedTheSameDay());
+
+        assertThat(html)
+                .contains("<span>Flight UA 100 now arrives 8:00 AM instead of 11:30 AM. <span class=\"strip-actions\">"
+                          + "<a href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/change?"
+                          + OUTDATED_KEY + "ORIGIN&amp;from=itinerary&amp;day=2026-06-01\">Change transfer &rarr;</a>"
+                          + "<a href=\"/ground-transfers/11111111-2222-3333-4444-555555555555/still-fine?end=origin&amp;"
+                          + OUTDATED_KEY + "ORIGIN&amp;from=itinerary&amp;day=2026-06-01\">✓ Still fine &rarr;</a>"
+                          + "</span></span></div>");
+    }
+
+    @Test
+    void bothEndsOutdatedAreTwoStripsOriginFirst() {
+        String html = renderWithOutdatedEnds(true, hotelCancelled(), flightMovedTheSameDay());
+
+        assertThat(html.indexOf("Flight UA 100 now arrives"))
+                .as("the origin's strip first, whatever order they arrive in")
+                .isPositive()
+                .isLessThan(html.indexOf("Marriott Lone Tree was canceled."));
+    }
+
+    @Test
+    void aRideWithNothingOutdatedHasNoStrip() {
+        OutdatedTransferEndpoint anotherRide = new OutdatedTransferEndpoint(
+                GroundTransferId.of(UUID.fromString("99999999-2222-3333-4444-555555555555")),
+                "DEN → Marriott Lone Tree", hotelCancelled().departsAt(), hotelCancelled().arrivesAt(),
+                TransferSide.DESTINATION, EndpointSource.Kind.HOTEL, "Marriott Lone Tree",
+                new OutdatedTransferEndpoint.EndpointGone(OutdatedTransferEndpoint.EndpointGone.How.CANCELLED));
+
+        assertThat(renderWithOutdatedEnds(true, anotherRide))
+                .as("an end belongs on its own ride's card only")
+                .doesNotContain("<div class=\"outdated-strip\">");
+    }
+
+    /** M7, 4a: after Still fine the green line stands on the ride's card, where its strip was. */
+    @Test
+    void theKeptLineAfterStillFineIsOnTheKeptRidesCard() {
+        String kept = "Kept DEN → Marriott Lone Tree, Mon, Jun 1, 12:00 PM, with Flight UA 100 arriving 8:00 AM.";
+
+        String html = ItineraryRenderer.render(threeDays(List.of(groundTransfer()), List.of(), List.of()),
+                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(),
+                Optional.of(new ItineraryRenderer.KeptRide(TRANSFER_ID, kept)));
+
+        assertThat(html)
+                .contains("<div class=\"kept-note\">" + kept + "</div></div>");
+    }
+
+    @Test
+    void theKeptLineIsNotDrawnOnAnotherRide() {
+        String html = ItineraryRenderer.render(threeDays(List.of(groundTransfer()), List.of(), List.of()),
+                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(),
+                Optional.of(new ItineraryRenderer.KeptRide(
+                        GroundTransferId.of(UUID.fromString("99999999-2222-3333-4444-555555555555")), "Kept a ride")));
+
+        assertThat(html)
+                .doesNotContain("<div class=\"kept-note\">");
+    }
+
     // --- Helpers ---
+
+    private static String renderWithOutdatedEnds(boolean isOwner, OutdatedTransferEndpoint... outdatedEnds) {
+        return render(List.of(new ItineraryDay(JUN_1, List.of(groundTransfer()), Optional.empty(), Optional.empty(),
+                                      false, List.of(outdatedEnds)),
+                              new ItineraryDay(JUN_2, List.of()),
+                              new ItineraryDay(JUN_3, List.of())),
+                MAY_31, JUN_2, JUN_1, isOwner);
+    }
+
+    private static OutdatedTransferEndpoint hotelCancelled() {
+        return new OutdatedTransferEndpoint(TRANSFER_ID, "DEN → Marriott Lone Tree",
+                zoned(JUN_1.atTime(12, 0), LONDON), zoned(JUN_1.atTime(12, 45), LONDON),
+                TransferSide.DESTINATION, EndpointSource.Kind.HOTEL, "Marriott Lone Tree",
+                new OutdatedTransferEndpoint.EndpointGone(OutdatedTransferEndpoint.EndpointGone.How.CANCELLED));
+    }
+
+    private static OutdatedTransferEndpoint flightMovedTheSameDay() {
+        return new OutdatedTransferEndpoint(TRANSFER_ID, "DEN → Marriott Lone Tree",
+                zoned(JUN_1.atTime(12, 0), LONDON), zoned(JUN_1.atTime(12, 45), LONDON),
+                TransferSide.ORIGIN, EndpointSource.Kind.FLIGHT_ARRIVAL, "UA 100",
+                new OutdatedTransferEndpoint.EndpointTimeMoved(zoned(JUN_1.atTime(11, 30), LONDON),
+                        zoned(JUN_1.atTime(8, 0), LONDON), EndpointMove.MOVED_THE_SAME_DAY));
+    }
 
     private static String renderEmpty() {
         return render(threeDays(List.of(), List.of(), List.of()), MAY_31, JUN_2, JUN_1, false);

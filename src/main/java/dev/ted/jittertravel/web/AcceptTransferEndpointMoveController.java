@@ -38,8 +38,14 @@ public class AcceptTransferEndpointMoveController {
 
     static final String VIEW = "still-fine";
 
-    /** The flash attribute the schedule problems page shows as its green line. */
+    /** The flash attribute the schedule problems page and the itinerary show as their green line. */
     static final String KEPT = "kept";
+
+    /**
+     * Which ride was kept, flashed beside {@link #KEPT}: the itinerary draws the line on that ride's
+     * card, where its strip was (mockup M7, 4a). The report ignores it, because there the card is gone.
+     */
+    static final String KEPT_RIDE = "keptRide";
 
     private static final WayBack TO_THE_REPORT = new WayBack("/schedule-problems", "schedule problems");
 
@@ -97,6 +103,7 @@ public class AcceptTransferEndpointMoveController {
             return "redirect:" + wayBack.href();
         }
         redirectAttributes.addFlashAttribute(KEPT, kept);
+        redirectAttributes.addFlashAttribute(KEPT_RIDE, outdated.groundTransferId().id().toString());
         return "redirect:" + wayBack.href();
     }
 

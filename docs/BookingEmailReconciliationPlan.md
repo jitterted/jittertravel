@@ -243,6 +243,30 @@ through the mechanism the feature exists to provide, each tested against a redac
      original `.eml` from Brevo).
    - **Retries on a non-2xx: still unknown.** That needs a wrong-token delivery and a look at
      Brevo's logs.
+   **Answers from a Gmail *filter* forward (2026-11-30):** a refundable Motel One stay booked and
+   cancelled for the test, filter `from:motel-one.com` forwarding to the address above.
+   - **A filter forward keeps the original.** `From` is the hotel (`<hotel>@motel-one.com`, its
+     own address for each hotel, sent through Amazon SES), and `MessageId` is the hotel's own SES ID.
+     `InReplyTo` is empty and there is no `References`. So D6's link and D9's sender come straight
+     from `MessageId` and `From` for a filtered email; only a **hand** forward needs `References`
+     and the body's "Forwarded message" block. `Headers` carries `X-Forwarded-For` and
+     `X-Forwarded-To` on a filter forward, which tells the two kinds apart.
+   - **Subjects.** Confirmation: `Your Booking at <hotel> from <d Mon yyyy> - <d Mon yyyy>`.
+     Cancellation: `Your booking has been cancelled`, which names neither the hotel nor the dates.
+     The Gmail filter can be narrowed to `subject:("Your Booking at" OR "Your booking has been
+     cancelled")` (O7, for Motel One).
+   - **The booking number ties the two together.** The confirmation's body says `Confirmation
+     Number: MO-…#1` and the cancellation's body says `the booking number MO-…#1 at <hotel> from
+     <dates> has been cancelled`. Matching a cancellation to its booking (D10) can key on that, and
+     on the hotel and dates in the same sentence as a fallback.
+   - **The text body is Motel One's own HTML-to-text, not Gmail's.** Links come inline as
+     `Label ( https://… )`, not Gmail's `<https://…>` lines. The confirmation runs several fields
+     onto one line (`Confirmation Number: … Hotel: … Booker Name: …`; `Arrival Date: 27 Feb 2027
+     Departure Date: …`), so a parser reads labels, not lines. Times are written as `From 15:00 day
+     of arrival` / `Until 12:00 day of departure`, and the free cancellation as `until 6pm (LT) on
+     day of arrival`. The address is three lines (name, street, postcode and city), with the phone
+     number on the city's line.
+   - No attachments on either. `SpamScore` 1.68 and 1.15.
    Each delivery on the probe page has a **Download JSON** link (2026-11-28), which saves the body
    exactly as sent as `brevo-delivery-<arrival>.json`, so a delivery is handed over as a file rather
    than copied off the page.

@@ -344,6 +344,20 @@ body {
     white-space: nowrap;
 }
 .parse-btn:hover { opacity: 0.88; }
+/* Which ground transfers a cancel leaves behind (templates/fragments/transfers-left-behind.html).
+   Amber, not red: the rides can be fixed afterwards. */
+.transfers-left-behind {
+    background: #fffbeb;
+    color: #78350f;
+    border-left: 4px solid #b45309;
+    border-radius: 0 6px 6px 0;
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.88rem;
+}
+.transfers-left-behind-title { font-weight: 700; color: #92400e; margin-bottom: 0.15rem; }
+.transfers-left-behind ul { margin: 0.2rem 0 0.3rem; padding-left: 1.1rem; }
+
 /* The "why you are here" banner (templates/fragments/problem-context.html): what the fix link Ted
    clicked was about, shown above the form it landed on.
 

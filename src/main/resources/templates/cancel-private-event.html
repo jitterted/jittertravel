@@ -104,6 +104,8 @@
         event again.
     </p>
 
+    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+
     <form th:action="@{|/planned-private-events/${privateEvent.privateEventId().id()}/cancel|}" method="post">
         <!--/* A successful cancel lands where "Keep it" does. */-->
         <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>

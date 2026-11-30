@@ -3,6 +3,8 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.CancelPrivateEvent;
 import dev.ted.jittertravel.application.PrivateEventDetailsView;
 import dev.ted.jittertravel.application.PrivateEventDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.PrivateEventId;
 import dev.ted.jittertravel.domain.PrivateEventNotFound;
 import org.springframework.stereotype.Controller;
@@ -12,7 +14,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,11 +37,17 @@ public class CancelPrivateEventController {
 
     private final CancelPrivateEvent cancelPrivateEvent;
     private final PrivateEventDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
+    private final Clock clock;
 
     public CancelPrivateEventController(CancelPrivateEvent cancelPrivateEvent,
-                                        PrivateEventDetailsViewProjector detailsProjector) {
+                                        PrivateEventDetailsViewProjector detailsProjector,
+                                        TransfersByEndpointProjector transfersByEndpoint,
+                                        Clock clock) {
         this.cancelPrivateEvent = cancelPrivateEvent;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
+        this.clock = clock;
     }
 
     /**
@@ -59,6 +69,11 @@ public class CancelPrivateEventController {
             return "redirect:/itinerary";
         }
         model.addAttribute("privateEvent", maybe.get());
+        // What the cancel leaves behind (M2): the rides planned to or from this event.
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.PrivateEvent(maybe.get().privateEventId())), clock.instant()),
+                TransfersLeftBehind.Thing.PRIVATE_EVENT));
         model.addAttribute("reason", "");
         model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_THE_LIST));
         return "cancel-private-event";

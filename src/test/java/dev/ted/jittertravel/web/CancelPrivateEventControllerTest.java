@@ -3,18 +3,22 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.CancelPrivateEvent;
 import dev.ted.jittertravel.application.PrivateEventDetailsView;
 import dev.ted.jittertravel.application.PrivateEventDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.PrivateEventId;
 import dev.ted.jittertravel.domain.PrivateEventNotFound;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +31,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 @Tag("spring")
 @WebMvcTest(CancelPrivateEventController.class)
+@Import(WebTodayTestConfig.class)
 @WithMockUser(roles = "OWNER")
 class CancelPrivateEventControllerTest {
 
@@ -38,6 +43,36 @@ class CancelPrivateEventControllerTest {
 
     @MockitoBean
     PrivateEventDetailsViewProjector detailsProjector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides planned to or from the evening. */
+    @Test
+    void theRidesLeftBehindAreListed() {
+        UUID privateEventId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(privateEventId)));
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.PrivateEvent(PrivateEventId.of(privateEventId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/planned-private-events/" + privateEventId + "/cancel"))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this event"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        UUID privateEventId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(privateEventId)));
+
+        assertThat(mockMvc.get().uri("/planned-private-events/" + privateEventId + "/cancel"))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     private static PrivateEventDetailsView viewFor(UUID privateEventId) {
         return viewFor(privateEventId, "Chez Moi");

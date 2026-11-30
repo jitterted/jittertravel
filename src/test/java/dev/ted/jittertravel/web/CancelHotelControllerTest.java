@@ -3,20 +3,25 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.CancelHotel;
 import dev.ted.jittertravel.application.HotelDetailsView;
 import dev.ted.jittertravel.application.HotelDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +34,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 @Tag("spring")
 @WebMvcTest(CancelHotelController.class)
+@Import(WebTodayTestConfig.class)
 @WithMockUser(roles = "OWNER")
 class CancelHotelControllerTest {
 
@@ -40,6 +46,40 @@ class CancelHotelControllerTest {
 
     @MockitoBean
     HotelDetailsViewProjector detailsProjector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides planned to or from this hotel, above the reason field. */
+    @Test
+    void theRidesLeftBehindAreListedAboveTheReason() throws Exception {
+        UUID bookingId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(bookingId)));
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.Hotel(HotelBookingId.of(bookingId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/booked-hotels/" + bookingId + "/cancel").exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this hotel"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>It stays planned. Schedule Problems will list it until you change or cancel it.</span>");
+        assertThat(body.indexOf(TransfersLeftBehindTest.NO_LINE))
+                .as("above the reason field")
+                .isLessThan(body.indexOf("name=\"reason\""));
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(UUID.randomUUID())));
+
+        assertThat(mockMvc.get().uri("/booked-hotels/" + UUID.randomUUID() + "/cancel"))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     private static HotelDetailsView viewFor(UUID bookingId) {
         return new HotelDetailsView(

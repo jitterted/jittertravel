@@ -4,7 +4,9 @@ import dev.ted.jittertravel.application.DeclineConference;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.ConferenceProjector;
 import dev.ted.jittertravel.application.ConferenceView;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.ConferenceId;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,13 +39,16 @@ public class DeclineConferenceController {
 
     private final DeclineConference declineConference;
     private final ConferenceProjector projector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public DeclineConferenceController(DeclineConference declineConference,
                                        ConferenceProjector projector,
+                                       TransfersByEndpointProjector transfersByEndpoint,
                                        Clock clock) {
         this.declineConference = declineConference;
         this.projector = projector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
@@ -57,6 +63,11 @@ public class DeclineConferenceController {
             return "redirect:/conferences";
         }
         model.addAttribute("conference", maybe.get());
+        // What declining leaves behind (M2): the rides planned to or from the conference.
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Conference(maybe.get().conferenceId())), clock.instant()),
+                TransfersLeftBehind.Thing.CONFERENCE));
         model.addAttribute("reason", "");
         return "decline-conference";
     }

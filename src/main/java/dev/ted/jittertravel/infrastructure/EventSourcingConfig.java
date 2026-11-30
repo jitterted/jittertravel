@@ -677,6 +677,11 @@ public class EventSourcingConfig {
         return bootstrapper.register(new GroundTransferDetailsViewProjector());
     }
 
+    @Bean
+    public TransfersByEndpointProjector transfersByEndpointProjector(ProjectorBootstrapper bootstrapper) {
+        return bootstrapper.register(new TransfersByEndpointProjector());
+    }
+
     /**
      * No projector dependency: like {@link CancelHotel}, {@link CancelGroundTransfer} folds its one
      * decision fact from the event stream (R1), not from a read model.

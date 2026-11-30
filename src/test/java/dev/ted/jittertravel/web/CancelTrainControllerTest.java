@@ -4,6 +4,8 @@ import dev.ted.jittertravel.application.CancelTrain;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.TrainDetailsView;
 import dev.ted.jittertravel.application.TrainDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.TrainNotFound;
 import dev.ted.jittertravel.domain.TrainStationAddress;
 import dev.ted.jittertravel.domain.TrainTripId;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -19,6 +22,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +35,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 @Tag("spring")
 @WebMvcTest(CancelTrainController.class)
+@Import(WebTodayTestConfig.class)
 @WithMockUser(roles = "OWNER")
 class CancelTrainControllerTest {
 
@@ -44,6 +49,37 @@ class CancelTrainControllerTest {
 
     @MockitoBean
     TrainDetailsViewProjector detailsProjector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides to its departure and from its arrival; a ride meets a train. */
+    @Test
+    void theRidesLeftBehindAreListed() {
+        UUID tripId = UUID.randomUUID();
+        given(detailsProjector.findById(TrainTripId.of(tripId))).willReturn(Optional.of(viewFor(tripId)));
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.TrainDeparture(TrainTripId.of(tripId)),
+                new EndpointSource.TrainArrival(TrainTripId.of(tripId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/booked-trains/{id}/cancel", tripId))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets this train"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        UUID tripId = UUID.randomUUID();
+        given(detailsProjector.findById(TrainTripId.of(tripId))).willReturn(Optional.of(viewFor(tripId)));
+
+        assertThat(mockMvc.get().uri("/booked-trains/{id}/cancel", tripId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     @Test
     void confirmationPageNamesBothEndsOfTheTrip() {

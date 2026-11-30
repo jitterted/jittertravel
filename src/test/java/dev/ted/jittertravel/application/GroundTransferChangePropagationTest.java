@@ -12,6 +12,7 @@ import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.GroundTransferChanged;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -22,6 +23,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -92,6 +94,29 @@ class GroundTransferChangePropagationTest {
                 .map(GroundTransferDetailsView::destination)
                 .as("the destination the cancel page names")
                 .hasValue("Pan Pacific Vancouver");
+    }
+
+    /** The cancel pages' list (M2): the ride leaves the old hotel's page and joins the new one's. */
+    @Test
+    void theCancelPagesListTheRideUnderItsNewEnd() {
+        EndpointSource.Hotel loneTree = new EndpointSource.Hotel(HotelBookingId.random());
+        EndpointSource.Hotel vancouver = new EndpointSource.Hotel(HotelBookingId.random());
+        TransfersByEndpointProjector projector = new TransfersByEndpointProjector();
+
+        projector.handle(Stream.of(
+                stored(new GroundTransferPlanned(transferId, "DEN", "", AIRPORT, "", "Marriott Lone Tree", LONE_TREE,
+                        at(14, 12, 0), at(14, 12, 45), "", EndpointSource.NONE, loneTree, null, null)),
+                stored(new GroundTransferChanged(transferId, "DEN", "", AIRPORT, "", "Pan Pacific Vancouver", VANCOUVER,
+                        at(15, 12, 0), at(15, 12, 45), "", EndpointSource.NONE, vancouver, null, null))));
+
+        Instant beforeTheTrip = Instant.parse("2026-09-01T00:00:00Z");
+        assertThat(projector.transfersReferencing(Set.of(loneTree), beforeTheTrip))
+                .as("the old hotel's cancel page no longer lists it")
+                .isEmpty();
+        assertThat(projector.transfersReferencing(Set.of(vancouver), beforeTheTrip))
+                .singleElement()
+                .extracting(ReferencingTransfer::route)
+                .isEqualTo("DEN → Pan Pacific Vancouver");
     }
 
     @Test

@@ -4,12 +4,14 @@ import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferencePlanned;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferId;
 import dev.ted.jittertravel.domain.GroundTransferPlanned;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -20,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -75,6 +78,21 @@ class GroundTransferCancellationPropagationTest {
 
         assertThat(projector.findById(transferId))
                 .as("the page that offers cancelling must not offer it a second time")
+                .isEmpty();
+    }
+
+    /** The cancel pages' list (M2): a cancelled ride is no longer something a cancel leaves behind. */
+    @Test
+    void theCancelPagesNoLongerListTheCancelledTransfer() {
+        EndpointSource.Hotel hotel = new EndpointSource.Hotel(HotelBookingId.random());
+        TransfersByEndpointProjector projector = new TransfersByEndpointProjector();
+
+        projector.handle(Stream.of(
+                stored(new GroundTransferPlanned(transferId, "DEN", "", AIRPORT, "", "Marriott Lone Tree", HOTEL,
+                        DEPARTS, ARRIVES, "", EndpointSource.NONE, hotel, null, null)),
+                stored(new GroundTransferCancelled(transferId))));
+
+        assertThat(projector.transfersReferencing(Set.of(hotel), Instant.parse("2026-09-01T00:00:00Z")))
                 .isEmpty();
     }
 

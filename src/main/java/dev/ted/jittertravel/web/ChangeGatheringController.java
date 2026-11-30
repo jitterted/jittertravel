@@ -3,7 +3,9 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.ChangeGathering;
 import dev.ted.jittertravel.application.GatheringDetailsView;
 import dev.ted.jittertravel.application.GatheringDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.CommonZone;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.GatheringDateNotInFuture;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.InvalidEnteredLocation;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Controller
@@ -29,19 +32,41 @@ public class ChangeGatheringController {
 
     private final ChangeGathering changeGathering;
     private final GatheringDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public ChangeGatheringController(ChangeGathering changeGathering,
                                      GatheringDetailsViewProjector detailsProjector,
+                                     TransfersByEndpointProjector transfersByEndpoint,
                                      Clock clock) {
         this.changeGathering = changeGathering;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
     @ModelAttribute("commonZones")
     public CommonZone[] commonZones() {
         return CommonZone.values();
+    }
+
+    /**
+     * The rides planned to or from this gathering, which a venue change would leave at the old
+     * building (M6's M2 line). On every render of the form, a rejected submit included; null when
+     * there are none, or the id is not one.
+     */
+    @ModelAttribute("transfersLeftBehind")
+    public TransfersLeftBehind transfersLeftBehind(@PathVariable("gatheringId") String gatheringIdString) {
+        GatheringId gatheringId;
+        try {
+            gatheringId = GatheringId.of(UUID.fromString(gatheringIdString));
+        } catch (IllegalArgumentException malformedUuid) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Gathering(gatheringId)), clock.instant()),
+                TransfersLeftBehind.Thing.VENUE);
     }
 
     @GetMapping("/planned-gatherings/{gatheringId}")

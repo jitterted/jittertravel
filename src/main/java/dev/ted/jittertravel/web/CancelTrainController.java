@@ -4,6 +4,8 @@ import dev.ted.jittertravel.application.CancelTrain;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.TrainDetailsView;
 import dev.ted.jittertravel.application.TrainDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.TrainNotFound;
 import dev.ted.jittertravel.domain.TrainTripId;
 import org.slf4j.Logger;
@@ -15,7 +17,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -38,11 +42,17 @@ public class CancelTrainController {
 
     private final CancelTrain cancelTrain;
     private final TrainDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
+    private final Clock clock;
 
     public CancelTrainController(CancelTrain cancelTrain,
-                                 TrainDetailsViewProjector detailsProjector) {
+                                 TrainDetailsViewProjector detailsProjector,
+                                 TransfersByEndpointProjector transfersByEndpoint,
+                                 Clock clock) {
         this.cancelTrain = cancelTrain;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
+        this.clock = clock;
     }
 
     /** With no origin — reached from {@code /booked-trains} or a typed URL — both ways out lead there. */
@@ -58,6 +68,13 @@ public class CancelTrainController {
             return "redirect:/booked-trains";
         }
         model.addAttribute("train", maybe.get());
+        // What the cancel leaves behind (M2): the rides to its departure and from its arrival.
+        TrainTripId tripId = maybe.get().tripId();
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.TrainDeparture(tripId), new EndpointSource.TrainArrival(tripId)),
+                        clock.instant()),
+                TransfersLeftBehind.Thing.TRAIN));
         model.addAttribute("reason", "");
         model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_THE_LIST));
         return "cancel-train";

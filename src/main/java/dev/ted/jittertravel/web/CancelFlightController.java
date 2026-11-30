@@ -4,6 +4,8 @@ import dev.ted.jittertravel.application.CancelFlight;
 import dev.ted.jittertravel.application.FlightDetailsView;
 import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightNotFound;
 import org.slf4j.Logger;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,13 +39,16 @@ public class CancelFlightController {
 
     private final CancelFlight cancelFlight;
     private final FlightDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public CancelFlightController(CancelFlight cancelFlight,
                                   FlightDetailsViewProjector detailsProjector,
+                                  TransfersByEndpointProjector transfersByEndpoint,
                                   Clock clock) {
         this.cancelFlight = cancelFlight;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
@@ -59,6 +65,13 @@ public class CancelFlightController {
             return "redirect:/booked-flights";
         }
         model.addAttribute("flight", maybe.get());
+        // What the cancel leaves behind (M2): the rides to its departure and from its arrival.
+        FlightId flightId = maybe.get().flightId();
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.FlightDeparture(flightId), new EndpointSource.FlightArrival(flightId)),
+                        clock.instant()),
+                TransfersLeftBehind.Thing.FLIGHT));
         model.addAttribute("reason", "");
         model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_THE_LIST));
         return "cancel-flight";

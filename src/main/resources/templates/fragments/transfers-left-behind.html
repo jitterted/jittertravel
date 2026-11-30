@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!--/*
+  Which ground transfers this cancel (or venue change) leaves behind: mockup StaleGroundTransfer
+  M2, and M6 on Change Gathering. Ted is recording something already done with the provider, so the
+  page shows its consequences. Amber, not red: the rides can be changed or cancelled afterwards.
+
+  ${transfersLeftBehind} is a TransfersLeftBehind, added by the controller only when at least one
+  ride points at the thing, so a page with none renders exactly as before.
+*/-->
+<body>
+<th:block th:fragment="transfersLeftBehind">
+    <div class="transfers-left-behind" th:if="${transfersLeftBehind != null}">
+        <div class="transfers-left-behind-title" th:text="${transfersLeftBehind.title()}">1 ground transfer goes to this hotel</div>
+        <ul>
+            <li th:each="ride : ${transfersLeftBehind.rides()}" th:text="${ride}">Palace tour &rarr; Motel One, Fri, Nov 20, 4:00 PM</li>
+        </ul>
+        <span th:text="${transfersLeftBehind.closing()}">It stays planned. Schedule Problems will list it until you change or cancel it.</span>
+    </div>
+</th:block>
+</body>
+</html>

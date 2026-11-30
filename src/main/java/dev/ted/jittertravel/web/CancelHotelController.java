@@ -3,6 +3,8 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.CancelHotel;
 import dev.ted.jittertravel.application.HotelDetailsView;
 import dev.ted.jittertravel.application.HotelDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import org.springframework.stereotype.Controller;
@@ -12,7 +14,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,11 +37,17 @@ public class CancelHotelController {
 
     private final CancelHotel cancelHotel;
     private final HotelDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
+    private final Clock clock;
 
     public CancelHotelController(CancelHotel cancelHotel,
-                                 HotelDetailsViewProjector detailsProjector) {
+                                 HotelDetailsViewProjector detailsProjector,
+                                 TransfersByEndpointProjector transfersByEndpoint,
+                                 Clock clock) {
         this.cancelHotel = cancelHotel;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
+        this.clock = clock;
     }
 
     /** With no origin — reached from {@code /booked-hotels} or a typed URL — both ways out lead there. */
@@ -55,6 +65,11 @@ public class CancelHotelController {
             return "redirect:/booked-hotels";
         }
         model.addAttribute("booking", maybe.get());
+        // What the cancel leaves behind (M2): the rides planned to or from this hotel.
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Hotel(maybe.get().hotelBookingId())), clock.instant()),
+                TransfersLeftBehind.Thing.HOTEL));
         model.addAttribute("reason", "");
         model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_THE_LIST));
         return "cancel-hotel";

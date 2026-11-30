@@ -26,7 +26,7 @@ class ChangeGatheringControllerTest {
     @CsvSource({"COUNTRY, country", "REGION, region"})
     void aRefusedVenueLandsOnTheInputThatFixesIt(LocationField refused, String field) {
         ChangeGatheringController controller = new ChangeGatheringController(
-                refusing(PlanGatheringControllerTest.venueRefusal(refused)), null, FIXED_CLOCK);
+                refusing(PlanGatheringControllerTest.venueRefusal(refused)), null, null, FIXED_CLOCK);
         ChangeGatheringRequest request = new ChangeGatheringRequest(
                 "NY JUG", "Venue", "", "New York", "", "", "US", "", "",
                 LocalDate.of(2026, 6, 7), LocalTime.of(18, 0), LocalTime.of(21, 0), false, "");
@@ -59,7 +59,7 @@ class ChangeGatheringControllerTest {
                     public void changeGathering(UUID commandId, String gatheringId,
                                                 ChangeGatheringRequest request, Instant now) {
                     }
-                }, null, FIXED_CLOCK);
+                }, null, null, FIXED_CLOCK);
         ChangeGatheringRequest request = new ChangeGatheringRequest(
                 "NY JUG", "Venue", "", "New York", "NY", "", "US", "", "",
                 LocalDate.of(2026, 6, 7), LocalTime.of(18, 0), LocalTime.of(21, 0), false, "");

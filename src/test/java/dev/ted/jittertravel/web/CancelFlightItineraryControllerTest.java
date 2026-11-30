@@ -9,6 +9,8 @@ import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.FlightTrips;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.StayingFlight;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightItineraryHasDeparted;
@@ -29,6 +31,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +64,35 @@ class CancelFlightItineraryControllerTest {
 
     @MockitoBean
     FlightTrips flightTrips;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides to or from any of its legs, both ends of each. */
+    @Test
+    void theRidesLeftBehindByEveryLegAreListed() {
+        givenALiveItinerary();
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.FlightDeparture(out), new EndpointSource.FlightArrival(out),
+                new EndpointSource.FlightDeparture(back), new EndpointSource.FlightArrival(back))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/booked-itineraries/{id}/cancel", itineraryId))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets these flights"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        givenALiveItinerary();
+
+        assertThat(mockMvc.get().uri("/booked-itineraries/{id}/cancel", itineraryId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     private final UUID itineraryId = UUID.randomUUID();
     private final FlightId out = FlightId.random();

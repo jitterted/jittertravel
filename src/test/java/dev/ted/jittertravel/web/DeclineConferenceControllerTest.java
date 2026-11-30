@@ -6,7 +6,9 @@ import dev.ted.jittertravel.application.ConferenceProjector;
 import dev.ted.jittertravel.application.ConferenceView;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.ConferenceFormat;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.ConferenceId;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.SpeakingStatus;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +51,35 @@ class DeclineConferenceControllerTest {
 
     @MockitoBean
     ConferenceProjector projector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides planned to or from the conference. */
+    @Test
+    void theRidesLeftBehindAreListed() {
+        UUID conferenceId = UUID.randomUUID();
+        given(projector.findById(any())).willReturn(Optional.of(viewFor(conferenceId)));
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.Conference(ConferenceId.of(conferenceId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/conferences/" + conferenceId + "/decline"))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this conference"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        given(projector.findById(any())).willReturn(Optional.of(viewFor(UUID.randomUUID())));
+
+        assertThat(mockMvc.get().uri("/conferences/" + UUID.randomUUID() + "/decline"))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     private static ConferenceView viewFor(UUID conferenceId) {
         return new ConferenceView(

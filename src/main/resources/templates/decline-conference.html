@@ -100,6 +100,8 @@
         record. This cannot be undone from the app yet — you would have to plan the conference again.
     </p>
 
+    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+
     <form th:action="@{|/conferences/${conference.conferenceId().id()}/decline|}" method="post">
         <div class="field">
             <label>

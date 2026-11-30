@@ -7,6 +7,8 @@ import dev.ted.jittertravel.application.FlightDetailsView;
 import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.FlightTrips;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightItineraryHasDeparted;
 import dev.ted.jittertravel.domain.FlightItineraryId;
 import dev.ted.jittertravel.domain.FlightItineraryNotFound;
@@ -24,7 +26,9 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Cancels a whole flight itinerary on its own page: GET renders the confirmation, POST performs it.
@@ -50,17 +54,20 @@ public class CancelFlightItineraryController {
     private final BookedItinerariesProjector itinerariesProjector;
     private final FlightDetailsViewProjector detailsProjector;
     private final FlightTrips flightTrips;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public CancelFlightItineraryController(CancelFlightItinerary cancelFlightItinerary,
                                            BookedItinerariesProjector itinerariesProjector,
                                            FlightDetailsViewProjector detailsProjector,
                                            FlightTrips flightTrips,
+                                           TransfersByEndpointProjector transfersByEndpoint,
                                            Clock clock) {
         this.cancelFlightItinerary = cancelFlightItinerary;
         this.itinerariesProjector = itinerariesProjector;
         this.detailsProjector = detailsProjector;
         this.flightTrips = flightTrips;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
@@ -119,6 +126,16 @@ public class CancelFlightItineraryController {
         model.addAttribute("itinerary", itinerary);
         model.addAttribute("legs", liveLegs(itinerary));
         model.addAttribute("stays", flightTrips.staysBooked(itinerary, Instant.now(clock)));
+        // What the cancel leaves behind (M2): the rides to or from any of its legs.
+        Set<EndpointSource> legEnds = itinerary.flightIds().stream()
+                .<EndpointSource>mapMulti((flightId, ends) -> {
+                    ends.accept(new EndpointSource.FlightDeparture(flightId));
+                    ends.accept(new EndpointSource.FlightArrival(flightId));
+                })
+                .collect(Collectors.toSet());
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(legEnds, clock.instant()),
+                TransfersLeftBehind.Thing.FLIGHTS));
         model.addAttribute("reason", reason == null ? "" : reason);
         model.addAttribute("departed", departed);
         return "cancel-flight-itinerary";

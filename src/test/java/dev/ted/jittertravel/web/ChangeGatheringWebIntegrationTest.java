@@ -5,6 +5,8 @@ import dev.ted.jittertravel.application.GatheringDetailsView;
 import dev.ted.jittertravel.application.GatheringDetailsViewProjector;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.GatheringDateNotInFuture;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringNotFound;
 import dev.ted.jittertravel.domain.InvalidEnteredLocation;
@@ -29,6 +31,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +58,57 @@ class ChangeGatheringWebIntegrationTest {
 
     @MockitoBean
     Clock clock;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M6's M2 line: the rides a venue change would leave at the old building. */
+    @Test
+    void theRidesToTheGatheringAreListedAboveTheForm() {
+        String gatheringId = UUID.randomUUID().toString();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(detailsFor(gatheringId)));
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.Gathering(GatheringId.of(UUID.fromString(gatheringId))))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/planned-gatherings/" + gatheringId))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this venue"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the venue changes, Schedule Problems will list it until you change or cancel it.</span>");
+    }
+
+    @Test
+    void aRejectedSubmitStillListsTheRides() {
+        String gatheringId = UUID.randomUUID().toString();
+        given(transfersByEndpoint.transfersReferencing(any(), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+        willThrow(new GatheringNotFound("No gathering exists with that gatheringId"))
+                .given(changeGathering).changeGathering(any(), any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/planned-gatherings/" + gatheringId)
+                .with(csrf())
+                .param("title", "Whatever")
+                .param("city", "London")
+                .param("date", "2026-07-15")
+                .param("startTime", "18:00")
+                .param("endTime", "21:00"))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this venue"));
+    }
+
+    @Test
+    void withNoRidesToTheGatheringThereIsNoLine() {
+        String gatheringId = UUID.randomUUID().toString();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(detailsFor(gatheringId)));
+
+        assertThat(mockMvc.get().uri("/planned-gatherings/" + gatheringId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     @BeforeEach
     void setUp() {

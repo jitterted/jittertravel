@@ -4,6 +4,8 @@ import dev.ted.jittertravel.application.CancelFlight;
 import dev.ted.jittertravel.application.FlightDetailsView;
 import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightNotFound;
@@ -21,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +50,37 @@ class CancelFlightControllerTest {
 
     @MockitoBean
     FlightDetailsViewProjector detailsProjector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** M2: the rides to its departure and from its arrival; a ride meets a flight. */
+    @Test
+    void theRidesLeftBehindAreListed() {
+        UUID flightId = UUID.randomUUID();
+        given(detailsProjector.findById(FlightId.of(flightId))).willReturn(Optional.of(viewFor(flightId)));
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.FlightDeparture(FlightId.of(flightId)),
+                new EndpointSource.FlightArrival(FlightId.of(flightId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/booked-flights/{id}/cancel", flightId))
+                .hasStatusOk()
+                .bodyText()
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets this flight"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void withNoRidesLeftBehindThereIsNoLine() {
+        UUID flightId = UUID.randomUUID();
+        given(detailsProjector.findById(FlightId.of(flightId))).willReturn(Optional.of(viewFor(flightId)));
+
+        assertThat(mockMvc.get().uri("/booked-flights/{id}/cancel", flightId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     @Test
     void confirmationPageIdentifiesTheFlight() {

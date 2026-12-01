@@ -35,6 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * The OWNER pages for forwarded hotel emails ({@code docs/BookingEmailReconciliationPlan.md}
@@ -55,6 +56,8 @@ public class HotelEmailsController {
     static final String DONE = "hotelEmailDone";
 
     private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
+    /** One or more {@code Fwd:} / {@code Fw:} at the start, as forwarding stacks them, any case. */
+    private static final Pattern FORWARD_PREFIX = Pattern.compile("^\\s*(?:fwd?\\s*:\\s*)+", Pattern.CASE_INSENSITIVE);
     private static final DateTimeFormatter ARRIVAL =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
 
@@ -189,12 +192,13 @@ public class HotelEmailsController {
 
     /**
      * {@code brevo-delivery-2026-12-01T195535Z-Your-reservation-at-Holiday-Inn-is-confirmed.json}:
-     * the arrival in UTC, then the subject with accents folded and everything but letters and
+     * the arrival in UTC, then the subject without any leading {@code Fwd:} or {@code Fw:} (Ted,
+     * 2026-12-01: the forward is how it arrived, not what it is), with accents folded and everything but letters and
      * digits turned into single hyphens, cut at 100 characters so a long subject cannot make a name
      * the file system refuses.
      */
     static String fileName(HotelEmailView email) {
-        String subject = Normalizer.normalize(email.subject(), Normalizer.Form.NFD)
+        String subject = Normalizer.normalize(FORWARD_PREFIX.matcher(email.subject()).replaceFirst(""), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .replaceAll("[^A-Za-z0-9]+", "-")
                 .replaceAll("^-|-$", "");

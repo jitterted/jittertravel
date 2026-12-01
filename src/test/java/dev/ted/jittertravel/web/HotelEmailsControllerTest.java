@@ -156,12 +156,27 @@ class HotelEmailsControllerTest {
     @Test
     void theFileNameFoldsTheSubjectIntoLettersDigitsAndHyphens() {
         HotelEmailView email = new HotelEmailView(WAITING, "", "",
-                "  Fwd: Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027!  ", NOW, null,
+                "  Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027!  ", NOW, null,
                 new HotelEmailView.Waiting());
 
         assertThat(HotelEmailsController.fileName(email))
                 .as("Accents folded, punctuation and spaces become single hyphens, none at the ends")
-                .isEqualTo("brevo-delivery-2026-12-01T200000Z-Fwd-Your-Booking-at-Strandhotel-Mowe-from-3-Mar-2027-6-Mar-2027.json");
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z-Your-Booking-at-Strandhotel-Mowe-from-3-Mar-2027-6-Mar-2027.json");
+    }
+
+    @Test
+    void aForwardPrefixIsNotPartOfTheFileName() {
+        HotelEmailView forwarded = new HotelEmailView(WAITING, "", "", "Fwd: FW: Your Booking", NOW, null,
+                new HotelEmailView.Waiting());
+        HotelEmailView notAPrefix = new HotelEmailView(WAITING, "", "", "Your Fwd: notes", NOW, null,
+                new HotelEmailView.Waiting());
+
+        assertThat(HotelEmailsController.fileName(forwarded))
+                .as("Every stacked forward prefix goes, whatever its case")
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z-Your-Booking.json");
+        assertThat(HotelEmailsController.fileName(notAPrefix))
+                .as("Only at the start")
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z-Your-Fwd-notes.json");
     }
 
     @Test

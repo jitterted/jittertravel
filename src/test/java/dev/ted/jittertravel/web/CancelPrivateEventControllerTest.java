@@ -16,6 +16,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Set;
@@ -61,6 +62,18 @@ class CancelPrivateEventControllerTest {
                 .bodyText()
                 .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this event"))
                 .contains(TransfersLeftBehindTest.ONE_RIDE_LINE);
+    }
+
+    @Test
+    void theRidesLeftBehindAreAboveTheReason() throws Exception {
+        UUID privateEventId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(privateEventId)));
+        given(transfersByEndpoint.transfersReferencing(any(), any())).willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/planned-private-events/" + privateEventId + "/cancel").exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        TransfersLeftBehindTest.assertLineIsAbove(body, TransfersLeftBehindTest.REASON_FIELD);
     }
 
     @Test

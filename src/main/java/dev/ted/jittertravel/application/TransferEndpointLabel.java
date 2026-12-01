@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.GroundTransferSnapshot;
 
 /**
  * Writes one end of a ground transfer as display text, at the two very different levels of detail
@@ -27,6 +28,16 @@ public class TransferEndpointLabel {
             return name;
         }
         return address.city();
+    }
+
+    /**
+     * The ride as Ted names it, origin first: {@code DEN → Marriott Lone Tree}. One place for the
+     * join, so Schedule Problems and the cancel pages cannot name the same ride two ways.
+     */
+    public String ownerRoute(GroundTransferSnapshot transfer) {
+        return ownerLabel(transfer.originAirportCode(), transfer.originName(), transfer.origin())
+               + " → "
+               + ownerLabel(transfer.destinationAirportCode(), transfer.destinationName(), transfer.destination());
     }
 
     /** What anyone may see: the airport code, else the {@link CityLabel} of the place. */

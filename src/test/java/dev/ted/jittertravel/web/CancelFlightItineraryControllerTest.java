@@ -26,6 +26,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -179,6 +180,34 @@ class CancelFlightItineraryControllerTest {
                 .bodyText()
                 .as("nothing is being cancelled, so there is nothing to say stays")
                 .doesNotContain("Stays booked.");
+    }
+
+    @Test
+    void theRidesLeftBehindAreLeftOutWhenTheItineraryCannotBeCancelledWhole() {
+        givenALiveItinerary();
+        given(transfersByEndpoint.transfersReferencing(any(), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+        willThrow(new FlightItineraryHasDeparted("left"))
+                .given(cancelFlightItinerary)
+                .cancelItinerary(any(UUID.class), any(CancelFlightItineraryRequest.class), any(Instant.class));
+
+        assertThat(mockMvc.post().uri("/booked-itineraries/{id}/cancel", itineraryId).with(csrf()))
+                .hasStatusOk()
+                .bodyText()
+                .as("nothing is being cancelled, so no ride is left behind")
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
+
+    @Test
+    void theRidesLeftBehindAreListedAboveTheReason() throws Exception {
+        givenALiveItinerary();
+        given(transfersByEndpoint.transfersReferencing(any(), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/booked-itineraries/{id}/cancel", itineraryId).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        TransfersLeftBehindTest.assertLineIsAbove(body, TransfersLeftBehindTest.REASON_FIELD);
     }
 
     @Test

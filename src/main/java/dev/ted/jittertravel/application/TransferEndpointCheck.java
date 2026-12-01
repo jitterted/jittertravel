@@ -60,10 +60,7 @@ final class TransferEndpointCheck {
                                          ZonedTimestamp originTimeAsPlanned,
                                          ZonedTimestamp destinationTimeAsPlanned,
                                          Function<EndpointSource, Optional<EndNow>> endNow) {
-        String route = label.ownerLabel(transfer.originAirportCode(), transfer.originName(), transfer.origin())
-                       + " → "
-                       + label.ownerLabel(transfer.destinationAirportCode(), transfer.destinationName(),
-                                          transfer.destination());
+        String route = label.ownerRoute(transfer);
         List<OutdatedTransferEndpoint> outdated = new ArrayList<>();
         check(transfer, TransferSide.ORIGIN, transfer.originSource(), originTimeAsPlanned,
               new Venue(transfer.originName(), transfer.origin()), endNow)

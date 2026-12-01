@@ -24,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -77,6 +78,18 @@ class ChangeGatheringWebIntegrationTest {
                 .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this venue"))
                 .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
                 .contains("<span>If the venue changes, Schedule Problems will list it until you change or cancel it.</span>");
+    }
+
+    @Test
+    void theRidesToTheGatheringAreAboveTheForm() throws Exception {
+        String gatheringId = UUID.randomUUID().toString();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(detailsFor(gatheringId)));
+        given(transfersByEndpoint.transfersReferencing(any(), any())).willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/planned-gatherings/" + gatheringId).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        TransfersLeftBehindTest.assertLineIsAbove(body, "<form action=\"/planned-gatherings/" + gatheringId + "\"");
     }
 
     @Test

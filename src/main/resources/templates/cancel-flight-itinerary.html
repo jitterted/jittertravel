@@ -174,7 +174,10 @@
         entered at all.
     </p>
 
-    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+    <!--/* Hidden on a departed refusal, like the stays block: nothing is being cancelled. */-->
+    <th:block th:unless="${departed}">
+        <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+    </th:block>
 
     <form th:unless="${departed}" th:action="@{|/booked-itineraries/${itinerary.itineraryId().id()}/cancel|}" method="post">
         <!--/* A successful cancel — or the departed refusal's re-render — leads where "Keep it"

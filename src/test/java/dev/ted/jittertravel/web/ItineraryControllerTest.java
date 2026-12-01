@@ -186,6 +186,53 @@ class ItineraryControllerTest {
                 .doesNotContain("<div class=\"kept-note\">");
     }
 
+    /** A flash whose ride is not an id (only reachable by tampering) draws no line and is no 500. */
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void aKeptLineWhoseRideIsNotAnIdIsNotDrawn() {
+        LocalDate requested = LocalDate.of(2026, 6, 1);
+        given(projector.entriesForDate(requested)).willReturn(List.of(ride(RIDE)));
+
+        assertThat(mockMvc.get().uri("/itinerary?date=2026-06-01")
+                .flashAttr(AcceptTransferEndpointMoveController.KEPT, "Kept DEN → Marriott Lone Tree.")
+                .flashAttr(AcceptTransferEndpointMoveController.KEPT_RIDE, "not-a-ride"))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain("<div class=\"kept-note\">");
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void aRideWithNoKeptSentenceDrawsNoLine() {
+        LocalDate requested = LocalDate.of(2026, 6, 1);
+        given(projector.entriesForDate(requested)).willReturn(List.of(ride(RIDE)));
+
+        assertThat(mockMvc.get().uri("/itinerary?date=2026-06-01")
+                .flashAttr(AcceptTransferEndpointMoveController.KEPT_RIDE, RIDE.id().toString()))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain("<div class=\"kept-note\">");
+    }
+
+    /**
+     * Family gets the sentence through the real controller and role check, and no fix: not the
+     * links, and no greyed stand-in for them (a control family could never use is not shown).
+     */
+    @Test
+    void familySeesTheOutdatedSentenceWithNoFixLinks() {
+        LocalDate requested = LocalDate.of(2026, 6, 1);
+        given(projector.entriesForDate(requested)).willReturn(List.of(ride(RIDE)));
+        given(gapProjector.problems(any(Instant.class))).willReturn(List.of(
+                hotelCancelled(RIDE, "Marriott Lone Tree")));
+
+        assertThat(mockMvc.get().uri("/itinerary?date=2026-06-01"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<span>Marriott Lone Tree was canceled.</span>")
+                .doesNotContain("<span class=\"strip-actions\">")
+                .doesNotContain("href=\"/ground-transfers/" + RIDE.id() + "/change");
+    }
+
     private static GroundTransferItineraryEntry ride(GroundTransferId id) {
         return new GroundTransferItineraryEntry(id, "DEN", "Marriott Lone Tree",
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 6, 1, 12, 0), DENVER),

@@ -37,8 +37,14 @@ public class TransfersByEndpointProjector implements EventStreamConsumer {
     private final Map<GroundTransferId, Ride> rides = new ConcurrentHashMap<>();
     private final TransferEndpointLabel label = new TransferEndpointLabel();
 
+    /** Relevant until it arrives, as an outdated end on Schedule Problems is. */
     private record Ride(GroundTransferId groundTransferId, String route, ZonedTimestamp departsAt,
-                        Instant arrivesAt, EndpointSource originSource, EndpointSource destinationSource) {
+                        Instant arrivesAt, EndpointSource originSource, EndpointSource destinationSource)
+            implements TemporalView {
+        @Override
+        public Instant relevantUntil() {
+            return arrivesAt;
+        }
     }
 
     @Override
@@ -56,11 +62,12 @@ public class TransfersByEndpointProjector implements EventStreamConsumer {
     /**
      * The rides with an end picked from any of {@code sources}, soonest first. A ride that has already
      * arrived by {@code now} is left out: Schedule Problems no longer lists it, so a cancel page
-     * saying it will would be wrong, and it can no longer be changed anyway.
+     * saying it will would be wrong, and it can no longer be changed anyway. Both filter with
+     * {@link TimeView#FUTURE} on the arrival, so the two cannot disagree.
      */
     public List<ReferencingTransfer> transfersReferencing(Set<EndpointSource> sources, Instant now) {
         return rides.values().stream()
-                .filter(ride -> !ride.arrivesAt().isBefore(now))
+                .filter(ride -> TimeView.FUTURE.includes(ride, now))
                 .map(ride -> new ReferencingTransfer(ride.groundTransferId(), ride.route(), ride.departsAt(),
                         sidesPointingAt(ride, sources)))
                 .filter(listed -> !listed.sides().isEmpty())
@@ -81,10 +88,7 @@ public class TransfersByEndpointProjector implements EventStreamConsumer {
     }
 
     private Ride rideOf(GroundTransferSnapshot e) {
-        String route = label.ownerLabel(e.originAirportCode(), e.originName(), e.origin())
-                       + " → "
-                       + label.ownerLabel(e.destinationAirportCode(), e.destinationName(), e.destination());
-        return new Ride(e.groundTransferId(), route, e.departsAt(), e.arrivesAt().utc(),
+        return new Ride(e.groundTransferId(), label.ownerRoute(e), e.departsAt(), e.arrivesAt().utc(),
                 e.originSource(), e.destinationSource());
     }
 }

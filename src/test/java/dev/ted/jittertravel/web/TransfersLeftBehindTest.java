@@ -112,6 +112,19 @@ class TransfersLeftBehindTest {
 
     static final String NO_LINE = "class=\"transfers-left-behind\"";
 
+    /**
+     * For the pages' {@code @WebMvcTest}s: the line is on the page and comes before {@code marker}
+     * (the reason field, or the form), so it is read before the action and not after it.
+     */
+    static void assertLineIsAbove(String body, String marker) {
+        assertThat(body.indexOf(NO_LINE))
+                .as("the transfers-left-behind line is on the page, above " + marker)
+                .isNotNegative()
+                .isLessThan(body.indexOf(marker));
+    }
+
+    static final String REASON_FIELD = "name=\"reason\"";
+
     private static ReferencingTransfer ride(String route, int day, int hour, int minute, TransferSide side) {
         return new ReferencingTransfer(GroundTransferId.random(), route,
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, day, hour, minute), BERLIN), Set.of(side));

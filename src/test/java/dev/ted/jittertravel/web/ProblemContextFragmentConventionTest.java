@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -185,7 +186,7 @@ class ProblemContextFragmentConventionTest {
     private Set<String> fixTargetPaths() {
         Set<String> paths = new LinkedHashSet<>();
         for (ScheduleProblem problem : oneOfEveryProblem()) {
-            for (ProblemFix fix : ProblemFix.forProblem(problem, LinkOrigin.PROBLEM_LIST)) {
+            for (ProblemFix fix : everyFixFor(problem)) {
                 String path = fix.href().split("\\?")[0];
                 paths.add(path
                         .replaceFirst("^/booked-hotels/[^/]+/cancel$", "/booked-hotels/{id}/cancel")
@@ -195,6 +196,19 @@ class ProblemContextFragmentConventionTest {
             }
         }
         return paths;
+    }
+
+    /**
+     * Every fix any surface offers for {@code problem}: the report's, and for an outdated end the
+     * itinerary strip's too, which {@link ProblemFix} builds separately — so a fix added to the strip
+     * alone still has to land on a page that shows the banner.
+     */
+    private static List<ProblemFix> everyFixFor(ScheduleProblem problem) {
+        List<ProblemFix> fixes = new ArrayList<>(ProblemFix.forProblem(problem, LinkOrigin.PROBLEM_LIST));
+        if (problem instanceof OutdatedTransferEndpoint outdated) {
+            fixes.addAll(ProblemFix.forItineraryStrip(outdated, LocalDate.of(2026, 11, 20)));
+        }
+        return fixes;
     }
 
     private static List<ScheduleProblem> oneOfEveryProblem() {

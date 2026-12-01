@@ -1,0 +1,125 @@
+<!-- Decided by Ted, 2026-11-30: section 1, option A (every row splits, talk line then attendance
+     line); section 2, option A (a standing "Record talk news" link on the detail page's talk
+     track). See docs/StateMachineGaps.md #3-#5 and docs/ConferenceStateMachine.md. -->
+<title>Conference Actions Layout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work — two layout decisions shown on the app's own rows
+   IDEA the /conferences table and the detail page's talk track, acting out the same states
+   PICTURE the rows themselves, option beside option
+   COLOUR the app's: white panels, indigo links, red Decline, yellow Maybe chip
+   TYPE system sans, as the app uses
+   LAYOUT decision 1 as two columns of the same five rows; decision 2 as two detail-page tracks */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f1115);--page:light-dark(#fff,#1a1d24);--ink:light-dark(#1f2937,#e5e7eb);--muted:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2d3139);--accent:light-dark(#4f46e5,#a5b4fc);--red:light-dark(#b00,#f87171);--chipbg:light-dark(#fef9c3,#3b3510);--chipfg:light-dark(#713f12,#fde68a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 .4rem}
+h2{font-size:21px;margin:2.2rem 0 .3rem}
+.lede{max-width:72ch;margin:0 0 .4rem}
+.q{max-width:72ch;margin:0 0 1rem;color:var(--muted);font-size:15px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+.opt{font-weight:700;margin:0 0 .15rem}
+.optnote{font-size:13.5px;color:var(--muted);margin:0 0 .5rem}
+.panel{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:.4rem .9rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.name b{display:block}
+td.name span{font-size:13px;color:var(--muted)}
+.act{width:240px}
+.line{display:block;white-space:nowrap}
+.line + .line{margin-top:.15rem}
+a.l{color:var(--accent);text-decoration:none;font-size:13px}
+a.d{color:var(--red);text-decoration:none;font-size:13px}
+.sep{color:var(--muted);margin:0 .3rem;font-size:13px}
+.chip{display:inline-block;font-size:11px;font-weight:700;background:var(--chipbg);color:var(--chipfg);border-radius:4px;padding:0 .35rem;margin-left:.3rem;vertical-align:1px}
+.track{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.2rem .8rem;padding:.7rem 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.track:last-child{border-bottom:0}
+.track .k{color:var(--muted);font-weight:600;font-size:13.5px}
+.track .s{font-weight:700}
+.track .n{color:var(--muted);font-size:13.5px}
+.track .m{margin-top:.25rem}
+.new{outline:2px dashed var(--accent);outline-offset:2px;border-radius:3px}
+.foot{font-size:13.5px;color:var(--muted);margin:.6rem 0 0;max-width:72ch}
+</style>
+
+<div class="band">
+  <h1>Conference actions: two layout choices</h1>
+  <p class="lede">Sample conferences. The talk moves are links in indigo and Decline is red, as on the live pages. A dashed outline marks what is new.</p>
+
+  <h2>1. The /conferences row: when does it go to two lines?</h2>
+  <p class="q">Ticket Bought while waiting to hear makes four moves. You asked for the talk moves on the first line and Ticket Bought on the second. Should every row split that way, or only the one that needs it?</p>
+
+  <div class="pair">
+    <div>
+      <p class="opt">A. Every row: talk moves on line 1, attendance on line 2</p>
+      <p class="optnote">Attendance moves are always in the same place, row to row. Rows that fit on one line today get taller.</p>
+      <div class="panel"><div class="scroll"><table>
+        <thead><tr><th>Conference</th><th class="act">Actions</th></tr></thead>
+        <tbody>
+          <tr><td class="name"><b>J-Fall<span class="chip">Maybe</span></b><span>Waiting to hear</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Accepted</a><span class="sep">·</span><a class="l" href="#">Rejected</a><span class="sep">·</span><a class="l" href="#">Withdrawn</a></span><span class="line new"><a class="l" href="#">Ticket Bought</a></span></td></tr>
+          <tr><td class="name"><b>DevNexus<span class="chip">Maybe</span></b><span>CFP open until Dec 15</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Submitted</a></span><span class="line"><a class="l" href="#">Ticket Bought</a><span class="sep">·</span><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>SoCraTes</b><span>Going · open space</span></td>
+              <td class="act"><span class="line">&nbsp;</span><span class="line"><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>Explore DDD</b><span>Speaking</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Withdrawn</a></span><span class="line"><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>NewCrafts<span class="chip">Maybe</span></b><span>Invited to speak</span></td>
+              <td class="act"><span class="line">&nbsp;</span><span class="line"><a class="l" href="#">Invitation Accepted</a><span class="sep">·</span><a class="d" href="#">Decline</a></span></td></tr>
+        </tbody>
+      </table></div></div>
+    </div>
+
+    <div>
+      <p class="opt">B. Only the row with four moves</p>
+      <p class="optnote">Every other row stays as it is today, on one line. Ticket Bought sits on line 2 only while waiting to hear.</p>
+      <div class="panel"><div class="scroll"><table>
+        <thead><tr><th>Conference</th><th class="act">Actions</th></tr></thead>
+        <tbody>
+          <tr><td class="name"><b>J-Fall<span class="chip">Maybe</span></b><span>Waiting to hear</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Accepted</a><span class="sep">·</span><a class="l" href="#">Rejected</a><span class="sep">·</span><a class="l" href="#">Withdrawn</a></span><span class="line new"><a class="l" href="#">Ticket Bought</a></span></td></tr>
+          <tr><td class="name"><b>DevNexus<span class="chip">Maybe</span></b><span>CFP open until Dec 15</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Submitted</a><span class="sep">·</span><a class="l" href="#">Ticket Bought</a><span class="sep">·</span><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>SoCraTes</b><span>Going · open space</span></td>
+              <td class="act"><span class="line"><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>Explore DDD</b><span>Speaking</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Withdrawn</a><span class="sep">·</span><a class="d" href="#">Decline</a></span></td></tr>
+          <tr><td class="name"><b>NewCrafts<span class="chip">Maybe</span></b><span>Invited to speak</span></td>
+              <td class="act"><span class="line"><a class="l" href="#">Invitation Accepted</a><span class="sep">·</span><a class="d" href="#">Decline</a></span></td></tr>
+        </tbody>
+      </table></div></div>
+    </div>
+  </div>
+  <p class="foot">Under A, Decline is always on line 2, so it never shares a line with a talk move. Under B, Decline's position depends on how many moves come before it.</p>
+
+  <h2>2. The Record Talk page's own entry</h2>
+  <p class="q">Today Record Talk is reached only through an outcome link such as Submitted or Accepted. Once Submitted goes after the CFP closes, a late-recorded submission has no way in, and "Invited to speak" never had one. Both options put the entry on the detail page's talk track only, so the /conferences row keeps its budget.</p>
+
+  <div class="pair">
+    <div>
+      <p class="opt">A. A standing "Record talk news" link</p>
+      <p class="optnote">Always under the talk track's moves on a live conference. It opens Record Talk with nothing preselected, offering every legal outcome, Submitted and Invited to speak included.</p>
+      <div class="panel">
+        <div class="track"><div class="k">Call for papers</div><div><div class="s">Closed</div><div class="n">Closed Fri, Nov 6, 11:59 PM CET.</div></div></div>
+        <div class="track"><div class="k">Talk</div><div><div class="s">No talk</div><div class="n">No talk submitted, and no invitation.</div><div class="m new"><a class="l" href="#">Record talk news →</a></div></div></div>
+        <div class="track"><div class="k">Attendance</div><div><div class="s">Watching</div><div class="m"><a class="l" href="#">Ticket Bought</a><span class="sep">·</span><a class="d" href="#">Decline</a></div></div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="opt">B. Submitted stays on the detail page after the CFP closes</p>
+      <p class="optnote">Off the /conferences row only. That fixes a late submission but not "Invited to speak", which still has no entry anywhere.</p>
+      <div class="panel">
+        <div class="track"><div class="k">Call for papers</div><div><div class="s">Closed</div><div class="n">Closed Fri, Nov 6, 11:59 PM CET.</div></div></div>
+        <div class="track"><div class="k">Talk</div><div><div class="s">No talk</div><div class="n">No talk submitted, and no invitation.</div><div class="m"><a class="l" href="#">Submitted</a></div></div></div>
+        <div class="track"><div class="k">Attendance</div><div><div class="s">Watching</div><div class="m"><a class="l" href="#">Ticket Bought</a><span class="sep">·</span><a class="d" href="#">Decline</a></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>

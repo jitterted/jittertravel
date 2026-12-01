@@ -10,9 +10,13 @@ package dev.ted.jittertravel.application;
  * the renderer, so the "CFP closes soon" heading and the Submit link under it cannot disagree about
  * whether the deadline has passed. The rule itself is {@link CfpDeadlineView#cfpOpenAt}, which the
  * conference's detail page asks too.
+ * <p>
+ * {@code cfpClosingDayPassed} is the same kind of fact a day later: whether the deadline's day is
+ * over, which is what stops the row offering "Submitted" ({@link CfpDeadlineView#cfpClosingDayPassed}).
  */
 public record DashboardRow(
         ConferenceView conference,
-        boolean cfpOpen
+        boolean cfpOpen,
+        boolean cfpClosingDayPassed
 ) {
 }

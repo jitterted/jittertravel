@@ -231,7 +231,8 @@ public class ConferenceDetailRenderer {
     private static DomContent liveColumn(ConferenceDetailView conference, Instant now) {
         ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
                 conference.conferenceId(), conference.commitment(),
-                conference.speakingStatus(), conference.format());
+                conference.speakingStatus(), conference.format(),
+                conference.cfpClosingDayPassed(now));
         return div().with(
                 attendanceTrack(conference, moves.attendance()),
                 talkTrack(conference, moves.talk()),
@@ -352,7 +353,17 @@ public class ConferenceDetailRenderer {
     private static DomContent talkTrack(ConferenceDetailView conference, List<DomContent> moves) {
         DivTag track = track("Talk", talkEdge(conference.speakingStatus()), talkState(conference))
                 .with(p(talkMeaning(conference)).withClass("conf-track-note"));
-        return withActions(track, moves);
+        withActions(track, moves);
+        // Record Talk's own entry (Ted, 2026-11-30; docs/StateMachineGaps.md #5). The moves above
+        // are the expected next step; this is for news that is not, and the one way in for an
+        // invitation, or a submission recorded after the CFP's closing day. Not on a dropped
+        // conference, where the domain refuses every move.
+        if (conference.commitment() != AttendanceCommitment.NOT_GOING) {
+            track.with(a().withClass("conf-panel-link")
+                          .withHref("/conferences/" + conference.conferenceId().id() + "/talk")
+                          .with(text("Record talk news"), rawHtml(" &rarr;")));
+        }
+        return track;
     }
 
     /**

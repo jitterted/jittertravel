@@ -131,7 +131,8 @@ decides whether the attendance-side ones are still worth offering.
 | --- | --- | --- |
 | `WATCHING` | `NOT_SPEAKING` / `WITHDRAWN` | Submitted · Ticket Bought · Decline |
 | `WATCHING` | `NOT_SPEAKING` / `WITHDRAWN`, open space | Ticket Bought · Decline |
-| `WATCHING` | `SUBMITTED` | Accepted · Rejected · Withdrawn |
+| `WATCHING` | `SUBMITTED`, call for papers | Accepted · Rejected · Withdrawn / Ticket Bought |
+| `WATCHING` | `SUBMITTED`, acceptance required | Accepted · Rejected · Withdrawn |
 | `WATCHING` | `REJECTED` | Ticket Bought · Decline |
 | `WATCHING` | `INVITED` | Invitation Accepted · Decline |
 | `GOING` | `NOT_SPEAKING` / `WITHDRAWN` | Submitted · Decline |
@@ -142,18 +143,25 @@ decides whether the attendance-side ones are still worth offering.
 | `GOING` | `ACCEPTED` | Withdrawn · Decline |
 | `NOT_GOING` | any | *(none)* |
 
+A `/` separates the talk moves from the attendance moves: the `/conferences` row draws them on two
+lines, talk first, on every row (Ted, 2026-11-30). **Submitted** is left out of every row above once
+the recorded CFP's closing day is over in its own zone (`CfpDeadlineView.cfpClosingDayPassed`).
+The Record Talk page still offers it, and the detail page's standing **Record talk news →** link,
+on any conference not dropped, is that page's own entry (Ted, 2026-11-30; `StateMachineGaps.md`
+#3–#5).
+
 Four rules hold this table together:
 
 1. **An inapplicable move is absent, not greyed.** The deliberate exception to CLAUDE.md's
    "unavailable actions are shown disabled": `Accepted` on a conference nothing was submitted to
    names an event that could never be true, and greying it promises a capability that does not
    exist. (Taken with Ted, 2026-08-22.)
-2. **No state offers more than three**, which keeps these links rather than a menu and lets the
-   dashboard's Actions column be a fixed 240px.
-3. **The one place that budget costs a move is `SUBMITTED`, which drops Decline.** While a talk is
-   out with the organizers, not going means pulling it first — and every one of the three moves
-   leads to a state where Decline is back. Note this was already true of `WATCHING`/`SUBMITTED`
-   before the fix; the `GOING` row follows the rule that was already there rather than inventing one.
+2. **No axis offers more than three**, which keeps these links rather than a menu and lets each
+   line of the dashboard's Actions column fit its fixed 240px. Until 2026-11-30 the budget was
+   three per *state*, which is what kept Ticket Bought off `WATCHING`/`SUBMITTED` (#3).
+3. **`SUBMITTED` drops Decline.** While a talk is out with the organizers, not going means pulling it
+   first — and every one of the three talk moves leads to a state where Decline is back. Going is
+   the other way round: at a call for papers Ted may buy a ticket while he waits to hear.
 4. **A dropped conference offers nothing at all**, and that is the only empty row. The domain
    refuses every command against a declined conference — `conferenceExists` is false for it — so a
    move there would lead to a page that says no. Going after all means planning it again.

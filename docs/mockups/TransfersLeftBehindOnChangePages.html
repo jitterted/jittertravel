@@ -1,0 +1,132 @@
+<!-- Shown to Ted 2026-11-30 to explain the gap: the cancel pages listed the rides a cancel leaves
+     behind, the change pages did not. Decided: every page that can outdate a ride's end shows the
+     line (GroundTransferEndpointReferencesPlan.md, D2j). The closing sentence drawn here was a
+     suggestion and is superseded by TransfersLeftBehindWording.html; the table's "?" row was
+     settled the same day (Record Talk shows it, Change Private Event does not). -->
+<title>Left Behind on Change Pages</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work — a mockup of the app's own pages, acting out one scenario
+   IDEA two JitterTravel pages side by side, the same hotel, the same ride
+   PICTURE the two form pages, the amber line present on one and missing on the other
+   COLOUR app's white panels, the app's warning amber, ink
+   TYPE system sans, as the app uses
+   LAYOUT scenario line, then the two pages in columns (stacked on a phone), then the page table */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#111318);--panel:light-dark(#fff,#1b1e25);--ink:light-dark(#111827,#e5e7eb);--muted:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2d3139);--amberbg:light-dark(#fffbeb,#2a2210);--amberink:light-dark(#78350f,#fcd34d);--amberedge:#b45309;--amberhead:light-dark(#92400e,#fbbf24);--red:#b91c1c;--accent:light-dark(#1d4ed8,#93b4ff);--ok:light-dark(#166534,#86efac);--ghost:light-dark(#f9fafb,#15171d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 .5rem}
+.lede{max-width:70ch;margin:0 0 1.25rem}
+.scenario{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;max-width:70ch;margin-bottom:1.5rem}
+.scenario ol{margin:.3rem 0 0;padding-left:1.2rem}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
+.cap{font-weight:700;margin:0 0 .4rem}
+.cap span{font-weight:400;color:var(--muted)}
+.page{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;font-size:15px}
+.page nav{font-size:13px;color:var(--accent);margin-bottom:.4rem}
+.page h2{font-size:22px;margin:.1rem 0 .7rem}
+.booking{border:1px solid var(--line);border-radius:6px;padding:.5rem .7rem;margin-bottom:.9rem;font-size:14px}
+.booking b{display:block}
+.tlb{background:var(--amberbg);color:var(--amberink);border-left:4px solid var(--amberedge);border-radius:0 6px 6px 0;padding:.6rem .85rem;margin-bottom:1rem;font-size:14px}
+.tlb .t{font-weight:700;color:var(--amberhead)}
+.tlb ul{margin:.2rem 0 .3rem;padding-left:1.1rem}
+.missing{border:2px dashed var(--amberedge);border-radius:6px;padding:.6rem .8rem;margin-bottom:1rem;font-size:14px;color:var(--amberhead)}
+.field{margin-bottom:.6rem;font-size:14px}
+.field label{display:block;font-weight:600;margin-bottom:.15rem}
+.input{border:1px solid var(--line);border-radius:5px;padding:.35rem .5rem;background:var(--ghost)}
+.input.changed{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.input s{color:var(--muted)}
+.btn{display:inline-block;color:#fff;border-radius:6px;padding:.45rem .9rem;font-weight:600;font-size:14px}
+.btn.red{background:var(--red)}.btn.blue{background:#1d4ed8}
+.note{font-size:13.5px;color:var(--muted);margin:.6rem 0 0}
+.after{margin-top:1.6rem;max-width:70ch}
+.after .tlb{margin-top:.4rem}
+h3{font-size:20px;margin:2rem 0 .6rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:14.5px}
+th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.yes{color:var(--ok);font-weight:700;white-space:nowrap}
+.no{color:var(--amberhead);font-weight:700;white-space:nowrap}
+.q{color:var(--muted);font-weight:700;white-space:nowrap}
+code{font-size:13px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="band">
+  <h1>Cancel warns about the ride. Change doesn't.</h1>
+  <p class="lede">Both pages can leave the same ride pointing at something that no longer fits it. Only the cancel page says so before you act.</p>
+
+  <div class="scenario">
+    <b>Scenario</b> (sample data)
+    <ol>
+      <li>Ted has Leonardo Hotel Berlin Mitte, Fri Nov 20 to Sun Nov 22.</li>
+      <li>He planned a ride <b>Leonardo Hotel Berlin Mitte → BER, Sun, Nov 22, 9:00 AM</b>, picking the hotel as its origin.</li>
+      <li>He extends the stay by a night, so check-out moves to Mon, Nov 23.</li>
+    </ol>
+  </div>
+
+  <div class="pair">
+    <div>
+      <p class="cap">Cancel Hotel <span>· built in slice 7</span></p>
+      <div class="page">
+        <nav>JitterTravel · Booked Hotels</nav>
+        <h2>Cancel Hotel</h2>
+        <div class="booking"><b>Leonardo Hotel Berlin Mitte</b>Fri, Nov 20 → Sun, Nov 22</div>
+        <div class="tlb">
+          <div class="t">1 ground transfer leaves from this hotel</div>
+          <ul><li>Leonardo Hotel Berlin Mitte → BER, Sun, Nov 22, 9:00 AM</li></ul>
+          <span>It stays planned. Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <div class="field"><label>Reason (optional)</label><div class="input">&nbsp;</div></div>
+        <span class="btn red">Cancel this booking</span>
+      </div>
+      <p class="note">Ted learns about the ride before he records the cancel.</p>
+    </div>
+
+    <div>
+      <p class="cap">Change Hotel <span>· today</span></p>
+      <div class="page">
+        <nav>JitterTravel · Booked Hotels</nav>
+        <h2>Change Hotel</h2>
+        <div class="missing">Nothing here mentions the 9:00 AM ride leaving this hotel on Sunday.</div>
+        <div class="field"><label>Hotel</label><div class="input">Leonardo Hotel Berlin Mitte</div></div>
+        <div class="field"><label>Check-in</label><div class="input">Fri, Nov 20</div></div>
+        <div class="field"><label>Check-out</label><div class="input changed"><s>Sun, Nov 22</s> Mon, Nov 23</div></div>
+        <span class="btn blue">Save changes</span>
+      </div>
+      <p class="note">He finds out on Schedule Problems, after saving, as an outdated end (the hotel's days moved).</p>
+    </div>
+  </div>
+
+  <div class="after">
+    <b>What #1 would add to Change Hotel</b>, above the form, worded like Change Gathering's venue line. This wording is a suggestion, not an approved mockup:
+    <div class="tlb">
+      <div class="t">1 ground transfer leaves from this hotel</div>
+      <ul><li>Leonardo Hotel Berlin Mitte → BER, Sun, Nov 22, 9:00 AM</li></ul>
+      <span>If the dates change, Schedule Problems will list it until you change or cancel it.</span>
+    </div>
+  </div>
+
+  <h3>Every page that can leave a ride's end outdated</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Page</th><th>What makes the ride outdated</th><th>Shows the line?</th></tr></thead>
+    <tbody>
+      <tr><td>Cancel Hotel, Flight, Flight Itinerary, Train, Private Event</td><td>The thing is gone</td><td class="yes">Yes</td></tr>
+      <tr><td>Decline Conference</td><td>The conference is gone</td><td class="yes">Yes</td></tr>
+      <tr><td>Change Gathering</td><td>The venue moves (M6)</td><td class="yes">Yes</td></tr>
+      <tr><td>Change Hotel</td><td>Check-in or check-out days move (<code>HotelChanged</code>)</td><td class="no">No</td></tr>
+      <tr><td>Change Flight</td><td>Departure or arrival time moves (<code>FlightChanged</code>)</td><td class="no">No</td></tr>
+      <tr><td>Change Flight Itinerary (rebooking)</td><td>Legs replaced, so the old one is "rebooked"</td><td class="no">No</td></tr>
+      <tr><td>Change Train</td><td>Departure or arrival time moves (<code>TrainChanged</code>)</td><td class="no">No</td></tr>
+      <tr><td>Change Conference Dates</td><td>Its days move (<code>ConferenceDatesChanged</code>)</td><td class="no">No</td></tr>
+      <tr><td>Change Private Event (matching location), and a talk rejection dropping a conference</td><td>Not checked</td><td class="q">?</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">The five "No" rows were checked against the cases <code>ScheduleGapProjector</code> folds for outdated ends. The plan (D4) puts M2 on the cancel pages only, and M6 adds Change Gathering, so this gap may be by design.</p>
+</div>

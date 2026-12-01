@@ -123,6 +123,21 @@ class ConferenceDashboardTest {
                 .isFalse();
     }
 
+    /** The row also says whether the closing day is over, which is what stops it offering Submitted. */
+    @Test
+    void aRowSaysWhetherItsCfpClosingDayHasPassed() {
+        Instant deadline = NOW.plus(Duration.ofDays(1));
+        List<ConferenceView> conferences =
+                List.of(watching("J-Fall", ConferenceFormat.CALL_FOR_PAPERS, deadline));
+
+        assertThat(onlyRow(dashboard.sections(conferences, deadline)).cfpClosingDayPassed())
+                .as("at the deadline, still its day")
+                .isFalse();
+        assertThat(onlyRow(dashboard.sections(conferences, deadline.plus(Duration.ofDays(1)))).cfpClosingDayPassed())
+                .as("a day after the deadline")
+                .isTrue();
+    }
+
     /**
      * Open is a question about the clock, not about the group: a conference Ted is already going to
      * can still have a talk submitted (ConferenceActions), so its row says the CFP is open too.

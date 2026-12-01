@@ -38,10 +38,17 @@ import static j2html.TagCreator.a;
  * and the badge for a talk he actually gave could never be earned. See
  * {@code docs/ConferenceStateMachine.md}.
  * <p>
- * <strong>No state offers more than three</strong>, which is what keeps these links rather than a
- * menu (CLAUDE.md's dropdown rule) and what lets the dashboard's Actions column be a fixed 240px.
- * {@code ConferenceActionsTest} pins the count; adding a fourth breaks both. The one place that
- * budget actually costs a move is {@code SUBMITTED}, which drops Decline — see the comment there.
+ * <strong>No axis offers more than three</strong>, which is what keeps these links rather than a
+ * menu (CLAUDE.md's dropdown rule) and what lets the dashboard's Actions column be a fixed 240px:
+ * the dashboard draws the talk moves on one line and the attendance moves on the next (Ted,
+ * 2026-11-30), so the budget is per line. {@code ConferenceActionsTest} pins it. It was three per
+ * <em>state</em> until then, and that is what left Ticket Bought off a call-for-papers conference
+ * with a talk out (docs/StateMachineGaps.md, #3). {@code SUBMITTED} still drops Decline — see the
+ * comment there.
+ * <p>
+ * <strong>Time enters in one place</strong>: once the recorded CFP's closing day has passed,
+ * Submitted is no longer offered here (Ted, 2026-11-30, #4). The Record Talk page still offers it,
+ * because recording lags the act, and the detail page's standing "Record talk news" link reaches it.
  * <p>
  * Every action is a link to a page that hosts the actual POST form, never a POST from here — this
  * is j2html, and the project keeps POST forms in Thymeleaf so renderers stay clear of Spring's CSRF
@@ -55,12 +62,12 @@ public final class ConferenceActions {
 
     /**
      * The two link styles, shared by both callers so a move looks the same wherever it is offered.
-     * Layout is <em>not</em> here: the dashboard packs these into a fixed nowrap column and the
-     * detail page gives them a row of their own, which is each page's business.
+     * Layout is <em>not</em> here: the dashboard packs these into a fixed column, one line per axis,
+     * and the detail page puts each axis's moves on its own track, which is each page's business.
      */
     public static final String CSS = """
-            /* Action labels are nowrap units, and the dashboard's 240px column is budgeted for
-               three of them — the reason they are one or two short words. */
+            /* Action labels are nowrap units, and each line of the dashboard's 240px column is
+               budgeted for three of them — the reason they are one or two short words. */
             .conf-action { color: var(--accent-color); text-decoration: none; white-space: nowrap; font-size: 0.8125rem; }
             .conf-action:hover { text-decoration: underline; }
             .conf-decline { color: #b00; text-decoration: none; white-space: nowrap; font-size: 0.8125rem; }
@@ -71,9 +78,9 @@ public final class ConferenceActions {
     }
 
     /**
-     * The legal moves split by the axis each one moves — the talk's, and attendance's. The detail
-     * page lays its state out as one track per axis and puts each move beside the state it changes,
-     * so it needs to know which is which; the dashboard flattens them again through {@link #links}.
+     * The legal moves split by the axis each one moves — the talk's, and attendance's. Both surfaces
+     * keep the split: the detail page puts each move on the track of the state it changes, and the
+     * dashboard row draws the talk moves on its first line and the attendance moves on its second.
      * <p>
      * <strong>Classified by the command a move posts, not by what it is about.</strong> The
      * {@code /talk} moves are the talk's; {@code /confirm} and {@code /decline} are attendance's.
@@ -82,33 +89,18 @@ public final class ConferenceActions {
      * and it stays beside the Decline that is the other answer to the same offer.
      */
     public record Moves(List<DomContent> talk, List<DomContent> attendance) {
-
-        /** In the order both surfaces offer them: what happened to the talk, then what Ted decides. */
-        List<DomContent> flattened() {
-            List<DomContent> all = new ArrayList<>(talk);
-            all.addAll(attendance);
-            return List.copyOf(all);
-        }
     }
 
     /**
-     * The legal moves from where this conference stands, in the order they are offered. The caller
-     * wraps them: the two surfaces lay them out differently and neither layout belongs here.
-     * <p>
-     * Composed from {@link #movesByAxis} rather than written out again, so the flat list a dashboard
-     * row shows and the split list the detail page shows cannot disagree about what is legal.
+     * @param cfpClosingDayPassed whether the recorded CFP's closing day is over in its own zone
+     *                            ({@code CfpDeadlineView.cfpClosingDayPassed}); false when no
+     *                            deadline is recorded, since then nothing says submitting is over.
      */
-    public static List<DomContent> links(ConferenceId conferenceId,
-                                         AttendanceCommitment commitment,
-                                         SpeakingStatus speakingStatus,
-                                         ConferenceFormat format) {
-        return movesByAxis(conferenceId, commitment, speakingStatus, format).flattened();
-    }
-
     public static Moves movesByAxis(ConferenceId conferenceId,
                                     AttendanceCommitment commitment,
                                     SpeakingStatus speakingStatus,
-                                    ConferenceFormat format) {
+                                    ConferenceFormat format,
+                                    boolean cfpClosingDayPassed) {
         String base = "/conferences/" + conferenceId.id();
         List<DomContent> talk = new ArrayList<>();
         List<DomContent> attendance = new ArrayList<>();
@@ -121,16 +113,21 @@ public final class ConferenceActions {
         }
         boolean committed = commitment == AttendanceCommitment.GOING;
         switch (speakingStatus) {
-            // Submitted and waiting: the only moves are what the organizers say, and pulling it.
-            // Decline is deliberately absent — three is the budget, and while a talk is out with
-            // the organizers, not going means pulling it first. That is true whether or not a
-            // ticket is already bought.
+            // Submitted and waiting: what the organizers say, and pulling it. Decline is
+            // deliberately absent: while a talk is out with the organizers, not going means
+            // pulling it first, whether or not a ticket is already bought. Going is another matter
+            // (#3): at a call for papers Ted may buy a ticket while he waits to hear. Not where
+            // acceptance is the way in, where a ticket does not get him in.
             case SUBMITTED -> {
                 talk.add(talkLink(base, TalkOutcome.ACCEPTED, "Accepted",
                         committed ? "They said yes."
                                   : "They said yes. This also records that you are going."));
                 talk.add(talkLink(base, TalkOutcome.REJECTED, "Rejected", "They said no."));
                 talk.add(talkLink(base, TalkOutcome.WITHDRAWN, "Withdrawn", "You pulled it."));
+                if (!committed && format == ConferenceFormat.CALL_FOR_PAPERS) {
+                    attendance.add(confirmLink(base, AttendanceBasis.TICKET_PURCHASED, "Ticket Bought",
+                            "Going as an attendee, whatever they say."));
+                }
             }
             // An open offer. Saying yes is a confirmation naming the invitation as the reason,
             // which is what separates speaking there from merely attending — so it is still the
@@ -155,8 +152,10 @@ public final class ConferenceActions {
             // Nothing outstanding: submitting is on the table again wherever there is a CFP, and
             // that is independent of attending — a ticket bought early does not stop him
             // submitting, and the CFP panel offers the submission page in exactly these two states.
+            // Until the CFP's closing day is over (#4); a submission recorded late goes through
+            // the Record Talk page instead.
             case NOT_SPEAKING, WITHDRAWN -> {
-                if (format != ConferenceFormat.OPEN_SPACE) {
+                if (format != ConferenceFormat.OPEN_SPACE && !cfpClosingDayPassed) {
                     talk.add(talkLink(base, TalkOutcome.SUBMITTED, "Submitted",
                             "Record that you submitted a talk."));
                 }
@@ -167,11 +166,14 @@ public final class ConferenceActions {
                 attendance.add(declineLink(base));
             }
             // A talk in the program. Accepting commits attendance on its own, so this state is
-            // always GOING; pulling the talk is the one talk-side move left, and it changes
-            // nothing about attending, which is why Decline is still beside it.
+            // always GOING; pulling the talk is the one talk-side move left. It changes nothing
+            // about attending, which is why Decline is still beside it, except where acceptance
+            // was the way in: there it drops the conference, and the title says so.
             case ACCEPTED -> {
                 talk.add(talkLink(base, TalkOutcome.WITHDRAWN, "Withdrawn",
-                        "Record that you pulled your talk. You are still going."));
+                        format == ConferenceFormat.ACCEPTANCE_REQUIRED
+                                ? "Record that you pulled your talk. Acceptance was the way in, so you are no longer going."
+                                : "Record that you pulled your talk. You are still going."));
                 attendance.add(declineLink(base));
             }
         }

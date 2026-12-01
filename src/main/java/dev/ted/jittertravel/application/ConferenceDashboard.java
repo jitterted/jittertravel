@@ -39,7 +39,8 @@ public class ConferenceDashboard {
         Map<DashboardGroup, List<DashboardRow>> byGroup = new EnumMap<>(DashboardGroup.class);
         for (ConferenceView conference : conferences) {
             byGroup.computeIfAbsent(groupFor(conference, now), group -> new ArrayList<>())
-                   .add(new DashboardRow(conference, conference.cfpOpenAt(now)));
+                   .add(new DashboardRow(conference, conference.cfpOpenAt(now),
+                                         conference.cfpClosingDayPassed(now)));
         }
 
         List<DashboardSection> sections = new ArrayList<>();

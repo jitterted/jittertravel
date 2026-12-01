@@ -641,6 +641,41 @@ class ConferenceDetailRendererTest {
                           + "Acceptance was the way in, so this one dropped off the calendar.</p>");
     }
 
+    /**
+     * Record Talk's own entry (#5): always on a live conference's talk track, with nothing
+     * preselected, so an invitation or a late-recorded submission has a way in.
+     */
+    @Test
+    void aLiveConferenceOffersRecordTalkNewsWithNothingPreselected() {
+        String html = ConferenceDetailRenderer.render(conference().build(), NOW);
+
+        assertThat(html)
+                .contains("<a class=\"conf-panel-link\" href=\"" + BASE + "/talk\">Record talk news &rarr;</a>");
+    }
+
+    @Test
+    void aDroppedConferenceOffersNoRecordTalkNews() {
+        String html = ConferenceDetailRenderer.render(conference().dropped().build(), NOW);
+
+        assertThat(html)
+                .doesNotContain("href=\"" + BASE + "/talk\"");
+    }
+
+    /** Once the CFP's closing day is over, the talk track no longer offers Submitted (#4). */
+    @Test
+    void aCfpWhoseClosingDayHasPassedNoLongerOffersSubmitted() {
+        String closedDaysAgo = ConferenceDetailRenderer.render(
+                conference().withCfp("2026-09-01T23:59", "https://sessionize.com/x").build(), NOW);
+        String stillOpen = ConferenceDetailRenderer.render(
+                conference().withCfp("2026-09-30T23:59", "https://sessionize.com/x").build(), NOW);
+
+        assertThat(stillOpen)
+                .contains("href=\"" + BASE + "/talk?outcome=SUBMITTED\"");
+        assertThat(closedDaysAgo)
+                .doesNotContain("href=\"" + BASE + "/talk?outcome=SUBMITTED\"")
+                .contains("href=\"" + BASE + "/talk\"");
+    }
+
     /** A withdrawal is the same: where acceptance was the way in, pulling the talk drops it too. */
     @Test
     void aWithdrawalMeansSomethingDifferentWhereAcceptanceWasTheWayIn() {

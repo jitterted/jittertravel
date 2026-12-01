@@ -8,6 +8,7 @@ import j2html.tags.DomContent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
@@ -45,8 +46,17 @@ class ConferenceActionsTest {
                 arguments("open space", AttendanceCommitment.WATCHING,
                           SpeakingStatus.NOT_SPEAKING, ConferenceFormat.OPEN_SPACE,
                           List.of(BASE + "/confirm?basis=TICKET_PURCHASED", BASE + "/decline")),
+                // Waiting to hear at a call for papers, Ted may buy a ticket anyway (#3 in
+                // docs/StateMachineGaps.md: until 2026-11-30 nothing offered it).
                 arguments("submitted", AttendanceCommitment.WATCHING,
                           SpeakingStatus.SUBMITTED, ConferenceFormat.CALL_FOR_PAPERS,
+                          List.of(BASE + "/talk?outcome=ACCEPTED",
+                                  BASE + "/talk?outcome=REJECTED",
+                                  BASE + "/talk?outcome=WITHDRAWN",
+                                  BASE + "/confirm?basis=TICKET_PURCHASED")),
+                // Where acceptance is the way in, a ticket does not get him in.
+                arguments("submitted where acceptance is required", AttendanceCommitment.WATCHING,
+                          SpeakingStatus.SUBMITTED, ConferenceFormat.ACCEPTANCE_REQUIRED,
                           List.of(BASE + "/talk?outcome=ACCEPTED",
                                   BASE + "/talk?outcome=REJECTED",
                                   BASE + "/talk?outcome=WITHDRAWN")),
@@ -106,13 +116,38 @@ class ConferenceActionsTest {
     void eachStateOffersExactlyItsLegalMoves(String state, AttendanceCommitment commitment,
                                              SpeakingStatus speakingStatus, ConferenceFormat format,
                                              List<String> expectedHrefs) {
-        List<DomContent> links = ConferenceActions.links(
-                CONFERENCE_ID, commitment, speakingStatus, format);
-
-        assertThat(links)
+        assertThat(offered(commitment, speakingStatus, format, false))
                 .as("moves offered on a '%s' conference", state)
                 .extracting(ConferenceActionsTest::hrefOf)
                 .containsExactlyElementsOf(expectedHrefs);
+    }
+
+    /**
+     * Once the CFP's closing day is over, Submitted is no longer a move (#4). Everything else is
+     * unchanged: the CFP closing says nothing about attending.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "WATCHING, NOT_SPEAKING",
+            "WATCHING, WITHDRAWN",
+            "GOING,    NOT_SPEAKING",
+            "GOING,    WITHDRAWN"
+    })
+    void onceTheCfpClosingDayHasPassedSubmittedIsNoLongerOffered(AttendanceCommitment commitment,
+                                                                SpeakingStatus speakingStatus) {
+        List<String> open = offered(commitment, speakingStatus, ConferenceFormat.CALL_FOR_PAPERS, false)
+                .stream().map(ConferenceActionsTest::hrefOf).toList();
+        List<String> closed = offered(commitment, speakingStatus, ConferenceFormat.CALL_FOR_PAPERS, true)
+                .stream().map(ConferenceActionsTest::hrefOf).toList();
+
+        assertThat(open)
+                .as("while the CFP is open")
+                .contains(BASE + "/talk?outcome=SUBMITTED");
+        assertThat(closed)
+                .as("once its closing day is over: the same moves, less Submitted")
+                .containsExactlyElementsOf(open.stream()
+                                               .filter(href -> !href.endsWith("outcome=SUBMITTED"))
+                                               .toList());
     }
 
     /**
@@ -131,9 +166,12 @@ class ConferenceActionsTest {
         for (AttendanceCommitment commitment : AttendanceCommitment.values()) {
             for (SpeakingStatus status : SpeakingStatus.values()) {
                 for (ConferenceFormat format : ConferenceFormat.values()) {
-                    combinations.add(arguments(
-                            commitment + " / " + status + " / " + format,
-                            commitment, status, format));
+                    for (boolean cfpClosingDayPassed : new boolean[]{false, true}) {
+                        combinations.add(arguments(
+                                commitment + " / " + status + " / " + format
+                                + (cfpClosingDayPassed ? " / CFP closed" : ""),
+                                commitment, status, format, cfpClosingDayPassed));
+                    }
                 }
             }
         }
@@ -141,15 +179,23 @@ class ConferenceActionsTest {
     }
 
     /**
-     * The budget the whole arrangement rests on: three fit the dashboard's fixed 240px column on
-     * one line, and up to three is where CLAUDE.md says links beat a menu. A fourth breaks both.
+     * The budget the whole arrangement rests on, per line since the dashboard draws one line per
+     * axis (2026-11-30): three fit a line of the fixed 240px column, and up to three is where
+     * CLAUDE.md says links beat a menu. A fourth on one axis breaks both.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("everyCombination")
-    void noStateOffersMoreThanThreeMoves(String state, AttendanceCommitment commitment,
-                                         SpeakingStatus speakingStatus, ConferenceFormat format) {
-        assertThat(ConferenceActions.links(CONFERENCE_ID, commitment, speakingStatus, format))
-                .as("moves offered on a '%s' conference", state)
+    void noAxisOffersMoreThanThreeMoves(String state, AttendanceCommitment commitment,
+                                        SpeakingStatus speakingStatus, ConferenceFormat format,
+                                        boolean cfpClosingDayPassed) {
+        ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
+                CONFERENCE_ID, commitment, speakingStatus, format, cfpClosingDayPassed);
+
+        assertThat(moves.talk())
+                .as("talk moves on a '%s' conference", state)
+                .hasSizeLessThanOrEqualTo(3);
+        assertThat(moves.attendance())
+                .as("attendance moves on a '%s' conference", state)
                 .hasSizeLessThanOrEqualTo(3);
     }
 
@@ -164,9 +210,8 @@ class ConferenceActionsTest {
     @MethodSource("everyCombination")
     void onlyADroppedConferenceOffersNoMoveAtAll(String state, AttendanceCommitment commitment,
                                                  SpeakingStatus speakingStatus,
-                                                 ConferenceFormat format) {
-        List<DomContent> links = ConferenceActions.links(
-                CONFERENCE_ID, commitment, speakingStatus, format);
+                                                 ConferenceFormat format, boolean cfpClosingDayPassed) {
+        List<DomContent> links = offered(commitment, speakingStatus, format, cfpClosingDayPassed);
 
         if (commitment == AttendanceCommitment.NOT_GOING) {
             assertThat(links).as("a dropped conference has no live action").isEmpty();
@@ -190,11 +235,12 @@ class ConferenceActionsTest {
     void aTalkTheOrganizersHoldCanBeResolvedWhateverTheCommitment(String state,
                                                                   AttendanceCommitment commitment,
                                                                   SpeakingStatus speakingStatus,
-                                                                  ConferenceFormat format) {
+                                                                  ConferenceFormat format,
+                                                                  boolean cfpClosingDayPassed) {
         if (commitment == AttendanceCommitment.NOT_GOING) {
             return;
         }
-        List<String> hrefs = ConferenceActions.links(CONFERENCE_ID, commitment, speakingStatus, format)
+        List<String> hrefs = offered(commitment, speakingStatus, format, cfpClosingDayPassed)
                                               .stream()
                                               .map(ConferenceActionsTest::hrefOf)
                                               .toList();
@@ -227,9 +273,9 @@ class ConferenceActionsTest {
     @MethodSource("everyCombination")
     void everyMoveIsFiledUnderTheAxisItsCommandChanges(String state, AttendanceCommitment commitment,
                                                        SpeakingStatus speakingStatus,
-                                                       ConferenceFormat format) {
+                                                       ConferenceFormat format, boolean cfpClosingDayPassed) {
         ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
-                CONFERENCE_ID, commitment, speakingStatus, format);
+                CONFERENCE_ID, commitment, speakingStatus, format, cfpClosingDayPassed);
 
         assertThat(moves.talk())
                 .as("talk-axis moves on a '%s' conference", state)
@@ -243,37 +289,13 @@ class ConferenceActionsTest {
     }
 
     /**
-     * The split is a view of the same decision, never a second one. {@code links} is composed from
-     * {@code movesByAxis}, and this is what keeps that true: the dashboard's flat row and the detail
-     * page's three tracks offer exactly the same moves, in the same order — talk first, then what
-     * Ted decides.
-     */
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("everyCombination")
-    void theFlatListIsExactlyTheTwoAxesInOrder(String state, AttendanceCommitment commitment,
-                                               SpeakingStatus speakingStatus,
-                                               ConferenceFormat format) {
-        ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
-                CONFERENCE_ID, commitment, speakingStatus, format);
-        List<String> expected = Stream.concat(moves.talk().stream(), moves.attendance().stream())
-                                      .map(ConferenceActionsTest::hrefOf)
-                                      .toList();
-
-        assertThat(ConferenceActions.links(CONFERENCE_ID, commitment, speakingStatus, format))
-                .as("the flat list on a '%s' conference", state)
-                .extracting(ConferenceActionsTest::hrefOf)
-                .containsExactlyElementsOf(expected);
-    }
-
-    /**
      * Decline is the one move that reads as a warning rather than as a record, and it wears its own
      * class on both surfaces. The rest are ordinary accent links.
      */
     @Test
     void decliningIsTheOnlyMoveStyledAsARetreat() {
-        List<DomContent> links = ConferenceActions.links(
-                CONFERENCE_ID, AttendanceCommitment.WATCHING,
-                SpeakingStatus.NOT_SPEAKING, ConferenceFormat.CALL_FOR_PAPERS);
+        List<DomContent> links = offered(AttendanceCommitment.WATCHING,
+                SpeakingStatus.NOT_SPEAKING, ConferenceFormat.CALL_FOR_PAPERS, false);
 
         assertThat(links)
                 .extracting(DomContent::render)
@@ -281,6 +303,32 @@ class ConferenceActionsTest {
                 .singleElement()
                 .asString()
                 .contains("href=\"" + BASE + "/decline\"");
+    }
+
+    /**
+     * Pulling an accepted talk keeps Ted going, except where acceptance was the way in: there it
+     * drops the conference (StateMachineGaps.md, #2), and the link's title must not promise otherwise.
+     */
+    @Test
+    void withdrawingAnAcceptedTalkSaysWhetherHeIsStillGoing() {
+        String callForPapers = offered(AttendanceCommitment.GOING,
+                SpeakingStatus.ACCEPTED, ConferenceFormat.CALL_FOR_PAPERS, false).getFirst().render();
+        String acceptanceRequired = offered(AttendanceCommitment.GOING,
+                SpeakingStatus.ACCEPTED, ConferenceFormat.ACCEPTANCE_REQUIRED, false).getFirst().render();
+
+        assertThat(callForPapers)
+                .contains("title=\"Record that you pulled your talk. You are still going.\"");
+        assertThat(acceptanceRequired)
+                .contains("title=\"Record that you pulled your talk. "
+                          + "Acceptance was the way in, so you are no longer going.\"");
+    }
+
+    /** Every move offered, in the order the surfaces draw them: the talk's, then attendance's. */
+    private static List<DomContent> offered(AttendanceCommitment commitment, SpeakingStatus speakingStatus,
+                                            ConferenceFormat format, boolean cfpClosingDayPassed) {
+        ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
+                CONFERENCE_ID, commitment, speakingStatus, format, cfpClosingDayPassed);
+        return Stream.concat(moves.talk().stream(), moves.attendance().stream()).toList();
     }
 
     private static String hrefOf(DomContent link) {

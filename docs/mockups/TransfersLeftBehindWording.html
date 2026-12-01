@@ -1,0 +1,183 @@
+<!-- Approved by Ted, 2026-11-30, as drawn: "no longer match" (his wording, over "no longer fit
+     it"), and Record Talk's "rejected or withdrawn" after he ruled that a withdrawal drops an
+     acceptance-required conference (StateMachineGaps.md #2). Spec for D2j in
+     GroundTransferEndpointReferencesPlan.md. -->
+<title>Left Behind Wording</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work — the six change pages as they would render, for a wording review
+   IDEA a contact sheet of the real pages, cropped at the top of each form
+   PICTURE six page tops, each with the amber line in place
+   COLOUR the app's own: white pages, indigo accent, the line's amber
+   TYPE system sans, as the app uses
+   LAYOUT two columns of pages on a laptop, one on a phone; the new sentence is marked */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f1115);--page:light-dark(#fff,#1a1d24);--ink:light-dark(#1f2937,#e5e7eb);--muted:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2d3139);--field:light-dark(#fff,#13151a);--accent:#4f46e5;--amberbg:light-dark(#fffbeb,#2a2210);--amberink:light-dark(#78350f,#fcd34d);--amberedge:#b45309;--amberhead:light-dark(#92400e,#fbbf24);--mark:light-dark(#fde68a,#5b4510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1.top{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 .4rem}
+.lede{max-width:72ch;margin:0 0 .4rem}
+.key{font-size:14px;color:var(--muted);margin:0 0 1.4rem}
+.key mark{background:var(--mark);color:inherit;padding:0 .2em;border-radius:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.label{font-size:13.5px;color:var(--muted);margin:0 0 .35rem}
+.label b{color:var(--ink)}
+.page{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:1rem 1.15rem 0;font-size:15px;position:relative;overflow:hidden}
+.page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,var(--page))}
+.page nav{font-size:13px;margin-bottom:.5rem}
+.page nav a{color:var(--accent);text-decoration:none}
+.page nav .sep{color:var(--muted);margin:0 .3rem}
+.page h2{font-size:24px;margin:.1rem 0 .8rem;letter-spacing:-.01em}
+.ident{margin:-.4rem 0 .8rem;font-size:14px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:700;background:light-dark(#eef2ff,#24264a);padding:.05rem .35rem;border-radius:4px}
+.summary{border:1px solid var(--line);border-radius:6px;padding:.5rem .7rem;margin-bottom:.9rem;font-size:14px}
+.summary .name{font-weight:700}
+.summary .line{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:.9rem}
+th,td{text-align:left;padding:.25rem .4rem;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.when{white-space:nowrap}
+.scroll{overflow-x:auto}
+.tlb{background:var(--amberbg);color:var(--amberink);border-left:4px solid var(--amberedge);border-radius:0 6px 6px 0;padding:.6rem .85rem;margin-bottom:1.1rem;font-size:.88rem}
+.tlb .t{font-weight:700;color:var(--amberhead);margin-bottom:.15rem}
+.tlb ul{margin:.2rem 0 .3rem;padding-left:1.1rem}
+.tlb mark{background:var(--mark);color:inherit;padding:0 .15em;border-radius:3px}
+.explain{font-size:13.5px;color:var(--muted);margin:0 0 .8rem}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 .8rem;padding:.4rem .7rem .6rem}
+legend{font-weight:600;font-size:13.5px;padding:0 .3rem}
+.field{margin-bottom:.55rem;font-size:14px}
+.field label{display:block;font-weight:600;margin-bottom:.15rem}
+.input{border:1px solid var(--line);border-radius:5px;padding:.35rem .5rem;background:var(--field);min-height:2rem}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.radio{display:block;font-size:14px;margin:.2rem 0}
+.radio i{display:inline-block;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:50%;margin-right:.4rem;vertical-align:-1px}
+.btn{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:.35rem .8rem;font-weight:600;font-size:13.5px}
+.note{font-size:13.5px;color:var(--muted);margin:2rem 0 0;max-width:72ch}
+</style>
+
+<div class="band">
+  <h1 class="top">The ride line on the six change pages</h1>
+  <p class="lede">Each page cropped at the top of its form, with sample data. The title and the list of rides are the ones already on the cancel pages. Only the closing sentence is new to these pages.</p>
+
+  <div class="grid">
+
+    <div>
+      <p class="label"><b>Change Hotel Booking</b> · two rides, one each way (plural)</p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Booked Hotels</a></nav>
+        <h2>Change Hotel Booking</h2>
+        <div class="tlb">
+          <div class="t">2 ground transfers go to or from this hotel</div>
+          <ul>
+            <li>BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM</li>
+            <li>Leonardo Hotel Berlin Mitte → Berlin Hbf, Mon, Nov 23, 10:30 AM</li>
+          </ul>
+          <span>If the new dates no longer match, Schedule Problems will list them until you change or cancel them.</span>
+        </div>
+        <div class="field"><label>Hotel name</label><div class="input">Leonardo Hotel Berlin Mitte</div></div>
+        <fieldset><legend>Address</legend>
+          <div class="field"><label>Street</label><div class="input">Wallstraße 23</div></div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div>
+      <p class="label"><b>Change Flight</b> · the line sits above the lookup</p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Booked Flights</a></nav>
+        <h2>Change Flight</h2>
+        <div class="tlb">
+          <div class="t">1 ground transfer meets this flight</div>
+          <ul><li>BER → Leonardo Hotel Berlin Mitte, Fri, Nov 20, 7:30 PM</li></ul>
+          <span>If the new times no longer match, Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <fieldset><legend>Lookup Flight</legend>
+          <p class="explain" style="margin:.2rem 0 .5rem">Refresh the form from AeroDataBox using a flight number and departure date.</p>
+          <div class="row"><div class="field"><label>Flight number</label><div class="input">LH 1234</div></div><div class="field"><label>Departure date</label><div class="input">11/20/2026</div></div></div>
+          <span class="btn">Lookup ▶</span>
+        </fieldset>
+      </div>
+    </div>
+
+    <div>
+      <p class="label"><b>Change Train Trip</b></p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Booked Trains</a></nav>
+        <h2>Change Train Trip</h2>
+        <div class="tlb">
+          <div class="t">1 ground transfer meets this train</div>
+          <ul><li>Leonardo Hotel Berlin Mitte → Berlin Hbf, Mon, Nov 23, 10:30 AM</li></ul>
+          <span>If the new times no longer match, Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <fieldset><legend>Departure</legend>
+          <div class="row"><div class="field"><label>Station</label><div class="input">Berlin Hbf</div></div><div class="field"><label>City</label><div class="input">Berlin</div></div></div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div>
+      <p class="label"><b>Change Itinerary</b> · under the "Booked now" table</p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Booked Flights</a></nav>
+        <h2>Change Itinerary</h2>
+        <p class="ident"><span class="code">HE80PP</span> · United Airlines · 2 legs, Nov 26 to Nov 26</p>
+        <div class="scroll"><table>
+          <thead><tr><th>#</th><th>Flight</th><th>Route</th><th>Departs</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>UA8786</td><td>BER → FRA</td><td class="when">Thu, Nov 26, 10:40 AM</td></tr>
+            <tr><td>2</td><td>UA59</td><td>FRA → SFO</td><td class="when">Thu, Nov 26, 1:30 PM</td></tr>
+          </tbody>
+        </table></div>
+        <div class="tlb">
+          <div class="t">1 ground transfer meets these flights</div>
+          <ul><li>SFO → Home, Thu, Nov 26, 5:00 PM</li></ul>
+          <span>If the rebooking replaces the flight it meets, Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <fieldset><legend>Who changed it?</legend>
+          <span class="radio"><i></i>The airline changed the schedule</span>
+          <span class="radio"><i></i>I rebooked it</span>
+        </fieldset>
+      </div>
+    </div>
+
+    <div>
+      <p class="label"><b>Conference Dates</b></p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Conferences</a></nav>
+        <h2>Conference Dates</h2>
+        <div class="summary"><div class="name">DevNexus</div><div class="line">Georgia World Congress Center</div><div class="line">Atlanta, GA</div></div>
+        <div class="tlb">
+          <div class="t">1 ground transfer goes to this conference</div>
+          <ul><li>Marriott Marquis → Georgia World Congress Center, Mon, Apr 5, 8:15 AM</li></ul>
+          <span>If the new dates no longer match, Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <div class="row"><div class="field"><label>Starts</label><div class="input">04/05/2027, 9:00 AM</div></div><div class="field"><label>Ends</label><div class="input">04/07/2027, 5:00 PM</div></div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="label"><b>Record Talk</b> · only where acceptance is required and a rejection or withdrawal is offered</p>
+      <div class="page">
+        <nav><a href="#">JitterTravel</a><span class="sep">·</span><a href="#">Conferences</a></nav>
+        <h2>Record Talk</h2>
+        <div class="summary"><div class="name">J-Fall</div><div class="line">Ede, Netherlands</div><div class="line">Thu, Nov 5, 2026 – Thu, Nov 5, 2026</div></div>
+        <p class="explain">Records what has already happened with your talk. It never says when the organizers decided — only when you wrote it down. Talk titles, dates and outcomes stay private: none of this reaches the public calendar.</p>
+        <div class="tlb">
+          <div class="t">1 ground transfer goes to this conference</div>
+          <ul><li>Ede-Wageningen → ReeHorst, Thu, Nov 5, 8:30 AM</li></ul>
+          <span>If the talk was rejected or withdrawn, Schedule Problems will list it until you change or cancel it.</span>
+        </div>
+        <fieldset><legend>What happened with the talk?</legend>
+          <span class="radio"><i></i>Accepted</span>
+          <span class="radio"><i></i>Rejected</span>
+          <span class="radio"><i></i>Withdrawn</span>
+        </fieldset>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="note">For comparison, the cancel pages close with "It stays planned. Schedule Problems will list it until you change or cancel it." Change Gathering, already built, closes with "If the venue changes, Schedule Problems will list it until you change or cancel it."</p>
+</div>

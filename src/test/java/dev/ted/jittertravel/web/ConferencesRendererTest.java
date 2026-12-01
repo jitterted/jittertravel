@@ -640,8 +640,8 @@ class ConferencesRendererTest {
 
         String html = ConferencesRenderer.render(
                 List.of(new DashboardSection(DashboardGroup.DECIDE,
-                                             List.of(new DashboardRow(turnedDown, false),
-                                                     new DashboardRow(neverSubmitted, false)))),
+                                             List.of(new DashboardRow(turnedDown, false, false),
+                                                     new DashboardRow(neverSubmitted, false, false)))),
                 TimeView.FUTURE);
 
         assertThat(html)
@@ -761,7 +761,7 @@ class ConferencesRendererTest {
 
         String html = ConferencesRenderer.render(
                 List.of(new DashboardSection(DashboardGroup.DECIDE,
-                                             List.of(new DashboardRow(conf, false)))),
+                                             List.of(new DashboardRow(conf, false, false)))),
                 TimeView.FUTURE);
 
         assertThat(html)
@@ -1029,6 +1029,63 @@ class ConferencesRendererTest {
      * exist. This is the state machine deciding what a row offers, which is the one case where an
      * affordance may legitimately be absent rather than greyed.
      */
+    /**
+     * Talk moves on the first line, attendance moves on the second (Ted, 2026-11-30), so waiting to
+     * hear at a call for papers can offer Ticket Bought as a fourth move without a menu.
+     */
+    @Test
+    void theTalkMovesAreOnTheFirstLineAndTheAttendanceMovesOnTheSecond() {
+        ConferenceView waiting = view("J-Fall", "2026-11-05T09:00", "2026-11-05T18:00", "Ede", "NL",
+                AttendanceCommitment.WATCHING, false, SpeakingStatus.SUBMITTED, null,
+                ConferenceFormat.CALL_FOR_PAPERS);
+        String base = "/conferences/" + waiting.conferenceId().id();
+
+        String html = ConferencesRenderer.render(List.of(new DashboardSection(DashboardGroup.DECIDE,
+                List.of(new DashboardRow(waiting, false, false)))), TimeView.FUTURE);
+
+        assertThat(html)
+                .contains("href=\"" + base + "/talk?outcome=WITHDRAWN\">Withdrawn</a></div>"
+                          + "<div class=\"conf-actions-line\"><a class=\"conf-action\" "
+                          + "title=\"Going as an attendee, whatever they say.\" "
+                          + "href=\"" + base + "/confirm?basis=TICKET_PURCHASED\">Ticket Bought</a></div></div>");
+    }
+
+    /** A row with no talk move keeps its first line, empty, so Decline stays on the second. */
+    @Test
+    void aRowWithNoTalkMoveKeepsItsFirstLineEmpty() {
+        ConferenceView openSpace = view("SoCraTes", "2026-08-20T09:00", "2026-08-23T18:00", "Soltau", "DE",
+                AttendanceCommitment.GOING, false, null, ConferenceFormat.OPEN_SPACE);
+        String base = "/conferences/" + openSpace.conferenceId().id();
+
+        String html = ConferencesRenderer.render(List.of(new DashboardSection(DashboardGroup.DECIDE,
+                List.of(new DashboardRow(openSpace, false, false)))), TimeView.FUTURE);
+
+        assertThat(html)
+                .contains("<div class=\"conf-actions\"><div class=\"conf-actions-line\"></div>"
+                          + "<div class=\"conf-actions-line\"><a class=\"conf-decline\"")
+                .contains("href=\"" + base + "/decline\"");
+    }
+
+    /** Once the row says its CFP's closing day is over, Submitted is not offered on it (#4). */
+    @Test
+    void aRowWhoseCfpClosingDayHasPassedOffersNoSubmitted() {
+        ConferenceView conf = view("DevNexus", "2027-04-05T09:00", "2027-04-07T17:00", "Atlanta", "US");
+        String base = "/conferences/" + conf.conferenceId().id();
+
+        String open = ConferencesRenderer.render(List.of(new DashboardSection(DashboardGroup.DECIDE,
+                List.of(new DashboardRow(conf, false, false)))), TimeView.FUTURE);
+        String closed = ConferencesRenderer.render(List.of(new DashboardSection(DashboardGroup.DECIDE,
+                List.of(new DashboardRow(conf, false, true)))), TimeView.FUTURE);
+
+        assertThat(open)
+                .as("before the closing day has passed")
+                .contains("href=\"" + base + "/talk?outcome=SUBMITTED\"");
+        assertThat(closed)
+                .as("after it")
+                .doesNotContain("href=\"" + base + "/talk?outcome=SUBMITTED\"")
+                .contains("href=\"" + base + "/confirm?basis=TICKET_PURCHASED\"");
+    }
+
     @Test
     void aDroppedConferenceOffersNoActions() {
         String html = ConferencesRenderer.render(List.of(
@@ -1040,7 +1097,8 @@ class ConferencesRendererTest {
         // Asserted as whole hrefs, not the bare words: "Confirm, then Decline" appears in the
         // stylesheet's own comment, so doesNotContain("Decline") would fail for the wrong reason.
         assertThat(html)
-                .contains("<div class=\"conf-actions\"></div>")
+                .contains("<div class=\"conf-actions\"><div class=\"conf-actions-line\"></div>"
+                          + "<div class=\"conf-actions-line\"></div></div>")
                 .doesNotContain("/decline\"")
                 .doesNotContain("/confirm\"")
                 .doesNotContain("/cfp\"");
@@ -1133,7 +1191,7 @@ class ConferencesRendererTest {
      */
     private static List<DashboardRow> openRows(ConferenceView... conferences) {
         return Arrays.stream(conferences)
-                     .map(conference -> new DashboardRow(conference, true))
+                     .map(conference -> new DashboardRow(conference, true, false))
                      .toList();
     }
 

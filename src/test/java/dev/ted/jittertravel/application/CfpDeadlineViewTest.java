@@ -41,6 +41,36 @@ class CfpDeadlineViewTest {
                 .isFalse();
     }
 
+    /**
+     * Submitted stops being offered a day after {@link CfpDeadlineView#cfpOpenAt} says closed: the
+     * closing day is still the day Ted might have submitted on, in the deadline's own zone. The
+     * deadline is 23:59 on Sep 12 in Amsterdam, so midnight there is the first moment it passes.
+     */
+    @Test
+    void theClosingDayPassesAtMidnightInTheDeadlinesOwnZone() {
+        Instant lastMinuteOfTheClosingDay = Instant.parse("2026-09-12T21:59:59Z");
+        Instant midnightInAmsterdam = Instant.parse("2026-09-12T22:00:00Z");
+
+        assertThat(view.cfpClosingDayPassed(DEADLINE.minus(Duration.ofHours(12))))
+                .as("earlier on the closing day")
+                .isFalse();
+        assertThat(view.cfpClosingDayPassed(lastMinuteOfTheClosingDay))
+                .as("closed, but still the closing day in Amsterdam")
+                .isFalse();
+        assertThat(view.cfpClosingDayPassed(midnightInAmsterdam))
+                .as("midnight in Amsterdam, though it is still Sep 12 in UTC")
+                .isTrue();
+    }
+
+    @Test
+    void anUnrecordedDeadlineHasNoClosingDayToPass() {
+        CfpDeadlineView unrecorded = () -> null;
+
+        assertThat(unrecorded.cfpClosingDayPassed(DEADLINE.plus(Duration.ofDays(30))))
+                .as("no deadline recorded, so nothing says submitting is over")
+                .isFalse();
+    }
+
     @Test
     void anUnrecordedDeadlineIsNotOpen() {
         CfpDeadlineView unrecorded = () -> null;

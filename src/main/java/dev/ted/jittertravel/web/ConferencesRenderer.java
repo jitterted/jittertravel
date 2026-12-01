@@ -119,10 +119,13 @@ public class ConferencesRenderer {
                their words change between rows — the fixed Confirm/Decline slots this replaced no
                longer make sense, because most of these moves are meaningless in most states rather
                than unavailable for now.
-               One row, always: the column is sized for the widest set the state machine can offer
-               ("Submitted / Ticket Bought / Decline"), so a set that wrapped would change its own
-               row's height and shift every row under it. */
-            .conf-actions { display: flex; flex-wrap: nowrap; gap: 10px; white-space: nowrap; }
+               Two lines, always (Ted, 2026-11-30): the talk moves on the first, the attendance
+               moves on the second, so Ticket Bought and Decline are in the same place on every
+               row. A row with no move on one axis keeps that line, empty, at a line's height, which
+               is what stops its attendance moves riding up. Each line is nowrap and holds at most
+               three, which the column is sized for. */
+            .conf-actions { display: flex; flex-direction: column; gap: 0.15rem; }
+            .conf-actions-line { display: flex; flex-wrap: nowrap; gap: 10px; white-space: nowrap; min-height: 1.25rem; }
             /* The CFP line under the conference name is itself the link that records or changes
                the deadline — it is a property of the conference, not a move in the submission
                state machine, so it is not in the actions cell. It inherits the muted deadline
@@ -472,7 +475,7 @@ public class ConferencesRenderer {
                 td(goingCell(conf)),
                 td(datesCell(conf)),
                 td(cityCell(conf)).withClass("conf-city"),
-                td(actions(conf))
+                td(actions(row))
         );
     }
 
@@ -762,12 +765,16 @@ public class ConferencesRenderer {
      * The moves this row offers, in the fixed-width cell they are budgeted for. Which moves those
      * are is {@link ConferenceActions}' decision, shared with the conference's own detail page so
      * the two surfaces cannot disagree about what is legal; this method owns only the layout —
-     * one nowrap row, because the column is sized for the widest set the state machine can offer
-     * and a set that wrapped would change its row's height and shift every row under it.
+     * the talk moves on one line and the attendance moves on the next, both lines always drawn, so
+     * an attendance move sits in the same place on every row.
      */
-    private static DomContent actions(ConferenceView conf) {
+    private static DomContent actions(DashboardRow row) {
+        ConferenceView conf = row.conference();
+        ConferenceActions.Moves moves = ConferenceActions.movesByAxis(
+                conf.conferenceId(), conf.commitment(), conf.speakingStatus(), conf.format(),
+                row.cfpClosingDayPassed());
         return div().withClass("conf-actions").with(
-                ConferenceActions.links(conf.conferenceId(), conf.commitment(),
-                                        conf.speakingStatus(), conf.format()));
+                div().withClass("conf-actions-line").with(moves.talk()),
+                div().withClass("conf-actions-line").with(moves.attendance()));
     }
 }

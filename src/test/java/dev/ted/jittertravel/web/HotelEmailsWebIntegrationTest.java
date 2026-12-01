@@ -98,7 +98,7 @@ class HotelEmailsWebIntegrationTest {
                 .contains("<input type=\"hidden\" name=\"hotelBookingId\" value=\"33333333-3333-3333-3333-333333333333\"/>")
                 .contains("<button type=\"submit\" class=\"link-button\">Link</button>")
                 .as("And the way out when it is none of them")
-                .contains("<a href=\"/book-hotel?email=" + IHG + "\">Record new</a>");
+                .contains("<a href=\"/book-hotel?email=" + IHG + "\">Record as new</a>");
     }
 
     @Test

@@ -12,7 +12,7 @@ import static j2html.TagCreator.*;
 
 /**
  * {@code /hotel-emails}: every forwarded hotel email waiting to be accounted for, each with Link,
- * Record new and Dismiss; or, under All, every email with what was done with it. Drawn from the
+ * Record as new and Dismiss; or, under All, every email with what was done with it. Drawn from the
  * approved mockup, {@code docs/mockups/BookingEmailList.html} (D1 A, D2 A, D4 A).
  * <p>
  * <strong>The three actions are links, in the same place on every waiting row</strong>, recognised
@@ -38,10 +38,10 @@ public class HotelEmailsRenderer {
                 background: var(--surface, #fff); border: 1px solid var(--border-color);
                 border-radius: 8px; overflow: hidden;
             }
-            /* The actions column has a fixed width so Link, Record new and Dismiss sit in the same
+            /* The actions column has a fixed width so Link, Record as new and Dismiss sit in the same
                place on every row, recognised or not. */
             .hotel-email {
-                display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 0.25rem 1.25rem;
+                display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: 0.25rem 1.25rem;
                 padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-color);
             }
             .hotel-email:last-child { border-bottom: none; }
@@ -77,7 +77,7 @@ public class HotelEmailsRenderer {
     /**
      * @param showAll   whether every email is shown, or only the waiting ones
      * @param totalCount every email received, for the empty state's "See all" link
-     * @param done      the sentence a just-finished Link, Record new or Dismiss left, or blank
+     * @param done      the sentence a just-finished Link, Record as new or Dismiss left, or blank
      * @param downloadable emails whose delivery is still held in memory, which get a Download JSON link
      */
     public static String render(List<HotelEmailView> emails, boolean showAll, int totalCount,
@@ -147,7 +147,7 @@ public class HotelEmailsRenderer {
                         outcome(email.outcome(), zone)),
                 email.waiting()
                         ? div(a("Link").withHref(base + "/link"),
-                              a("Record new").withHref("/book-hotel?email=" + card.bookingEmailId()),
+                              a("Record as new").withHref("/book-hotel?email=" + card.bookingEmailId()),
                               a("Dismiss").withHref(base + "/dismiss")).withClass("hotel-email-actions")
                         : div());
     }

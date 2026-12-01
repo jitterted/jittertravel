@@ -44,11 +44,4 @@ health check at best and comes up misconfigured at worst.
 
 ## Open
 
-- [ ] **After the rollout: forward the IHG and Marriott confirmations again.** In Gmail, forward the
-  IHG and the Marriott booking confirmations that were forwarded by hand on 1 Dec 2026 to
-  **hotel@inbound.jittertravel.com**. Their first forward reached only
-  the slice-0 probe, which kept deliveries in memory and is now gone, so `/hotel-emails` starts
-  empty. Check that both appear there as **Confirmation**, not **Not recognised**: that is the
-  first proof the handlers read real mail. Skipping it loses nothing, but leaves both stays
-  unaccounted for. Created by the booking email reconciliation slice 1 commit
-  (`docs/BookingEmailReconciliationPlan.md`).
+_nothing open_

@@ -26,10 +26,10 @@ class HotelEmailsRendererTest {
                 .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>")
                 .as("Arrival in the viewer's zone")
                 .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>")
-                .as("Link, Record new, Dismiss, in that order")
+                .as("Link, Record as new, Dismiss, in that order")
                 .contains("<div class=\"hotel-email-actions\">"
                           + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111/link\">Link</a>"
-                          + "<a href=\"/book-hotel?email=11111111-1111-1111-1111-111111111111\">Record new</a>"
+                          + "<a href=\"/book-hotel?email=11111111-1111-1111-1111-111111111111\">Record as new</a>"
                           + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111/dismiss\">Dismiss</a></div>")
                 .as("A recognised email needs no prompt")
                 .doesNotContain("Get the prompt to write one");

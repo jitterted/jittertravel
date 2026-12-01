@@ -35,6 +35,31 @@ class InboundEmailControllerTest {
             """;
 
     private final ReceivedSpy hotelEmails = new ReceivedSpy();
+    private final RecentDeliveries recentDeliveries = new RecentDeliveries();
+
+    @Test
+    void eachReceivedItemIsHeldForDownloadUnderItsOwnId() {
+        controller(TOKEN).receive(TOKEN, DELIVERY);
+
+        assertThat(recentDeliveries.find(hotelEmails.ids.getFirst()))
+                .as("The item as Brevo sent it, not the whole envelope")
+                .isPresent()
+                .get()
+                .asString()
+                .contains("\"MessageId\" : \"<forward@mail.gmail.com>\"")
+                .doesNotContain("\"items\"");
+    }
+
+    @Test
+    void aRefusedDeliveryIsNotHeld() {
+        hotelEmails.refuseAsReadOnly = true;
+
+        controller(TOKEN).receive(TOKEN, DELIVERY);
+
+        assertThat(recentDeliveries.held())
+                .as("Nothing on the list to download it from")
+                .isEmpty();
+    }
 
     @Test
     void eachItemIsReceivedAsTheEmailBrevoDescribed() {
@@ -106,7 +131,8 @@ class InboundEmailControllerTest {
     }
 
     private InboundEmailController controller(String configuredToken) {
-        return new InboundEmailController(hotelEmails, JSON, Clock.fixed(NOW, ZoneOffset.UTC), configuredToken);
+        return new InboundEmailController(hotelEmails, recentDeliveries, JSON, Clock.fixed(NOW, ZoneOffset.UTC),
+                configuredToken);
     }
 
     private record Received(InboundEmail email, String htmlBody, Instant receivedAt) {

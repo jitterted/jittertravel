@@ -41,13 +41,16 @@ import java.util.UUID;
 public class InboundEmailController {
 
     private final HotelEmails hotelEmails;
+    private final RecentDeliveries recentDeliveries;
     private final JsonMapper jsonMapper;
     private final Clock clock;
     private final String configuredToken;
 
-    public InboundEmailController(HotelEmails hotelEmails, JsonMapper jsonMapper, Clock clock,
+    public InboundEmailController(HotelEmails hotelEmails, RecentDeliveries recentDeliveries,
+                                  JsonMapper jsonMapper, Clock clock,
                                   @Value("${jittertravel.inbound-email.token:}") String configuredToken) {
         this.hotelEmails = hotelEmails;
+        this.recentDeliveries = recentDeliveries;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.configuredToken = configuredToken;
@@ -72,8 +75,10 @@ public class InboundEmailController {
         try {
             for (JsonNode item : items) {
                 // The id is minted here, at the boundary; the service mints nothing.
-                hotelEmails.receive(BookingEmailId.of(UUID.randomUUID()), inboundEmail(item),
-                        text(item.path("RawHtmlBody")), receivedAt);
+                BookingEmailId bookingEmailId = BookingEmailId.of(UUID.randomUUID());
+                hotelEmails.receive(bookingEmailId, inboundEmail(item), text(item.path("RawHtmlBody")), receivedAt);
+                // After the receive, so a refused delivery is not offered for download.
+                recentDeliveries.keep(bookingEmailId, item.toPrettyString());
             }
         } catch (ReadOnlyModeException readOnly) {
             return ResponseEntity.status(503).build();

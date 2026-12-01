@@ -273,7 +273,11 @@ through the mechanism the feature exists to provide, each tested against a redac
    exactly as sent as `brevo-delivery-<arrival>.json`, so a delivery is handed over as a file rather
    than copied off the page.
    The probe was removed with slice 1 (2026-12-01); `InboundEmailController` took over its URL
-   and token, so nothing changed in Brevo.
+   and token, so nothing changed in Brevo. **Its Download JSON was folded into `/hotel-emails`**
+   (Ted, 2026-12-01): each row offers the delivery as Brevo sent it while it is still held in
+   memory (`RecentDeliveries`, the newest ten, never logged or stored, lost on restart), named
+   `brevo-delivery-<arrival UTC>-<subject>.json` so a saved file needs no renaming. The link sits
+   on the row's "received" line, not among Link / Record new / Dismiss, which would then be four.
 1. Inbound webhook (D5), the source table (D13), the list with Link / Record new / Dismiss (D4,
    D16), and the D12 to-do with its prompt. The prompt's wording is approved by Ted first.
    **Amended 2026-12-01 (Ted):** slice 1 ships **with two handlers, IHG and Marriott booking

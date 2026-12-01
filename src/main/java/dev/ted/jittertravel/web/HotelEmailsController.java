@@ -12,6 +12,8 @@ import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -24,9 +26,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.WebUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,16 +55,21 @@ public class HotelEmailsController {
     static final String DONE = "hotelEmailDone";
 
     private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
+    private static final DateTimeFormatter ARRIVAL =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
 
     private final HotelEmailsProjector projector;
     private final HotelEmails hotelEmails;
+    private final RecentDeliveries recentDeliveries;
     private final ViewerTodayZone viewerTodayZone;
     private final Clock clock;
 
     public HotelEmailsController(HotelEmailsProjector projector, HotelEmails hotelEmails,
+                                 RecentDeliveries recentDeliveries,
                                  ViewerTodayZone viewerTodayZone, Clock clock) {
         this.projector = projector;
         this.hotelEmails = hotelEmails;
+        this.recentDeliveries = recentDeliveries;
         this.viewerTodayZone = viewerTodayZone;
         this.clock = clock;
     }
@@ -80,7 +90,7 @@ public class HotelEmailsController {
         Object done = model.getAttribute(DONE);
         return ResponseEntity.ok().contentType(HTML).body(HotelEmailsRenderer.render(
                 showAll ? projector.all() : projector.waiting(), showAll, projector.all().size(),
-                done == null ? "" : done.toString(), viewerZone(request)));
+                done == null ? "" : done.toString(), viewerZone(request), recentDeliveries.held()));
     }
 
     @GetMapping(PAGE + "/{id}/link")
@@ -155,6 +165,44 @@ public class HotelEmailsController {
         redirectAttributes.addFlashAttribute(DONE, "Dismissed the " + card.senderLabel() + " email: "
                 + card.title() + ".");
         return "redirect:" + PAGE;
+    }
+
+    /**
+     * One email exactly as Brevo delivered it, as a file to save, while it is still held in memory
+     * ({@link RecentDeliveries}). Named for its arrival and its subject, so a folder of them reads
+     * without renaming each one (Ted, 2026-12-01).
+     */
+    @GetMapping(PAGE + "/{id}.json")
+    public ResponseEntity<String> download(@PathVariable String id) {
+        Optional<HotelEmailView> email = find(id);
+        Optional<String> json = email.flatMap(found -> recentDeliveries.find(found.bookingEmailId()));
+        if (json.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(fileName(email.get()))
+                        .build().toString())
+                .body(json.get());
+    }
+
+    /**
+     * {@code brevo-delivery-2026-12-01T195535Z-Your-reservation-at-Holiday-Inn-is-confirmed.json}:
+     * the arrival in UTC, then the subject with accents folded and everything but letters and
+     * digits turned into single hyphens, cut at 100 characters so a long subject cannot make a name
+     * the file system refuses.
+     */
+    static String fileName(HotelEmailView email) {
+        String subject = Normalizer.normalize(email.subject(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("[^A-Za-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
+        if (subject.length() > 100) {
+            subject = subject.substring(0, 100).replaceAll("-$", "");
+        }
+        String arrival = ARRIVAL.format(email.receivedAt());
+        return "brevo-delivery-" + arrival + (subject.isEmpty() ? "" : "-" + subject) + ".json";
     }
 
     @GetMapping(PAGE + "/{id}/prompt")

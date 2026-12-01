@@ -1,10 +1,12 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.domain.BookingEmailId;
 import j2html.tags.DomContent;
 
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import static j2html.TagCreator.*;
 
@@ -56,6 +58,7 @@ public class HotelEmailsRenderer {
             .hotel-email-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
             /* Underlined at rest: an affordance never relies on :hover. */
             .hotel-email-prompt-link { color: var(--accent-color); text-decoration: underline; }
+            .hotel-email-download { color: var(--accent-color); text-decoration: none; }
             .hotel-email-actions { display: flex; gap: 0.9rem; align-items: baseline; font-size: 0.9rem; padding-top: 0.1rem; }
             .hotel-email-actions a { color: var(--accent-color); text-decoration: none; }
             .hotel-email.handled .hotel-email-title { color: var(--muted-text); }
@@ -75,9 +78,10 @@ public class HotelEmailsRenderer {
      * @param showAll   whether every email is shown, or only the waiting ones
      * @param totalCount every email received, for the empty state's "See all" link
      * @param done      the sentence a just-finished Link, Record new or Dismiss left, or blank
+     * @param downloadable emails whose delivery is still held in memory, which get a Download JSON link
      */
     public static String render(List<HotelEmailView> emails, boolean showAll, int totalCount,
-                                String done, ZoneId viewerZone) {
+                                String done, ZoneId viewerZone, Set<BookingEmailId> downloadable) {
         return "<!DOCTYPE html>\n" + html(
                 Page.head("Hotel Emails", CSS),
                 body(
@@ -88,7 +92,9 @@ public class HotelEmailsRenderer {
                                 toolbar(showAll),
                                 emails.isEmpty()
                                         ? empty(showAll, totalCount)
-                                        : div(each(emails, email -> row(email, viewerZone))).withClass("hotel-email-list")
+                                        : div(each(emails, email -> row(email, viewerZone,
+                                                downloadable.contains(email.bookingEmailId()))))
+                                                .withClass("hotel-email-list")
                         )
                 )
         ).withLang("en").render();
@@ -116,7 +122,12 @@ public class HotelEmailsRenderer {
                 .withClass("hotel-email-list hotel-emails-empty");
     }
 
-    private static DomContent row(HotelEmailView email, ZoneId zone) {
+    /**
+     * The Download JSON link sits on the "received …" line rather than among the actions: it is
+     * about the delivery, not a way of accounting for it, and a fourth action would tip the row
+     * past three links. Shown only while the delivery is still held, on handled rows too.
+     */
+    private static DomContent row(HotelEmailView email, ZoneId zone, boolean downloadable) {
         HotelEmailCard card = HotelEmailCard.of(email, zone);
         String base = HotelEmailsController.PAGE + "/" + card.bookingEmailId();
         return div().withClasses("hotel-email", iff(!email.waiting(), "handled")).with(
@@ -124,7 +135,11 @@ public class HotelEmailsRenderer {
                         div(span(card.chip()).withClasses("hotel-email-chip", iff(!card.recognised(), "unrecognised")),
                                 text(card.title())).withClass("hotel-email-title"),
                         each(card.details(), detail -> div(detail).withClass("hotel-email-line")),
-                        div(card.origin()).withClass("hotel-email-line"),
+                        div(text(card.origin()),
+                                iff(downloadable, text(" · ")),
+                                iff(downloadable, a("Download JSON").withHref(base + ".json")
+                                        .withClass("hotel-email-download")))
+                                .withClass("hotel-email-line"),
                         iff(!card.recognised() && email.waiting(), div(
                                 text("No handler reads this sender yet. "),
                                 a("Get the prompt to write one").withHref(base + "/prompt")

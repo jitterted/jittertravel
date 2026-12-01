@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -37,6 +38,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  */
 @Tag("spring")
 @WebMvcTest(HotelEmailsController.class)
+@Import(RecentDeliveries.class)
 @WithMockUser(roles = "OWNER")
 class HotelEmailsWebIntegrationTest {
 
@@ -64,6 +66,9 @@ class HotelEmailsWebIntegrationTest {
 
     @MockitoBean
     HotelEmails hotelEmails;
+
+    @Autowired
+    RecentDeliveries recentDeliveries;
 
     @Test
     void theListRenders() {
@@ -164,6 +169,19 @@ class HotelEmailsWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<div class=\"error-banner\" role=\"alert\">This email has already been linked or dismissed.</div>");
+    }
+
+    @Test
+    void aHeldDeliveryDownloadsAsAFileNamedForItsSubject() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
+        recentDeliveries.keep(HotelEmailFixtures.UNKNOWN_EMAIL, "{\"Subject\": \"Your Booking\"}");
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + UNKNOWN + ".json"))
+                .hasStatusOk()
+                .hasHeader("Content-Disposition", "attachment; filename=\"brevo-delivery-2026-12-01T195500Z-"
+                        + "Your-Booking-at-Strandhotel-Mowe-from-3-Mar-2027-6-Mar-2027.json\"")
+                .bodyText()
+                .isEqualTo("{\"Subject\": \"Your Booking\"}");
     }
 
     @Test

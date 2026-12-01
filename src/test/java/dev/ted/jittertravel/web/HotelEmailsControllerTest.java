@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
@@ -17,6 +18,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
@@ -46,6 +49,7 @@ class HotelEmailsControllerTest {
     private static final String STAY = "33333333-3333-3333-3333-333333333333";
 
     private final HotelEmailsProjector projector = new HotelEmailsProjector();
+    private final RecentDeliveries recentDeliveries = new RecentDeliveries();
 
     HotelEmailsControllerTest() {
         projector.handle(Stream.of(received(WAITING), received(DISMISSED), new BookingEmailDismissed(DISMISSED, NOW))
@@ -126,8 +130,55 @@ class HotelEmailsControllerTest {
                 .isEqualTo(404);
     }
 
+    @Test
+    void aHeldDeliveryDownloadsUnderItsArrivalAndSubject() {
+        recentDeliveries.keep(WAITING, "{\"Subject\": \"Your booking\"}");
+
+        ResponseEntity<String> download = controller(null).download(WAITING.id().toString());
+
+        assertThat(download.getBody())
+                .as("The delivery as Brevo sent it")
+                .isEqualTo("{\"Subject\": \"Your booking\"}");
+        assertThat(download.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .as("Saved, not shown, under a name that needs no renaming")
+                .isEqualTo("attachment; filename=\"brevo-delivery-2026-12-01T200000Z-Your-booking.json\"");
+    }
+
+    @Test
+    void aDeliveryNoLongerHeldIs404() {
+        assertThat(controller(null).download(WAITING.id().toString()).getStatusCode().value())
+                .as("Forgotten on restart, or pushed out by ten newer")
+                .isEqualTo(404);
+        assertThat(controller(null).download("not-an-id").getStatusCode().value())
+                .isEqualTo(404);
+    }
+
+    @Test
+    void theFileNameFoldsTheSubjectIntoLettersDigitsAndHyphens() {
+        HotelEmailView email = new HotelEmailView(WAITING, "", "",
+                "  Fwd: Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027!  ", NOW, null,
+                new HotelEmailView.Waiting());
+
+        assertThat(HotelEmailsController.fileName(email))
+                .as("Accents folded, punctuation and spaces become single hyphens, none at the ends")
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z-Fwd-Your-Booking-at-Strandhotel-Mowe-from-3-Mar-2027-6-Mar-2027.json");
+    }
+
+    @Test
+    void aLongSubjectIsCutAndAnEmptyOneLeavesOnlyTheArrival() {
+        HotelEmailView longSubject = new HotelEmailView(WAITING, "", "", "word ".repeat(40), NOW, null,
+                new HotelEmailView.Waiting());
+        HotelEmailView noSubject = new HotelEmailView(WAITING, "", "", "", NOW, null, new HotelEmailView.Waiting());
+
+        assertThat(HotelEmailsController.fileName(longSubject))
+                .as("At most 100 characters of subject, never ending in a hyphen")
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z-" + "word-".repeat(19) + "word.json");
+        assertThat(HotelEmailsController.fileName(noSubject))
+                .isEqualTo("brevo-delivery-2026-12-01T200000Z.json");
+    }
+
     private HotelEmailsController controller(RuntimeException refusal) {
-        return new HotelEmailsController(projector, refusing(refusal),
+        return new HotelEmailsController(projector, refusing(refusal), recentDeliveries,
                 new ViewerTodayZone(ZoneId.of("America/Los_Angeles")), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

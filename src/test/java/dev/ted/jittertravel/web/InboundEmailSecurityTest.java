@@ -34,7 +34,7 @@ import static org.mockito.Mockito.never;
  */
 @Tag("spring")
 @WebMvcTest(InboundEmailController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RecentDeliveries.class})
 @TestPropertySource(properties = {"TED_PASSWORD=testpass", "FAMILY_PASSWORD=testpass",
                                   "REMEMBER_ME_KEY=test-remember-me-key",
                                   "jittertravel.inbound-email.token=inbound-token-for-tests"})

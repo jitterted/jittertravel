@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +15,7 @@ class HotelEmailsRendererTest {
 
     @Test
     void aRecognisedEmailShowsWhatWasReadAndItsThreeActions() {
-        String html = HotelEmailsRenderer.render(List.of(HotelEmailFixtures.ihgWaiting()), false, 1, "", PACIFIC);
+        String html = HotelEmailsRenderer.render(List.of(HotelEmailFixtures.ihgWaiting()), false, 1, "", PACIFIC, Set.of());
 
         assertThat(html)
                 .as("Chip and hotel name")
@@ -36,7 +37,7 @@ class HotelEmailsRendererTest {
 
     @Test
     void anUnrecognisedEmailShowsItsSubjectSenderAndThePromptLink() {
-        String html = HotelEmailsRenderer.render(List.of(HotelEmailFixtures.unknownWaiting()), false, 1, "", PACIFIC);
+        String html = HotelEmailsRenderer.render(List.of(HotelEmailFixtures.unknownWaiting()), false, 1, "", PACIFIC, Set.of());
 
         assertThat(html)
                 .as("Not recognised, titled by its subject")
@@ -52,7 +53,7 @@ class HotelEmailsRendererTest {
     @Test
     void anAccountedForEmailShowsItsOutcomeAndNoActions() {
         String html = HotelEmailsRenderer.render(
-                List.of(HotelEmailFixtures.ihgLinked(), HotelEmailFixtures.unknownDismissed()), true, 2, "", PACIFIC);
+                List.of(HotelEmailFixtures.ihgLinked(), HotelEmailFixtures.unknownDismissed()), true, 2, "", PACIFIC, Set.of());
 
         assertThat(html)
                 .as("Linked, to which stay")
@@ -70,27 +71,43 @@ class HotelEmailsRendererTest {
 
     @Test
     void theToolbarSaysWhereToForwardAndWhichListIsShown() {
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 0, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 0, "", PACIFIC, Set.of()))
                 .as("Waiting is current; All is a link")
                 .contains("<span class=\"active\" aria-current=\"page\">Waiting</span><a href=\"/hotel-emails?show=all\">All</a>")
                 .contains("<span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span>");
-        assertThat(HotelEmailsRenderer.render(List.of(), true, 0, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), true, 0, "", PACIFIC, Set.of()))
                 .as("All is current; Waiting is a link")
                 .contains("<a href=\"/hotel-emails\">Waiting</a><span class=\"active\" aria-current=\"page\">All</span>");
     }
 
     @Test
     void nothingWaitingSaysSoAndOffersTheRest() {
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 14, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 14, "", PACIFIC, Set.of()))
                 .as("The good news, plainly, with the way to the handled ones")
                 .contains("<strong>Every hotel email is accounted for.</strong>")
                 .contains("<a href=\"/hotel-emails?show=all\">See all 14</a>");
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 0, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 0, "", PACIFIC, Set.of()))
                 .as("Nothing to see under All either")
                 .doesNotContain("See all");
-        assertThat(HotelEmailsRenderer.render(List.of(), true, 0, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), true, 0, "", PACIFIC, Set.of()))
                 .as("All, with nothing ever forwarded, says how to start")
                 .contains("<strong>No hotel emails yet.</strong>Forward a booking confirmation to hotel@inbound.jittertravel.com and it appears here.");
+    }
+
+    @Test
+    void anEmailStillHeldInMemoryOffersItsJsonOnTheReceivedLine() {
+        String html = HotelEmailsRenderer.render(
+                List.of(HotelEmailFixtures.ihgWaiting(), HotelEmailFixtures.unknownWaiting()), false, 2, "", PACIFIC,
+                Set.of(HotelEmailFixtures.IHG_EMAIL));
+
+        assertThat(html)
+                .as("Held: the link sits after the arrival, not among the three actions")
+                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55 · "
+                          + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111.json\" "
+                          + "class=\"hotel-email-download\">Download JSON</a></div>")
+                .as("Not held any more (a restart, or ten newer): no link to a 404")
+                .contains("<div class=\"hotel-email-line\">from booking@strandhotel-moewe.example · received 1 Dec, 11:55</div>")
+                .doesNotContain("22222222-2222-2222-2222-222222222222.json");
     }
 
     @Test
@@ -98,15 +115,15 @@ class HotelEmailsRendererTest {
         HotelEmailView noAddress = new HotelEmailView(HotelEmailFixtures.UNKNOWN_EMAIL, "Strandhotel Möwe", "",
                 "Your Booking", HotelEmailFixtures.RECEIVED, null, new HotelEmailView.Waiting());
 
-        assertThat(HotelEmailsRenderer.render(List.of(noAddress), false, 1, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(noAddress), false, 1, "", PACIFIC, Set.of()))
                 .contains("<div class=\"hotel-email-line\">from Strandhotel Möwe · received 1 Dec, 11:55</div>");
     }
 
     @Test
     void aFinishedActionLeavesAGreenLine() {
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "Linked the IHG email to Fairfield Westbrook.", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "Linked the IHG email to Fairfield Westbrook.", PACIFIC, Set.of()))
                 .contains("<div class=\"hotel-emails-done\" role=\"status\">Linked the IHG email to Fairfield Westbrook.</div>");
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "", PACIFIC))
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "", PACIFIC, Set.of()))
                 .as("Only after an action")
                 .doesNotContain("hotel-emails-done\" role");
     }

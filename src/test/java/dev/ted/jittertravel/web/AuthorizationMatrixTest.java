@@ -114,6 +114,8 @@ class AuthorizationMatrixTest {
                 arguments("/hotel-emails",            Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
                 arguments("/hotel-emails/abc/link",   Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
                 arguments("/hotel-emails/abc/dismiss", Outcome.OK,   Outcome.DENIED_HOME,  Outcome.LOGIN),
+                // The delivery as Brevo sent it, downloadable: the whole email.
+                arguments("/hotel-emails/abc.json",   Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // The prompt carries the email's whole text.
                 arguments("/hotel-emails/abc/prompt", Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // The admin card that surfaces the token stays OWNER-only under /admin/**.

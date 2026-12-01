@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Link to which stay?</title>
+    <link rel="stylesheet" href="../static/site.css" th:href="@{/site.css}">
+    <style>
+        .page { max-width: 720px; margin: 0 auto; padding: 1rem; }
+
+        nav { margin-bottom: 1rem; font-size: 0.9rem; }
+        nav a { color: var(--accent-color); text-decoration: none; }
+        nav .sep { color: var(--muted-text); margin: 0 0.4em; }
+
+        h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+
+        .email-card {
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 0.8rem 1rem;
+            background: var(--header-bg); margin-bottom: 1rem; display: grid; gap: 0.2rem;
+        }
+        .email-card-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
+        .email-card-line { font-size: 0.88rem; color: var(--muted-text); overflow-wrap: anywhere; }
+        .email-card-chip {
+            display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3;
+        }
+        .email-card-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
+
+        .error-banner {
+            padding: 0.6rem 0.9rem; margin-bottom: 1rem; border-radius: 6px;
+            background: #fef2f2; border-left: 4px solid #b91c1c; color: #7f1d1d;
+        }
+
+        /* Every upcoming stay by check-in date, none singled out (mockup D3 A): putting a stay on
+           the email's nights first reads as "this one". */
+        .stays { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .stay {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center;
+            padding: 0.7rem 1rem; border-bottom: 1px solid var(--border-color);
+        }
+        .stay:last-child { border-bottom: none; }
+        .stay-name { font-weight: 600; overflow-wrap: anywhere; }
+        .stay-line { font-size: 0.88rem; color: var(--muted-text); }
+        .stay form { margin: 0; }
+        button.link-button {
+            background: var(--accent-color); color: #fff; border: none; border-radius: 6px;
+            padding: 0.3rem 0.9rem; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+        }
+        .no-stays { color: var(--muted-text); }
+        .after { margin-top: 0.9rem; font-size: 0.92rem; color: var(--muted-text); }
+        .after a { color: var(--accent-color); text-decoration: none; }
+    </style>
+    <link rel="stylesheet" href="/environment.css">
+</head>
+<body>
+<div class="page">
+
+    <nav>
+        <a href="/">JitterTravel</a>
+        <span class="sep">·</span>
+        <a href="/hotel-emails">Hotel Emails</a>
+    </nav>
+
+    <h1>Link to which stay?</h1>
+
+    <div class="error-banner" role="alert" th:if="${error}" th:text="${error}">This email is no longer waiting.</div>
+
+    <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
+
+    <div class="stays" th:unless="${#lists.isEmpty(stays)}">
+        <div class="stay" th:each="stay : ${stays}">
+            <div>
+                <div class="stay-name" th:text="${stay.hotelName()}">Fairfield Westbrook</div>
+                <div class="stay-line" th:text="${stay.place()} + ' · ' + ${stay.dates()}">Westbrook, US · 9 Dec – 11 Dec 2026</div>
+            </div>
+            <form th:action="@{|/hotel-emails/${card.bookingEmailId()}/link|}" method="post">
+                <input type="hidden" name="hotelBookingId" th:value="${stay.hotelBookingId()}"/>
+                <button type="submit" class="link-button">Link</button>
+            </form>
+        </div>
+    </div>
+    <p class="no-stays" th:if="${#lists.isEmpty(stays)}">No upcoming stays are booked.</p>
+
+    <p class="after">Not here?
+        <a th:href="@{/book-hotel(email=${card.bookingEmailId()})}">Record new</a> instead, or go
+        <a href="/hotel-emails">back to Hotel Emails</a>.</p>
+
+</div>
+</body>
+</html>

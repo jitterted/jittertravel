@@ -11,11 +11,16 @@
   are written through fragments/place-picker's window.placePicker when the page has it.
 
   Enforced by AddressPasteFragmentConventionTest; behavior covered by AddressParseJsTest.
+
+  ${rawAddress}, when a page supplies one, starts the box filled in: /book-hotel does so for a stay
+  recorded from a hotel email, with the address as the email wrote it. Parse still waits for a tap
+  (Ted, 2026-12-01): no lookup runs that nobody asked for. Every other form leaves it unset.
 */-->
 <body>
 <th:block th:fragment="addressPaste">
     <div class="paste-row">
-        <textarea id="rawAddress" placeholder="Paste full address here to auto-fill fields below…"></textarea>
+        <textarea id="rawAddress" placeholder="Paste full address here to auto-fill fields below…"
+                  th:text="${rawAddress}"></textarea>
         <button type="button" class="parse-btn" id="parseBtn">Parse ▶</button>
     </div>
     <div id="parseError" class="error" style="display:none"></div>

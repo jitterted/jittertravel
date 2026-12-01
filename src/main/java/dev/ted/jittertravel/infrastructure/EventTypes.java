@@ -1,6 +1,10 @@
 package dev.ted.jittertravel.infrastructure;
 
+import dev.ted.jittertravel.domain.BookingEmailDismissed;
+import dev.ted.jittertravel.domain.BookingEmailLinked;
+import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.CfpOpened;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
 import dev.ted.jittertravel.domain.ConferenceCancelled;
@@ -164,6 +168,12 @@ public final class EventTypes {
         // Born with their timestamps in the payload (docs/HomeAreaPlan.md D1), so version 1.
         register("PlaceAddedToHomeArea", PlaceAddedToHomeArea.class);
         register("PlaceRemovedFromHomeArea", PlaceRemovedFromHomeArea.class);
+        // Forwarded booking emails (docs/BookingEmailReconciliationPlan.md, slice 1). Born with
+        // their timestamps in the payload, so version 1.
+        register("BookingEmailReceived", BookingEmailReceived.class);
+        register("HotelConfirmationRead", HotelConfirmationRead.class);
+        register("BookingEmailLinked", BookingEmailLinked.class);
+        register("BookingEmailDismissed", BookingEmailDismissed.class);
 
         // Renamed 2026-08-19: ConferenceTentativelyPlanned → ConferencePlanned. "Tentative" became a
         // *derived* attendance status (WATCHING/GOING), so the old name asserted a state the model no

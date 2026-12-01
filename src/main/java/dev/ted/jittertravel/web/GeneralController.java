@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.OneOffTasks;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
 import dev.ted.jittertravel.infrastructure.EventStore;
@@ -25,6 +26,7 @@ class GeneralController {
     private final PostgresPersister persister;
     private final ScheduleGapProjector scheduleGapProjector;
     private final OneOffTasks oneOffTasks;
+    private final HotelEmailsProjector hotelEmailsProjector;
     private final EventStore eventStore;
     private final Clock clock;
     @Nullable
@@ -33,12 +35,14 @@ class GeneralController {
     GeneralController(PostgresPersister persister,
                       ScheduleGapProjector scheduleGapProjector,
                       OneOffTasks oneOffTasks,
+                      HotelEmailsProjector hotelEmailsProjector,
                       EventStore eventStore,
                       Clock clock,
                       @Nullable BuildProperties buildProperties) {
         this.persister = persister;
         this.scheduleGapProjector = scheduleGapProjector;
         this.oneOffTasks = oneOffTasks;
+        this.hotelEmailsProjector = hotelEmailsProjector;
         this.eventStore = eventStore;
         this.clock = clock;
         this.buildProperties = buildProperties;
@@ -71,6 +75,8 @@ class GeneralController {
         if (isOwner) {
             model.addAttribute("scheduleProblemCount",
                     scheduleGapProjector.problems(Instant.now(clock)).size());
+            // Forwarded hotel emails not yet linked or dismissed; OWNER-only like their pages.
+            model.addAttribute("hotelEmailsWaiting", hotelEmailsProjector.waitingCount());
         }
         // Post-deploy chores: OWNER-only, because the banner names migrations and pending data
         // work. The attribute stays absent for everyone else, so the banner cannot render for them

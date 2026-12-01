@@ -1,0 +1,64 @@
+package dev.ted.jittertravel.web;
+
+import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.application.StayChoice;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
+import dev.ted.jittertravel.domain.HotelEmailSender;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Hotel emails as the read model hands them to the web layer. Stand-in hotels and places. */
+final class HotelEmailFixtures {
+
+    static final BookingEmailId IHG_EMAIL = BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+    static final BookingEmailId UNKNOWN_EMAIL = BookingEmailId.of(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+    static final HotelBookingId STAY = HotelBookingId.of(UUID.fromString("33333333-3333-3333-3333-333333333333"));
+    static final Instant RECEIVED = Instant.parse("2026-12-01T19:55:00Z");
+
+    private HotelEmailFixtures() {
+    }
+
+    static HotelEmailView ihgWaiting() {
+        return new HotelEmailView(IHG_EMAIL, "Holiday Inn Hotels & Resorts", "HolidayInn@tx.ihg.com",
+                "Your reservation at Holiday Inn Lindenfeld - Bayside is confirmed.", RECEIVED,
+                new HotelConfirmationRead(IHG_EMAIL, HotelEmailSender.IHG, "Holiday Inn Lindenfeld - Bayside",
+                        "1200 Harbor View Road, Lindenfeld, CA 92000 United States",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
+                        LocalTime.of(15, 0), LocalTime.of(11, 0), "61234567",
+                        LocalDateTime.of(2026, 12, 3, 18, 0)),
+                new HotelEmailView.Waiting());
+    }
+
+    static HotelEmailView unknownWaiting() {
+        return new HotelEmailView(UNKNOWN_EMAIL, "Strandhotel Möwe", "booking@strandhotel-moewe.example",
+                "Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027", RECEIVED, null,
+                new HotelEmailView.Waiting());
+    }
+
+    static StayChoice westbrook() {
+        return new StayChoice(STAY, "Fairfield Westbrook", "Westbrook", "US",
+                LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
+                Instant.parse("2026-12-11T20:00:00Z"), false);
+    }
+
+    static HotelEmailView ihgLinked() {
+        HotelEmailView waiting = ihgWaiting();
+        return new HotelEmailView(waiting.bookingEmailId(), waiting.senderName(), waiting.senderAddress(),
+                waiting.subject(), waiting.receivedAt(), waiting.confirmation(),
+                new HotelEmailView.Linked(Optional.of(westbrook()), Instant.parse("2026-12-01T20:10:00Z")));
+    }
+
+    static HotelEmailView unknownDismissed() {
+        HotelEmailView waiting = unknownWaiting();
+        return new HotelEmailView(waiting.bookingEmailId(), waiting.senderName(), waiting.senderAddress(),
+                waiting.subject(), waiting.receivedAt(), null,
+                new HotelEmailView.Dismissed(Instant.parse("2026-12-01T20:12:00Z")));
+    }
+}

@@ -1,0 +1,366 @@
+<!-- Mockup for BookingEmailReconciliationPlan slice 1 (amended 2026-12-01): the OWNER-only list of
+     forwarded hotel emails, with Link / Record new / Dismiss (D4), a recognised row from a handler
+     (IHG, Marriott), an unrecognised row with its D12 prompt, and the states around them.
+     APPROVED by Ted 2026-12-01, all recommended options (D1 A, D2 A, D3 A, D4 A). Record new puts
+     the email's whole address in the address-paste box and Ted presses Parse. Hotel and place names are stand-ins (the real stays are upcoming); the
+     layout of what each handler reads is taken from the two real emails of 2026-12-01.
+     Confirmation numbers and addresses are invented. -->
+<title>Booking Email List</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE work: a design review, four decisions then the states
+   IDEA the app's own page, drawn at the iPad's 820px, one decision per section
+   PICTURE the list page itself, recognised and unrecognised rows together
+   COLOUR mockup chrome neutral; the app previews keep the app's fixed light palette
+   TYPE Space Grotesk headings + Inter text; previews in the app's system font
+   LAYOUT options side by side in columns, stacking below ~1100px */
+:root {
+  --bg: #f5f6f9; --fg: #1b2130; --muted: #5a6376; --rule: #dce0e8; --panel: #ffffff;
+  --accent: #3b47c9; --rec: #1f7a4d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-bg: #ffffff; --app-text: #212529; --app-muted: #495057; --app-border: #dee2e6;
+  --app-header-bg: #f8f9fa; --app-accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5;
+       padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 4rem; }
+.wrap { max-width: 1760px; margin: 0 auto; display: grid; gap: 2.5rem; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+p { margin: 0; max-width: 72ch; }
+.intro { display: grid; gap: 0.6rem; }
+.muted { color: var(--muted); }
+section.decision { display: grid; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.options { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.option { display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
+.option-note { font-size: 0.88rem; color: var(--muted); max-width: 60ch; }
+.rec { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rec); border: 1px solid var(--rec); border-radius: 4px; padding: 0 6px; }
+.frame { overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule); background: var(--app-bg); }
+.callout { padding: 0.8rem 1rem; border: 1px solid var(--rule); border-left: 4px solid var(--accent); background: var(--panel); border-radius: 6px; display: grid; gap: 0.4rem; font-size: 0.93rem; }
+code { font-size: 0.86em; }
+
+/* ---- The app page (light only, fixed), width of the iPad portrait viewport ---- */
+.app { width: 820px; color: var(--app-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; padding: 20px 24px 24px; }
+.app h1 { font-family: inherit; font-size: 1.6rem; margin: 0 0 12px; }
+.toolbar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; font-size: 0.9rem; color: var(--app-muted); }
+.toggle a, .toggle span { margin-left: 10px; }
+.toggle .on { font-weight: 600; color: var(--app-text); }
+a.l { color: var(--app-accent); text-decoration: none; }
+a.u { color: var(--app-accent); text-decoration: underline; }
+.list { border: 1px solid var(--app-border); border-radius: 8px; overflow: hidden; }
+.list-head { background: var(--app-header-bg); color: var(--app-muted); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase; padding: 9px 16px; border-bottom: 1px solid var(--app-border); }
+.mail { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 4px 20px; padding: 14px 16px; border-bottom: 1px solid var(--app-border); }
+.mail:last-child { border-bottom: none; }
+.mail-main { display: grid; gap: 3px; min-width: 0; }
+.mail-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.mail-line { font-size: 0.88rem; color: var(--app-muted); }
+.mail-line strong { color: var(--app-text); font-weight: 600; }
+.chip { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3; }
+.chip-unknown { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
+.actions { display: flex; gap: 0.9rem; align-items: baseline; justify-content: flex-start; font-size: 0.9rem; padding-top: 2px; }
+.btn { display: inline-block; background: var(--app-accent); color: #fff; border: none; border-radius: 6px; padding: 6px 14px; font: inherit; font-size: 0.88rem; font-weight: 600; }
+.btn-small { padding: 3px 10px; font-size: 0.82rem; }
+.handled .mail-title, .handled .mail-line { color: var(--app-muted); }
+.outcome { font-size: 0.85rem; }
+.outcome .ok { color: #166534; font-weight: 600; }
+.flash { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; margin-bottom: 14px; border-radius: 6px; background: #dcfce7; border-left: 4px solid #16a34a; color: #14532d; font-size: 0.92rem; }
+.empty { padding: 28px 16px; text-align: left; color: var(--app-muted); }
+.empty strong { display: block; color: var(--app-text); font-size: 1.05rem; margin-bottom: 4px; }
+.navcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.navcard { border: 1px solid var(--app-border); border-radius: 8px; padding: 14px; font-weight: 600; }
+.navcard span { display: block; font-weight: 400; font-size: 0.82rem; color: var(--app-muted); }
+.navcard.new { outline: 2px dashed var(--app-accent); outline-offset: 2px; }
+.panel-new { outline: 2px dashed var(--app-accent); outline-offset: 3px; border-radius: 8px; margin-bottom: 18px; }
+.email-card { border: 1px solid var(--app-border); border-radius: 8px; padding: 12px 16px; background: var(--app-header-bg); margin-bottom: 16px; display: grid; gap: 3px; }
+.stay { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--app-border); }
+.stay:last-child { border-bottom: none; }
+.group-head { padding: 8px 16px; font-size: 0.8rem; font-weight: 600; color: var(--app-muted); background: var(--app-header-bg); border-bottom: 1px solid var(--app-border); }
+.form-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: 0.92rem; }
+.input { border: 1px solid #ced4da; border-radius: 4px; padding: 5px 8px; background: #fff; }
+.source-banner { padding: 10px 14px; margin-bottom: 14px; border-radius: 6px; background: #eef2ff; border-left: 4px solid var(--app-accent); font-size: 0.9rem; display: grid; gap: 2px; }
+.prompt { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.78rem; line-height: 1.45; border: 1px solid #ced4da; border-radius: 4px; padding: 10px; height: 170px; overflow: hidden; color: #343a40; white-space: pre-wrap; background: #fff; }
+.details-sum { font-size: 0.85rem; color: var(--app-accent); text-decoration: underline; }
+</style>
+
+<div class="wrap">
+<header class="intro">
+  <h1>Hotel emails: the list that slice 1 adds</h1>
+  <p>Every hotel email you forward lands here until you account for it: <strong>Link</strong> it to a stay you already recorded, <strong>Record new</strong> to enter the stay it describes, or <strong>Dismiss</strong> it. IHG and Marriott confirmations are read by their handlers; any other sender shows as <em>not recognised</em>, with a prompt to write its handler.</p>
+  <p class="muted">Four decisions, then the states you pass through. Each preview is the page at the iPad's 820px. Names and addresses are stand-ins; the two hotel rows use the same nights on purpose, because that is the double booking this feature exists to catch.</p>
+</header>
+
+<section class="decision">
+  <h2>D1 · Where the list lives</h2>
+  <div class="options">
+    <div class="option">
+      <h3>A · Its own page, <code>/hotel-emails</code> <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <div class="navcards">
+          <div class="navcard">Booked Hotels<span>Stays you have booked</span></div>
+          <div class="navcard new">Hotel Emails<span>2 to account for</span></div>
+          <div class="navcard">Schedule Problems<span>Gaps and conflicts</span></div>
+        </div>
+      </div></div>
+      <p class="option-note">A nav card on the home page, OWNER-only, with the count of waiting emails. Slice 2 later puts each waiting email on <code>/schedule-problems</code> too, with fix links to this page. Keeps <code>/booked-hotels</code> about stays.</p>
+    </div>
+    <div class="option">
+      <h3>B · A panel at the top of <code>/booked-hotels</code></h3>
+      <div class="frame"><div class="app">
+        <h1>Booked Hotels</h1>
+        <div class="panel-new"><div class="list">
+          <div class="list-head">Hotel emails to account for · 2</div>
+          <div class="mail"><div class="mail-main"><div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div><div class="mail-line">9 Dec – 11 Dec 2026 · via IHG</div></div><div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div></div>
+        </div></div>
+        <div class="list"><div class="list-head">Hotel · Dates · …</div><div class="mail"><div class="mail-main"><div class="mail-title">NH Example Mitte</div><div class="mail-line">14 Jan – 16 Jan 2027</div></div><div></div></div></div>
+      </div></div>
+      <p class="option-note">The emails sit beside the stays they belong to, which is where you look before booking. But the panel pushes the stays down whenever anything is waiting, and an empty panel either takes space or appears and disappears.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>D2 · Rows, and how Dismiss is reached</h2>
+  <p class="muted">Rows are the same in both: a recognised email shows what its handler read; an unrecognised one shows its sender and subject. The difference is Dismiss. It deletes an unrecognised email's stored text at once (D16); not destructive, since the email is still in Gmail, but there is no undo in the app.</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · Three links; Dismiss opens a one-button page <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <h1>Hotel Emails</h1>
+        <div class="toolbar"><span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span><span class="toggle"><span class="on">Waiting</span><a class="l">All</a></span></div>
+        <div class="list">
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div>
+              <div class="mail-line">1200 Harbor View Road, Lindenfeld, CA 92000, US</div>
+              <div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>
+              <div class="mail-line">via IHG · forwarded by hand · received 1 Dec, 11:55</div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div>
+          </div>
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip">Confirmation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+              <div class="mail-line">400 West Example Boulevard Westbrook, California 92000 USA</div>
+              <div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 2 nights · Confirmation 0X1234ABCD · Free cancellation until 7 Dec, 17:59</div>
+              <div class="mail-line">via Marriott · forwarded by hand · received 1 Dec, 11:55</div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div>
+          </div>
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+              <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
+              <div class="mail-line">No handler reads this sender yet. <a class="u">Get the prompt to write one</a></div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="frame"><div class="app">
+        <h1>Dismiss this email?</h1>
+        <div class="email-card"><div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div><div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div></div>
+        <p style="font-size:0.92rem;margin-bottom:12px">It leaves the list and its stored text is deleted. The email itself stays in Gmail.</p>
+        <span class="btn">Dismiss</span> &nbsp; <a class="l" style="font-size:0.9rem">Back to Hotel Emails</a>
+      </div></div>
+      <p class="option-note">All three actions read the same way and sit in the same place on every row, recognised or not. The second page is where the one button lives, so a mis-tap on the list costs a Back, not an email.</p>
+    </div>
+    <div class="option">
+      <h3>B · Dismiss is a button in the row</h3>
+      <div class="frame"><div class="app">
+        <h1>Hotel Emails</h1>
+        <div class="toolbar"><span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span><span class="toggle"><span class="on">Waiting</span><a class="l">All</a></span></div>
+        <div class="list">
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div>
+              <div class="mail-line">1200 Harbor View Road, Lindenfeld, CA 92000, US</div>
+              <div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>
+              <div class="mail-line">via IHG · forwarded by hand · received 1 Dec, 11:55</div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><span class="btn btn-small">Dismiss</span></div>
+          </div>
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+              <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
+              <div class="mail-line">No handler reads this sender yet. <a class="u">Get the prompt to write one</a></div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><span class="btn btn-small">Dismiss</span></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="option-note">One tap, no second page. But a button must look like a button, so the action you use least becomes the loudest thing on every row, and a mis-tap deletes with nothing to go back to.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>D3 · Link: choosing the stay</h2>
+  <p class="muted">Link opens a page listing your booked stays, each with its own Link button. No suggestion (your decision today); the question is only the order.</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · Every upcoming stay, by check-in date <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <h1>Link to which stay?</h1>
+        <div class="email-card"><div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div><div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 1200 Harbor View Road, Lindenfeld · Confirmation 61234567</div></div>
+        <div class="list">
+          <div class="stay"><div><strong>Fairfield by Marriott Inn &amp; Suites Westbrook</strong><div class="mail-line">Westbrook, US · 9 Dec – 11 Dec 2026</div></div><span class="btn btn-small">Link</span></div>
+          <div class="stay"><div><strong>NH Example Mitte</strong><div class="mail-line">Example, DE · 14 Jan – 16 Jan 2027</div></div><span class="btn btn-small">Link</span></div>
+          <div class="stay"><div><strong>Motel One Example-Bellevue</strong><div class="mail-line">Example, DE · 27 Feb – 1 Mar 2027</div></div><span class="btn btn-small">Link</span></div>
+        </div>
+        <p class="mail-line" style="margin-top:10px">Not here? <a class="l">Record new</a> instead.</p>
+      </div></div>
+      <p class="option-note">Plain and honest: you read the hotel and the dates and choose. Here the only stay on those nights is a <em>different</em> hotel, which is exactly the moment to stop and not link: Record new, and slice 2's problems will show two stays on one night.</p>
+    </div>
+    <div class="option">
+      <h3>B · Stays on the email's nights first</h3>
+      <div class="frame"><div class="app">
+        <h1>Link to which stay?</h1>
+        <div class="email-card"><div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div><div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 1200 Harbor View Road, Lindenfeld · Confirmation 61234567</div></div>
+        <div class="list">
+          <div class="group-head">Booked for some of 9 Dec – 11 Dec</div>
+          <div class="stay"><div><strong>Fairfield by Marriott Inn &amp; Suites Westbrook</strong><div class="mail-line">Westbrook, US · 9 Dec – 11 Dec 2026</div></div><span class="btn btn-small">Link</span></div>
+          <div class="group-head">Other upcoming stays</div>
+          <div class="stay"><div><strong>NH Example Mitte</strong><div class="mail-line">Example, DE · 14 Jan – 16 Jan 2027</div></div><span class="btn btn-small">Link</span></div>
+          <div class="stay"><div><strong>Motel One Example-Bellevue</strong><div class="mail-line">Example, DE · 27 Feb – 1 Mar 2027</div></div><span class="btn btn-small">Link</span></div>
+        </div>
+        <p class="mail-line" style="margin-top:10px">Not here? <a class="l">Record new</a> instead.</p>
+      </div></div>
+      <p class="option-note">Faster with a long list, but putting a stay at the top reads as "this one", and here it is the wrong hotel. That is the Potsdam/Mannheim mix-up again, and it is the start of O8's matching rule, which you left for slice 4.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>D4 · The prompt for an unrecognised sender</h2>
+  <p class="muted">The prompt carries the whole email (30 KB for the Marriott one), so it can't sit on the list. Reached from "Get the prompt to write one" on the row; never a fourth action, which would push the row past three.</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · A page with the prompt and a Copy button <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <h1>Write a handler for strandhotel-moewe.example</h1>
+        <p class="mail-line" style="margin-bottom:10px">Paste this into Claude Code in the jittertravel repo. It includes the email's full text.</p>
+        <div class="prompt">[Prompt wording is drafted separately for your approval (O10).]
+
+Write a booking-email handler for the sender booking@strandhotel-moewe.example …
+The test must use a REDACTED copy of the email below: replace the guest name,
+confirmation number, PIN, phone numbers, card digits and every manage-booking
+link with fakes of the same shape …
+
+----- email -----
+From: booking@strandhotel-moewe.example
+Subject: Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027
+…</div>
+        <p style="margin-top:12px"><span class="btn">Copy prompt</span> &nbsp; <a class="l" style="font-size:0.9rem">Back to Hotel Emails</a></p>
+        <div class="flash" style="margin-top:12px;margin-bottom:0">✓ Copied. Paste it into Claude Code.</div>
+      </div></div>
+      <p class="option-note">The box shows the start; Copy takes all of it. After a tap the green line appears, so you know it worked. Copying needs a few lines of inline script, which the <code>js</code> test tier covers.</p>
+    </div>
+    <div class="option">
+      <h3>B · A disclosure on the row, select-all to copy</h3>
+      <div class="frame"><div class="app">
+        <div class="list"><div class="mail">
+          <div class="mail-main">
+            <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+            <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
+            <div class="details-sum">▾ Prompt to write a handler</div>
+            <div class="prompt" style="height:110px">Write a booking-email handler for the sender booking@strandhotel-moewe.example …</div>
+          </div>
+          <div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div>
+        </div></div>
+      </div></div>
+      <p class="option-note">No new page and no script, but the list page then carries every waiting email's full text, and on the iPad selecting 30 KB of text in a box by hand is fiddly.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>States you pass through</h2>
+  <p class="muted">Not choices: what each step looks like, drawn with the recommended options.</p>
+  <div class="options">
+    <div class="option">
+      <h3>Record new: <code>/book-hotel</code>, filled in from the email</h3>
+      <div class="frame"><div class="app">
+        <h1>Book Hotel</h1>
+        <div class="source-banner"><strong>Filled in from the Marriott email received 1 Dec, 11:55</strong><span class="mail-line">Check every field before you save. Saving links this email to the new stay. <a class="l">Back to Hotel Emails</a></span></div>
+        <div class="form-row"><span>Hotel name</span><span class="input">Fairfield by Marriott Inn &amp; Suites Westbrook</span></div>
+        <div class="form-row"><span>Address</span><span class="input">400 West Example Boulevard Westbrook, California 92000 USA &nbsp;<span class="btn btn-small">Parse ▶</span></span></div>
+        <div class="form-row"><span>Street</span><span class="input">&nbsp;</span></div>
+        <div class="form-row"><span>City</span><span class="input">&nbsp;</span></div>
+        <div class="form-row"><span>Check-in</span><span class="input">9 Dec 2026, 15:00</span></div>
+        <div class="form-row"><span>Check-out</span><span class="input">11 Dec 2026, 12:00</span></div>
+        <div class="form-row"><span>Free cancellation until</span><span class="input">7 Dec 2026, 17:59</span></div>
+        <p style="margin-top:12px"><span class="btn">Book Hotel</span></p>
+      </div></div>
+      <p class="option-note">The banner follows the problem-context banner's pattern. The address goes into the existing paste box exactly as the email wrote it; you press Parse, which fills street, city, region, postcode and location for matching as it does today. Other fields are filled only where the handler read them, never guessed.</p>
+    </div>
+    <div class="option">
+      <h3>After Link, Record new or Dismiss: back on the list</h3>
+      <div class="frame"><div class="app">
+        <h1>Hotel Emails</h1>
+        <div class="flash">✓ Linked the IHG email to <strong>Holiday Inn Lindenfeld – Bayside</strong>, 9 – 11 Dec.</div>
+        <div class="toolbar"><span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span><span class="toggle"><span class="on">Waiting</span><a class="l">All</a></span></div>
+        <div class="list">
+          <div class="mail">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip">Confirmation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+              <div class="mail-line"><strong>9 Dec – 11 Dec 2026</strong> · 2 nights · Confirmation 0X1234ABCD</div>
+              <div class="mail-line">via Marriott · forwarded by hand · received 1 Dec, 11:55</div>
+            </div>
+            <div class="actions"><a class="l">Link</a><a class="l">Record new</a><a class="l">Dismiss</a></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="option-note">The row leaves the Waiting list, and the green line says what happened to which email.</p>
+    </div>
+    <div class="option">
+      <h3>All: accounted-for emails and what was done</h3>
+      <div class="frame"><div class="app">
+        <h1>Hotel Emails</h1>
+        <div class="toolbar"><span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span><span class="toggle"><a class="l">Waiting</a><span class="on">All</span></span></div>
+        <div class="list">
+          <div class="mail handled">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip">Confirmation</span>Holiday Inn Lindenfeld – Bayside</div>
+              <div class="mail-line">9 Dec – 11 Dec 2026 · via IHG · received 1 Dec, 11:55</div>
+              <div class="outcome"><span class="ok">Linked</span> to <a class="l">Holiday Inn Lindenfeld – Bayside, 9 – 11 Dec</a></div>
+            </div>
+            <div></div>
+          </div>
+          <div class="mail handled">
+            <div class="mail-main">
+              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Weekend offers from Strandhotel Möwe</div>
+              <div class="mail-line">from news@strandhotel-moewe.example · received 28 Nov, 08:02</div>
+              <div class="outcome"><span class="ok">Dismissed</span> 28 Nov</div>
+            </div>
+            <div></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="option-note">No actions on a handled row in slice 1: there is no Unlink yet. If a link is wrong, that is a gap to record in StateMachineGaps.</p>
+    </div>
+    <div class="option">
+      <h3>Nothing waiting</h3>
+      <div class="frame"><div class="app">
+        <h1>Hotel Emails</h1>
+        <div class="toolbar"><span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span><span class="toggle"><span class="on">Waiting</span><a class="l">All</a></span></div>
+        <div class="list"><div class="empty"><strong>Every hotel email is accounted for.</strong>New ones appear here as they are forwarded. <a class="l">See all 14</a></div></div>
+      </div></div>
+      <p class="option-note">The empty state says the good news plainly, rather than looking like a page that failed to load.</p>
+    </div>
+  </div>
+</section>
+
+<div class="callout">
+  <strong>Not in this mockup, on purpose</strong>
+  <span>The amber problems on <code>/schedule-problems</code> and the reminder email are slices 2 and 3. A cancellation or pre-arrival kind gets its chip when a handler first reads one. The prompt's exact wording comes to you separately for approval.</span>
+</div>
+</div>

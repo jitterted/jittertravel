@@ -1,0 +1,237 @@
+package dev.ted.jittertravel.application;
+
+import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.BookingEmailDismissed;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailLinked;
+import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
+import dev.ted.jittertravel.domain.BookingEmailReceived;
+import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.DecisionContext;
+import dev.ted.jittertravel.domain.DomainCommand;
+import dev.ted.jittertravel.domain.EmailMessageId;
+import dev.ted.jittertravel.domain.Event;
+import dev.ted.jittertravel.domain.HotelBooked;
+import dev.ted.jittertravel.domain.HotelBookingCancelled;
+import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
+import dev.ted.jittertravel.domain.ZonedTimestamp;
+import dev.ted.jittertravel.infrastructure.StoredEvent;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class HotelEmailsTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-01T20:00:00Z");
+    private static final BookingEmailId FIRST = BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+    private static final BookingEmailId SECOND = BookingEmailId.of(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+    private static final HotelBookingId STAY = HotelBookingId.of(UUID.fromString("33333333-3333-3333-3333-333333333333"));
+
+    private final SpyCommandExecutor commandExecutor = new SpyCommandExecutor();
+    private final SourcesSpy sources = new SourcesSpy();
+    private final HotelEmails hotelEmails = new HotelEmails(commandExecutor, sources,
+            List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler()));
+
+    @Test
+    void aRecognisedEmailIsReadAndItsTextIsNotKept() {
+        hotelEmails.receive(FIRST, BookingEmailSamples.ihgHandForward(), "<html/>", NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Received under the original's Message-ID, then read")
+                .hasSize(2)
+                .first()
+                .isEqualTo(new BookingEmailReceived(FIRST, new EmailMessageId("<original-ihg@atl1s11mta0704.xt.local>"),
+                        "Holiday Inn Hotels & Resorts", "HolidayInn@tx.ihg.com",
+                        "Your reservation at Holiday Inn Lindenfeld - Bayside is confirmed. #61234567 - 9 Dec 2026",
+                        NOW));
+        assertThat(commandExecutor.emitted.get(1))
+                .as("What the IHG handler read")
+                .isInstanceOf(HotelConfirmationRead.class);
+        assertThat(sources.kept)
+                .as("A recognised email's body is read once and discarded (D6)")
+                .isEmpty();
+    }
+
+    @Test
+    void anUnrecognisedEmailKeepsItsTextForThePrompt() {
+        InboundEmail strange = new InboundEmail("<s@strandhotel.example>", "", "", "Strandhotel",
+                "booking@strandhotel.example", "Your Booking at Strandhotel", "Arrival 3 Mar 2027");
+
+        hotelEmails.receive(FIRST, strange, "<p>Arrival</p>", NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Received and nothing read")
+                .containsExactly(new BookingEmailReceived(FIRST, new EmailMessageId("<s@strandhotel.example>"),
+                        "Strandhotel", "booking@strandhotel.example", "Your Booking at Strandhotel", NOW));
+        assertThat(sources.kept)
+                .as("Kept outside the event log until it is accounted for (D13)")
+                .containsExactly(Map.entry(FIRST,
+                        new BookingEmailSources.Source(NOW, "Arrival 3 Mar 2027", "<p>Arrival</p>")));
+        assertThat(hotelEmails.source(FIRST))
+                .as("And handed back for the prompt")
+                .hasValue(new BookingEmailSources.Source(NOW, "Arrival 3 Mar 2027", "<p>Arrival</p>"));
+    }
+
+    @Test
+    void theSameEmailDeliveredTwiceIsRecordedOnce() {
+        InboundEmail strange = new InboundEmail("<s@strandhotel.example>", "", "", "Strandhotel",
+                "booking@strandhotel.example", "Your Booking at Strandhotel", "Arrival 3 Mar 2027");
+
+        hotelEmails.receive(FIRST, strange, "", NOW);
+        hotelEmails.receive(SECOND, strange, "", NOW.plusSeconds(60));
+
+        assertThat(commandExecutor.emitted)
+                .as("The retry records nothing")
+                .hasSize(1);
+        assertThat(sources.kept)
+                .as("And keeps nothing")
+                .containsOnlyKeys(FIRST);
+    }
+
+    @Test
+    void anotherEmailAlreadyInTheLogIsNotADuplicate() {
+        receiveUnrecognised(FIRST);
+
+        receiveUnrecognised(SECOND);
+
+        assertThat(commandExecutor.emitted)
+                .as("Two emails, two arrivals: only the same original Message-ID is a repeat")
+                .hasSize(2);
+    }
+
+    @Test
+    void linkingAWaitingEmailToABookedStayDeletesItsText() {
+        receiveUnrecognised(FIRST);
+        commandExecutor.emitted.add(hotelBooked(STAY));
+
+        hotelEmails.link(UUID.randomUUID(), FIRST, STAY, NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Linked")
+                .last()
+                .isEqualTo(new BookingEmailLinked(FIRST, STAY, NOW));
+        assertThat(sources.kept)
+                .as("Accounted for, so the text has served its purpose")
+                .isEmpty();
+    }
+
+    @Test
+    void aCancelledStayIsNotLinked() {
+        receiveUnrecognised(FIRST);
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        commandExecutor.emitted.add(new HotelBookingCancelled(STAY, "plans changed"));
+
+        assertThatThrownBy(() -> hotelEmails.link(UUID.randomUUID(), FIRST, STAY, NOW))
+                .as("The stay was cancelled in another tab")
+                .isInstanceOf(HotelBookingNotFound.class);
+        assertThat(sources.kept)
+                .as("A refused link keeps the text")
+                .containsOnlyKeys(FIRST);
+    }
+
+    @Test
+    void aDismissedEmailIsNotLinked() {
+        receiveUnrecognised(FIRST);
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
+
+        assertThatThrownBy(() -> hotelEmails.link(UUID.randomUUID(), FIRST, STAY, NOW))
+                .as("Already accounted for")
+                .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    @Test
+    void dismissingDeletesTheTextAtOnce() {
+        receiveUnrecognised(FIRST);
+
+        hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Dismissed")
+                .last()
+                .isEqualTo(new BookingEmailDismissed(FIRST, NOW));
+        assertThat(sources.kept)
+                .as("D16: deleted at once")
+                .isEmpty();
+    }
+
+    @Test
+    void anEmailNeverReceivedIsNotDismissed() {
+        assertThatThrownBy(() -> hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW))
+                .as("Nothing to dismiss")
+                .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    private void receiveUnrecognised(BookingEmailId id) {
+        hotelEmails.receive(id, new InboundEmail("<" + id.id() + "@strandhotel.example>", "", "", "Strandhotel",
+                "booking@strandhotel.example", "Your Booking at Strandhotel", "Arrival 3 Mar 2027"), "", NOW);
+    }
+
+    private static HotelBooked hotelBooked(HotelBookingId id) {
+        ZoneId zone = ZoneId.of("America/Los_Angeles");
+        return new HotelBooked(id, "Fairfield Westbrook",
+                new Address("400 West Example Boulevard", "Westbrook", "CA", "92001", "US", "Westbrook"),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 12, 9, 15, 0), zone),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 12, 11, 12, 0), zone),
+                BookingIntent.FINAL, "", null);
+    }
+
+    /** Records what each command emitted, and replays it as the stream the next decision folds. */
+    private static final class SpyCommandExecutor extends CommandExecutor {
+        private final List<Event> emitted = new ArrayList<>();
+
+        SpyCommandExecutor() {
+            super(null, null);
+        }
+
+        @Override
+        public Stream<StoredEvent> eventsForDecision() {
+            List<StoredEvent> stored = new ArrayList<>();
+            for (int i = 0; i < emitted.size(); i++) {
+                stored.add(new StoredEvent(i + 1, emitted.get(i).getClass(), UUID.randomUUID(),
+                        NOW, emitted.get(i), UUID.randomUUID()));
+            }
+            return stored.stream();
+        }
+
+        @Override
+        public <C extends DecisionContext> void execute(UUID commandId, Object request, C context,
+                                                        DomainCommand<C> command) {
+            emitted.addAll(command.execute(context).toList());
+        }
+    }
+
+    /** Records what is kept and deleted, for the tests to inspect. */
+    private static final class SourcesSpy implements BookingEmailSources {
+        private final Map<BookingEmailId, Source> kept = new HashMap<>();
+
+        @Override
+        public void keep(BookingEmailId bookingEmailId, Source source) {
+            kept.put(bookingEmailId, source);
+        }
+
+        @Override
+        public Optional<Source> find(BookingEmailId bookingEmailId) {
+            return Optional.ofNullable(kept.get(bookingEmailId));
+        }
+
+        @Override
+        public void delete(BookingEmailId bookingEmailId) {
+            kept.remove(bookingEmailId);
+        }
+    }
+}

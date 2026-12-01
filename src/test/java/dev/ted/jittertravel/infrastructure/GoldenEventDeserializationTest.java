@@ -1,7 +1,14 @@
 package dev.ted.jittertravel.infrastructure;
 
 import dev.ted.jittertravel.domain.AttendanceBasis;
+import dev.ted.jittertravel.domain.BookingEmailDismissed;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailLinked;
+import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.CfpOpened;
+import dev.ted.jittertravel.domain.EmailMessageId;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
+import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ConferenceDatesChanged;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
@@ -51,7 +58,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -1847,6 +1856,122 @@ class GoldenEventDeserializationTest {
                 .isEqualTo("US");
         assertThat(event.location().region())
                 .isEqualTo("CO");
+    }
+
+    @Test
+    void bookingEmailReceivedDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "messageId": {"value": "<original@hotel.example>"},
+                  "senderName": "Holiday Inn Hotels & Resorts",
+                  "senderAddress": "HolidayInn@tx.ihg.com",
+                  "subject": "Your reservation at Holiday Inn Lindenfeld - Bayside is confirmed.",
+                  "receivedAt": "2026-12-01T19:55:35Z"
+                }
+                """;
+
+        BookingEmailReceived event = deserialize(json, BookingEmailReceived.class);
+
+        assertThat(event)
+                .isEqualTo(new BookingEmailReceived(
+                        BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+                        new EmailMessageId("<original@hotel.example>"),
+                        "Holiday Inn Hotels & Resorts", "HolidayInn@tx.ihg.com",
+                        "Your reservation at Holiday Inn Lindenfeld - Bayside is confirmed.",
+                        Instant.parse("2026-12-01T19:55:35Z")));
+    }
+
+    /** Wall-clock dates and times as the email wrote them; the zone is never named, so none is stored. */
+    @Test
+    void hotelConfirmationReadDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "sender": "MARRIOTT",
+                  "hotelName": "Fairfield by Marriott Inn & Suites Westbrook",
+                  "address": "400 West Example Boulevard Westbrook, California 92001 USA",
+                  "checkIn": "2026-12-09",
+                  "checkOut": "2026-12-11",
+                  "checkInTime": "15:00:00",
+                  "checkOutTime": "12:00:00",
+                  "confirmationNumber": "0X1234ABCD",
+                  "freeCancellationUntil": "2026-12-07T17:59:00"
+                }
+                """;
+
+        HotelConfirmationRead event = deserialize(json, HotelConfirmationRead.class);
+
+        assertThat(event)
+                .isEqualTo(new HotelConfirmationRead(
+                        BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+                        HotelEmailSender.MARRIOTT,
+                        "Fairfield by Marriott Inn & Suites Westbrook",
+                        "400 West Example Boulevard Westbrook, California 92001 USA",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
+                        LocalTime.of(15, 0), LocalTime.of(12, 0),
+                        "0X1234ABCD", LocalDateTime.of(2026, 12, 7, 17, 59)));
+    }
+
+    @Test
+    void hotelConfirmationReadWithoutTimesDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "sender": "IHG",
+                  "hotelName": "Holiday Inn Lindenfeld - Bayside",
+                  "address": "1200 Harbor View Road, Lindenfeld, CA 92000 United States",
+                  "checkIn": "2026-12-09",
+                  "checkOut": "2026-12-11",
+                  "checkInTime": null,
+                  "checkOutTime": null,
+                  "confirmationNumber": "61234567",
+                  "freeCancellationUntil": null
+                }
+                """;
+
+        HotelConfirmationRead event = deserialize(json, HotelConfirmationRead.class);
+
+        assertThat(event.checkInTime())
+                .isNull();
+        assertThat(event.freeCancellationUntil())
+                .isNull();
+    }
+
+    @Test
+    void bookingEmailLinkedDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "hotelBookingId": {"id": "33333333-3333-3333-3333-333333333333"},
+                  "linkedAt": "2026-12-01T20:00:00Z"
+                }
+                """;
+
+        BookingEmailLinked event = deserialize(json, BookingEmailLinked.class);
+
+        assertThat(event)
+                .isEqualTo(new BookingEmailLinked(
+                        BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+                        HotelBookingId.of(UUID.fromString("33333333-3333-3333-3333-333333333333")),
+                        Instant.parse("2026-12-01T20:00:00Z")));
+    }
+
+    @Test
+    void bookingEmailDismissedDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "dismissedAt": "2026-12-01T20:00:00Z"
+                }
+                """;
+
+        BookingEmailDismissed event = deserialize(json, BookingEmailDismissed.class);
+
+        assertThat(event)
+                .isEqualTo(new BookingEmailDismissed(
+                        BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+                        Instant.parse("2026-12-01T20:00:00Z")));
     }
 
     private static <T> T deserialize(String json, Class<T> type) {

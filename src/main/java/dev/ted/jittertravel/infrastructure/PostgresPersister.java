@@ -406,7 +406,9 @@ public class PostgresPersister {
     public record TableStat(String tableName, long rowCount) {}
 
     public void truncateAllTables() {
-        jdbcClient.sql("TRUNCATE TABLE event_log, command_log").update();
+        // booking_email_source goes too: its rows are named only by events, so without the log
+        // they are text nothing can reach (docs/BookingEmailReconciliationPlan.md D13).
+        jdbcClient.sql("TRUNCATE TABLE event_log, command_log, booking_email_source").update();
     }
 
     /**

@@ -1,5 +1,8 @@
 package dev.ted.jittertravel.infrastructure;
 
+import dev.ted.jittertravel.domain.BookingEmailDismissed;
+import dev.ted.jittertravel.domain.BookingEmailLinked;
+import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.CfpOpened;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
@@ -24,6 +27,7 @@ import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
 import dev.ted.jittertravel.domain.PlaceAddedToHomeArea;
@@ -149,6 +153,11 @@ class FamilyNotificationTriggerCompletenessTest {
                 silent, PlaceAddedToHomeArea.class, PlaceRemovedFromHomeArea.class);
         because("the record of the notification itself; reacting to it would loop",
                 silent, FamilyNotified.class);
+        because("Ted's own bookkeeping of forwarded hotel emails; no trip changes until he records "
+                + "the stay itself, which is the event family hear about, and the emails name "
+                + "hotels and confirmation numbers",
+                silent, BookingEmailReceived.class, HotelConfirmationRead.class,
+                BookingEmailLinked.class, BookingEmailDismissed.class);
         return Map.copyOf(silent);
     }
 

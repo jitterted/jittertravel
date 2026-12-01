@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!--/*
+  One forwarded hotel email, as the link and dismiss pages show it above their action. The words come
+  from HotelEmailCard, which the /hotel-emails list renders from too, so the card always describes an
+  email exactly as the row that was tapped did. Styles are in each page's own <style>.
+*/-->
+<body>
+<div th:fragment="card(card)" class="email-card">
+    <div class="email-card-title">
+        <span class="email-card-chip" th:classappend="${card.recognised()} ? '' : 'unrecognised'"
+              th:text="${card.chip()}">Confirmation</span>
+        <span th:text="${card.title()}">Hotel name</span>
+    </div>
+    <div class="email-card-line" th:each="detail : ${card.details()}" th:text="${detail}">Address</div>
+    <div class="email-card-line" th:text="${card.origin()}">via IHG · received 1 Dec, 11:55</div>
+</div>
+</body>
+</html>

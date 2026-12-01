@@ -2,6 +2,8 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.GatheringPlanning;
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,12 @@ class RequiredEntryConventionTest {
 
     @MockitoBean
     HotelBooking hotelBooking;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
+
+    @MockitoBean
+    HotelEmails hotelEmails;
 
     @MockitoBean
     Clock clock;

@@ -1,6 +1,8 @@
 # Booking Email Reconciliation — every hotel email is accounted for
 
-**Status: `open` — requirement and first decisions 2026-11-23 (Ted), nothing built.**
+**Status: `partial` — requirement and first decisions 2026-11-23 (Ted); slice 0 (probe) live
+2026-11-28; slice 1 built 2026-12-01, with IHG and Marriott confirmation handlers and the prompt
+wording approved (O10). Slices 2–3 unbuilt.**
 
 ## The requirement
 
@@ -270,9 +272,41 @@ through the mechanism the feature exists to provide, each tested against a redac
    Each delivery on the probe page has a **Download JSON** link (2026-11-28), which saves the body
    exactly as sent as `brevo-delivery-<arrival>.json`, so a delivery is handed over as a file rather
    than copied off the page.
-   The probe is removed once slice 1 replaces it.
+   The probe was removed with slice 1 (2026-12-01); `InboundEmailController` took over its URL
+   and token, so nothing changed in Brevo.
 1. Inbound webhook (D5), the source table (D13), the list with Link / Record new / Dismiss (D4,
    D16), and the D12 to-do with its prompt. The prompt's wording is approved by Ted first.
+   **Amended 2026-12-01 (Ted):** slice 1 ships **with two handlers, IHG and Marriott booking
+   confirmations**, written against redacted copies (D14) of real emails Ted forwarded by hand
+   (both booked on ihg.com / marriott.com directly, so no booking-site template). The no-handlers
+   rule existed to avoid writing from guessed templates; with real emails in hand, two working
+   handlers shape the handler interface instead of the D12 prompt guessing it. Every other sender
+   still arrives unrecognised and gets the to-do. **Record new is prefilled from what a handler
+   read; there is no suggestion yet** — Link is Ted's own pick of a stay, so O8's matching rule is
+   not needed for this slice and stays open for slice 4.
+   **UI approved 2026-12-01** (`docs/mockups/BookingEmailList.html`, all recommended options): its
+   own OWNER-only page `/hotel-emails` with a nav card showing the waiting count (D1); Link /
+   Record new / Dismiss as three links, Dismiss opening a one-button page (D2); Link lists upcoming
+   stays by check-in date with no grouping by the email's nights (D3); an unrecognised row's prompt
+   is reached from its sub-line, on its own page with a Copy button (D4). **Record new puts the
+   email's address, as one string, into the existing address-paste box** (`fragments/address-paste`)
+   and Ted presses Parse (Ted, 2026-12-01). That answers O11 for this slice without a Nominatim
+   call in any handler, and handles Marriott, whose address has no separator between street and
+   city (`400 West Example Boulevard Westbrook, California 92001 USA`, a stand-in of the real
+   shape) in either body.
+   **Built 2026-12-01.** Events, each with a golden sample: `BookingEmailReceived` (original
+   sender, subject and `Message-ID`, `receivedAt`), `HotelConfirmationRead` (what a handler read,
+   wall-clock dates and times as the email wrote them, address as one string; a separate event so
+   a handler written later can read an email that arrived unrecognised), `BookingEmailLinked`
+   (`linkedAt`) and `BookingEmailDismissed` (`dismissedAt`). A second delivery of the same original
+   `Message-ID` records nothing and is not a refusal. The staging table is `booking_email_source`
+   (text and HTML bodies), emptied by the Danger Zone truncate with the event log; linking or
+   dismissing deletes the row. Saving a stay from Record new links the email to it. Hand forwards
+   read the sender from Gmail's "Forwarded message" block and the original id from `In-Reply-To`
+   (else the last `References` id). Two departures from the mockup: the list does not say
+   "forwarded by hand" (nothing records it), and the `/book-hotel` banner names the email by
+   sender and hotel rather than by arrival time. Redacted samples are in
+   `src/test/resources/booking-emails/`.
 2. The two problems: an unhandled email (D7) and a cancellation for a stay still booked (D8).
 3. The reminder email to Ted (D7), its wording approved first.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
@@ -288,7 +322,8 @@ through the mechanism the feature exists to provide, each tested against a redac
 - **O7 — The Gmail filter's exact senders and subject words**, taken from Ted's archive.
 - **O8 — The matching rule behind a suggestion** (D15), and what the list shows when two stays match.
 - **O9 — The reminder email's delay and whether it repeats** (D7).
-- **O10 — The D12 prompt's exact wording**, drafted for Ted's approval.
+- **O10 — settled 2026-12-01 (Ted).** The D12 prompt's wording is in `web/HandlerPrompt`, pinned
+  word for word by `HandlerPromptTest`.
 - **O11 — Whether the found address goes through `AddressParseService`** to get a comparable city
   (from D6).
 

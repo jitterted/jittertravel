@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 // ensure the database is empty before each test by running it in its own transaction
 @Sql(
-        statements = "TRUNCATE TABLE event_log, command_log RESTART IDENTITY CASCADE",
+        statements = "TRUNCATE TABLE event_log, command_log, booking_email_source RESTART IDENTITY CASCADE",
         executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED)
 )
@@ -61,7 +61,7 @@ public abstract class AbstractTestcontainerIntegrationTest {
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
              Statement statement = connection.createStatement()) {
             statement.execute("SET lock_timeout = '10s'");
-            statement.execute("TRUNCATE TABLE event_log, command_log RESTART IDENTITY CASCADE");
+            statement.execute("TRUNCATE TABLE event_log, command_log, booking_email_source RESTART IDENTITY CASCADE");
         }
     }
 

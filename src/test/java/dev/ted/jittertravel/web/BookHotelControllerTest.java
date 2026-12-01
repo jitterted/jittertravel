@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
 import dev.ted.jittertravel.domain.InvalidCancelByDate;
@@ -20,6 +21,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -43,10 +45,10 @@ class BookHotelControllerTest {
 
     @Test
     void getBookHotelFormSetsCheckInTwoWeeksFromNowAtThreePmAndCheckOutNextMorningAtElevenAm() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
         Model model = new ConcurrentModel();
 
-        controller.bookHotelForm(model, null, null, null, null, null);
+        controller.bookHotelForm(model, null, null, null, null, null, null);
 
         BookHotelRequest request = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(request.checkIn()).isEqualTo(LocalDateTime.of(2026, 6, 14, 15, 0));
@@ -55,10 +57,10 @@ class BookHotelControllerTest {
 
     @Test
     void getBookHotelFormWithDateSeedsCheckInOnThatDayAtThreePmAndCheckOutNextMorning() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
         Model model = new ConcurrentModel();
 
-        controller.bookHotelForm(model, LocalDate.of(2026, 7, 20), null, null, null, null);
+        controller.bookHotelForm(model, LocalDate.of(2026, 7, 20), null, null, null, null, null);
 
         BookHotelRequest request = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(request.checkIn()).isEqualTo(LocalDateTime.of(2026, 7, 20, 15, 0));
@@ -73,11 +75,11 @@ class BookHotelControllerTest {
      */
     @Test
     void getBookHotelFormWithAFixLinksCityCountryAndNightsOpensOnThatStay() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
         Model model = new ConcurrentModel();
 
         controller.bookHotelForm(model, null, "Johannesberg", "DE",
-                LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 14));
+                LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 14), null);
 
         BookHotelRequest request = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(request.city()).isEqualTo("Johannesberg");
@@ -90,11 +92,11 @@ class BookHotelControllerTest {
 
     @Test
     void aCheckOutThatIsNotAfterCheckInFallsBackToOneNight() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
         Model model = new ConcurrentModel();
 
         controller.bookHotelForm(model, null, "Aachen", null,
-                LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 10));
+                LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 10), null);
 
         BookHotelRequest request = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(request.checkOut()).isEqualTo(LocalDateTime.of(2026, 9, 11, 11, 0));
@@ -102,10 +104,10 @@ class BookHotelControllerTest {
 
     @Test
     void aBlankCityAndCountryAreLeftAloneRatherThanWrittenIn() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
         Model model = new ConcurrentModel();
 
-        controller.bookHotelForm(model, null, "  ", " ", null, null);
+        controller.bookHotelForm(model, null, "  ", " ", null, null, null);
 
         BookHotelRequest request = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(request.city()).isNull();
@@ -114,12 +116,12 @@ class BookHotelControllerTest {
 
     @Test
     void getBookHotelFormAssignsDistinctHotelBookingIdOnEachRequest() {
-        BookHotelController controller = new BookHotelController(null, FIXED_CLOCK);
+        BookHotelController controller = controller(null);
 
         Model model1 = new ConcurrentModel();
         Model model2 = new ConcurrentModel();
-        controller.bookHotelForm(model1, null, null, null, null, null);
-        controller.bookHotelForm(model2, null, null, null, null, null);
+        controller.bookHotelForm(model1, null, null, null, null, null, null);
+        controller.bookHotelForm(model2, null, null, null, null, null, null);
 
         BookHotelRequest request1 = (BookHotelRequest) model1.getAttribute("bookHotel");
         BookHotelRequest request2 = (BookHotelRequest) model2.getAttribute("bookHotel");
@@ -136,11 +138,12 @@ class BookHotelControllerTest {
     @ParameterizedTest(name = "{0} → {1}")
     @MethodSource("refusals")
     void eachRefusalLandsOnTheInputsThatFixIt(RuntimeException refusal, List<String> fields) {
-        BookHotelController controller = new BookHotelController(refusing(refusal), FIXED_CLOCK);
+        BookHotelController controller = controller(refusing(refusal));
         BookHotelRequest request = aStay();
         BindingResult bindingResult = new BeanPropertyBindingResult(request, "bookHotel");
 
-        String view = controller.bookHotelSubmit(request, bindingResult, null, null, new ConcurrentModel());
+        String view = controller.bookHotelSubmit(request, bindingResult, null, null, null,
+                new ConcurrentModel(), new RedirectAttributesModelMap());
 
         assertThat(view)
                 .as("a refusal re-renders the form, where the error can be seen")
@@ -190,13 +193,14 @@ class BookHotelControllerTest {
      */
     @Test
     void aRefusedFormIsReRenderedUnderAFreshId() {
-        BookHotelController controller = new BookHotelController(
-                refusing(new CheckInNotInFuture("Check-in must be in the future")), FIXED_CLOCK);
+        BookHotelController controller = controller(
+                refusing(new CheckInNotInFuture("Check-in must be in the future")));
         BookHotelRequest request = aStay();
         BindingResult bindingResult = new BeanPropertyBindingResult(request, "bookHotel");
         Model model = new ConcurrentModel();
 
-        controller.bookHotelSubmit(request, bindingResult, null, null, model);
+        controller.bookHotelSubmit(request, bindingResult, null, null, null, model,
+                new RedirectAttributesModelMap());
 
         BookHotelRequest reRendered = (BookHotelRequest) model.getAttribute("bookHotel");
         assertThat(UUID.fromString(reRendered.hotelBookingId()))
@@ -225,15 +229,20 @@ class BookHotelControllerTest {
             ",         ,           redirect:/booked-hotels",
     })
     void aBookedStayReturnsWhereItWasStartedFromOrElseToTheList(String from, String day, String expected) {
-        BookHotelController controller = new BookHotelController(accepting(), FIXED_CLOCK);
+        BookHotelController controller = controller(accepting());
         BookHotelRequest request = aStay();
 
         String view = controller.bookHotelSubmit(request, new BeanPropertyBindingResult(request, "bookHotel"),
-                from, day, new ConcurrentModel());
+                from, day, null, new ConcurrentModel(), new RedirectAttributesModelMap());
 
         assertThat(view)
                 .as("where a booked stay lands")
                 .isEqualTo(expected);
+    }
+
+    /** No hotel email in play: an empty read model, and no service reached. */
+    private static BookHotelController controller(HotelBooking hotelBooking) {
+        return new BookHotelController(hotelBooking, FIXED_CLOCK, new HotelEmailsProjector(), null);
     }
 
     private static HotelBooking accepting() {

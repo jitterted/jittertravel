@@ -110,7 +110,7 @@ class EventTypesTest {
         assertThat(EventTypes.logicalNames())
                 .as("registered as FlightBooked first, so registration order is not alphabetical")
                 .isSorted()
-                .startsWith("CfpOpened")
+                .startsWith("BookingEmailDismissed")
                 .contains("FlightBooked", "FamilyNotified", "TrainCancelled")
                 .doesNotContain("ConferenceTentativelyPlanned")
                 .doesNotHaveDuplicates();

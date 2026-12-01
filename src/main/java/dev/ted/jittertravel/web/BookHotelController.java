@@ -1,7 +1,16 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
+import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
+import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.CommonZone;
 import dev.ted.jittertravel.domain.InvalidCancelByDate;
 import dev.ted.jittertravel.domain.InvalidEnteredLocation;
@@ -15,20 +24,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
 public class BookHotelController {
     private final HotelBooking hotelBooking;
     private final Clock clock;
+    private final HotelEmailsProjector hotelEmailsProjector;
+    private final HotelEmails hotelEmails;
 
-    public BookHotelController(HotelBooking hotelBooking, Clock clock) {
+    public BookHotelController(HotelBooking hotelBooking, Clock clock,
+                               HotelEmailsProjector hotelEmailsProjector, HotelEmails hotelEmails) {
         this.hotelBooking = hotelBooking;
         this.clock = clock;
+        this.hotelEmailsProjector = hotelEmailsProjector;
+        this.hotelEmails = hotelEmails;
     }
 
     @ModelAttribute("commonZones")
@@ -52,7 +70,13 @@ public class BookHotelController {
                                 @RequestParam(required = false) String city,
                                 @RequestParam(required = false) String country,
                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut) {
+                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+                                @RequestParam(required = false) String email) {
+        Optional<HotelEmailView> fromEmail = waitingEmail(email);
+        if (fromEmail.isPresent()) {
+            prefillFromEmail(model, fromEmail.get());
+            return "book-hotel";
+        }
         // checkIn wins over date when both are present: it is the more specific statement of the
         // same thing, and only the fix link sends it.
         LocalDate arrival = firstPresent(checkIn, date, LocalDate.now(clock).plusWeeks(2));
@@ -66,6 +90,58 @@ public class BookHotelController {
                 arrival.atTime(15, 0), departure.atTime(11, 0), null, null);
         model.addAttribute("bookHotel", request);
         return "book-hotel";
+    }
+
+    /**
+     * Record new from {@code /hotel-emails} (plan D4, D15): the form filled in from what the
+     * email's handler read, and a banner naming the email. The address goes into the paste box as
+     * one string, exactly as the email wrote it, and Ted presses Parse; nothing here splits it
+     * (Ted, 2026-12-01). A field the handler did not read keeps the form's usual default. An email
+     * no handler read still opens the form, with its banner and nothing filled in.
+     */
+    private void prefillFromEmail(Model model, HotelEmailView email) {
+        LocalDate arrival = LocalDate.now(clock).plusWeeks(2);
+        BookHotelRequest request = new BookHotelRequest(
+                UUID.randomUUID().toString(), null, null, null, null, null, null, null, null, null,
+                arrival.atTime(15, 0), arrival.plusDays(1).atTime(11, 0), null, null);
+        Optional<HotelConfirmationRead> read = email.reading();
+        if (read.isPresent()) {
+            HotelConfirmationRead confirmation = read.get();
+            request = new BookHotelRequest(
+                    request.hotelBookingId(), confirmation.hotelName(), null, null, null, null, null, null, null, null,
+                    confirmation.checkIn().atTime(timeOr(confirmation.checkInTime(), LocalTime.of(15, 0))),
+                    confirmation.checkOut().atTime(timeOr(confirmation.checkOutTime(), LocalTime.of(11, 0))),
+                    confirmation.freeCancellationUntil(), null);
+            model.addAttribute("rawAddress", confirmation.address());
+        }
+        model.addAttribute("bookHotel", request);
+        addEmailBanner(model, email);
+    }
+
+    private static LocalTime timeOr(LocalTime read, LocalTime fallback) {
+        return read == null ? fallback : read;
+    }
+
+    private void addEmailBanner(Model model, HotelEmailView email) {
+        // The email's arrival time is shown in UTC here: this form has no viewer zone of its own,
+        // and the banner only has to say which email this is.
+        HotelEmailCard card = HotelEmailCard.of(email, ZoneOffset.UTC);
+        model.addAttribute("bookingEmailId", card.bookingEmailId());
+        model.addAttribute("bookingEmailSource", card.recognised()
+                ? "Filled in from the " + card.senderLabel() + " email: " + card.title()
+                : "Recording the stay in the email from " + card.senderLabel() + ": " + card.title());
+    }
+
+    private Optional<HotelEmailView> waitingEmail(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return hotelEmailsProjector.find(BookingEmailId.of(UUID.fromString(id)))
+                    .filter(HotelEmailView::waiting);
+        } catch (IllegalArgumentException notAnId) {
+            return Optional.empty();
+        }
     }
 
     private static LocalDate firstPresent(LocalDate preferred, LocalDate fallback, LocalDate absent) {
@@ -85,12 +161,16 @@ public class BookHotelController {
                                   BindingResult bindingResult,
                                   @RequestParam(value = "from", required = false) String from,
                                   @RequestParam(value = "day", required = false) String day,
-                                  Model model) {
+                                  @RequestParam(value = "bookingEmailId", required = false) String bookingEmailId,
+                                  Model model,
+                                  RedirectAttributes redirectAttributes) {
         HotelFormErrors errors = new HotelFormErrors(bindingResult);
+        Optional<HotelEmailView> fromEmail = waitingEmail(bookingEmailId);
         // Binding already failed: a date left blank, or one that would not parse. Those values are
         // null on the request, so calling the service would only reach the write path with them.
         if (bindingResult.hasErrors()) {
             errors.summarize();
+            fromEmail.ifPresent(email -> addEmailBanner(model, email));
             return "book-hotel";
         }
         try {
@@ -118,10 +198,36 @@ public class BookHotelController {
             // with the command row a domain refusal left behind — see RefusedForm.
             RefusedForm.reRenderUnderFreshId(model, "bookHotel",
                     request.withHotelBookingId(UUID.randomUUID().toString()), bindingResult);
+            fromEmail.ifPresent(email -> addEmailBanner(model, email));
             return "book-hotel";
         }
 
+        if (fromEmail.isPresent()) {
+            return linkEmailToNewStay(fromEmail.get(), request, redirectAttributes);
+        }
         return "redirect:" + LinkOrigin.returnTo(from, day, "/booked-hotels");
+    }
+
+    /**
+     * Saving a stay recorded from an email links the email to it (mockup, "Record new"): the stay is
+     * the email's whole reason for being recorded, so asking again would be a second step that
+     * could only be answered one way. The stay is already booked when this runs, so a link refused
+     * now (the email accounted for in another tab) is said on the list rather than undoing it.
+     */
+    private String linkEmailToNewStay(HotelEmailView email, BookHotelRequest request,
+                                      RedirectAttributes redirectAttributes) {
+        String sender = HotelEmailCard.of(email, ZoneOffset.UTC).senderLabel();
+        try {
+            hotelEmails.link(UUID.randomUUID(), email.bookingEmailId(),
+                    HotelBookingId.of(UUID.fromString(request.hotelBookingId())), Instant.now(clock));
+            redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
+                    "Recorded " + request.hotelName() + " and linked the " + sender + " email to it.");
+        } catch (BookingEmailNotWaiting | HotelBookingNotFound | ReadOnlyModeException notLinked) {
+            redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
+                    "Recorded " + request.hotelName() + ". The " + sender
+                    + " email was not linked to it: " + notLinked.getMessage());
+        }
+        return "redirect:" + HotelEmailsController.PAGE;
     }
 
 }

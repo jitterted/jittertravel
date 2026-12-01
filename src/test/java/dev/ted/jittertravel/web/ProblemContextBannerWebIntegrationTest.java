@@ -4,6 +4,8 @@ import dev.ted.jittertravel.application.GroundTransferEndpointChoices;
 import dev.ted.jittertravel.application.GroundTransferEndpointOptions;
 import dev.ted.jittertravel.application.GroundTransferPlanning;
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ScheduleContext;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
 import dev.ted.jittertravel.application.ScheduleProblem;
@@ -56,6 +58,12 @@ class ProblemContextBannerWebIntegrationTest {
 
     @MockitoBean
     HotelBooking hotelBooking;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
+
+    @MockitoBean
+    HotelEmails hotelEmails;
 
     @MockitoBean
     GroundTransferPlanning groundTransferPlanning;

@@ -1,6 +1,8 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.domain.InvalidEnteredLocation;
 import dev.ted.jittertravel.domain.InvalidLocationEntry;
 import dev.ted.jittertravel.domain.LocationField;
@@ -46,6 +48,12 @@ class PlacePickerWebIntegrationTest {
 
     @MockitoBean
     HotelBooking hotelBooking;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
+
+    @MockitoBean
+    HotelEmails hotelEmails;
 
     @MockitoBean
     Clock clock;

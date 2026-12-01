@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.OneOffTasks;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
 import dev.ted.jittertravel.infrastructure.EventStore;
@@ -54,6 +55,9 @@ class TrailingSlashRedirectTest {
 
     @MockitoBean
     ScheduleGapProjector scheduleGapProjector;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
 
     @MockitoBean
     OneOffTasks oneOffTasks;

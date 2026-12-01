@@ -1,7 +1,10 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
+import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.InvalidCancelByDate;
 import dev.ted.jittertravel.domain.InvalidHotelDateRange;
 import dev.ted.jittertravel.domain.InvalidEnteredLocation;
@@ -23,9 +26,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
@@ -42,6 +48,12 @@ class BookHotelWebIntegrationTest {
 
     @MockitoBean
     HotelBooking hotelBooking;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
+
+    @MockitoBean
+    HotelEmails hotelEmails;
 
     @MockitoBean
     Clock clock;
@@ -416,5 +428,56 @@ class BookHotelWebIntegrationTest {
                 .param("checkOut", "2026-07-02T11:00")
                 .param("bookingIntent", "TENTATIVE"))
                 .hasStatus3xxRedirection();
+    }
+
+    /**
+     * Record new from {@code /hotel-emails}: what the handler read fills the form, the address goes
+     * into the paste box whole for Ted to Parse, and the banner says which email this is.
+     */
+    @Test
+    void recordNewFromAnEmailOpensTheFormFilledInFromIt() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.get().uri("/book-hotel?email=" + HotelEmailFixtures.IHG_EMAIL.id()))
+                .hasStatusOk()
+                .bodyText()
+                .as("The banner names the email")
+                .contains("<strong>Filled in from the IHG email: Holiday Inn Lindenfeld - Bayside</strong>")
+                .as("Saving will link it")
+                .contains("<input type=\"hidden\" name=\"bookingEmailId\" value=\"" + HotelEmailFixtures.IHG_EMAIL.id() + "\"/>")
+                .as("The hotel's name")
+                .contains("value=\"Holiday Inn Lindenfeld - Bayside\"")
+                .as("The email's dates at its own times")
+                .contains("value=\"2026-12-09T15:00\"")
+                .contains("value=\"2026-12-11T11:00\"")
+                .as("The free-cancellation deadline")
+                .contains("value=\"2026-12-03T18:00\"")
+                .as("The address whole, in the paste box, waiting for Parse")
+                .contains(">1200 Harbor View Road, Lindenfeld, CA 92000 United States</textarea>");
+    }
+
+    @Test
+    void savingAStayRecordedFromAnEmailLinksTheEmailToIt() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.post().uri("/book-hotel")
+                .with(csrf())
+                .param("bookingEmailId", HotelEmailFixtures.IHG_EMAIL.id().toString())
+                .param("hotelBookingId", "550e8400-e29b-41d4-a716-446655440000")
+                .param("hotelName", "Holiday Inn Lindenfeld - Bayside")
+                .param("street", "1200 Harbor View Road")
+                .param("city", "Lindenfeld")
+                .param("region", "CA")
+                .param("country", "US")
+                .param("postalCode", "92000")
+                .param("checkIn", "2026-12-09T15:00")
+                .param("checkOut", "2026-12-11T11:00")
+                .param("bookingIntent", "FINAL"))
+                .as("Back to the list, where the email is now accounted for")
+                .hasRedirectedUrl("/hotel-emails");
+        then(hotelEmails).should().link(any(), eq(HotelEmailFixtures.IHG_EMAIL),
+                eq(HotelBookingId.of(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"))), any());
     }
 }

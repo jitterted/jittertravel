@@ -122,6 +122,9 @@ public class SecurityConfig {
                         // exact arrival and departure times, hotel and gathering names, and
                         // internal ids in its clear-conflict links. Owner-only.
                         .requestMatchers("/schedule-problems").hasRole("OWNER")
+                        // Forwarded hotel emails: hotel names, addresses, confirmation numbers and,
+                        // for one no handler reads, the email's whole text. Owner-only, every page.
+                        .requestMatchers("/hotel-emails", "/hotel-emails/**").hasRole("OWNER")
                         // Itinerary: FAMILY and OWNER may view; anonymous may not.
                         .requestMatchers("/itinerary", "/itinerary/**").hasAnyRole("FAMILY", "OWNER")
                         // Calendar subscription feed: permitAll at the security layer because the
@@ -132,8 +135,8 @@ public class SecurityConfig {
                         .requestMatchers("/calendar/feed/**").permitAll()
                         // Brevo's inbound-email webhook: the same arrangement as the feed. Brevo has
                         // no login session, so the URL token authenticates and
-                        // InboundEmailProbeController 404s without a valid one. The page that shows
-                        // what arrived is under /admin/**, OWNER-only.
+                        // InboundEmailController 404s without a valid one. The pages that show what
+                        // arrived are under /hotel-emails, OWNER-only.
                         .requestMatchers("/inbound/brevo/**").permitAll()
                         .anyRequest().permitAll())
                 // CSRF token lives in a cookie, not the HTTP session. A session-bound token dies

@@ -123,6 +123,14 @@
         }
 
         button[type=submit]:hover { opacity: 0.88; }
+
+        .email-source {
+            display: grid; gap: 0.2rem; padding: 0.6rem 0.9rem; margin-bottom: 1rem;
+            border-radius: 6px; background: #eef2ff; border-left: 4px solid var(--accent-color);
+            font-size: 0.9rem;
+        }
+        .email-source span { color: var(--muted-text); }
+        .email-source a { color: var(--accent-color); text-decoration: none; }
     </style>
     <link rel="stylesheet" href="/environment.css">
 </head>
@@ -139,7 +147,17 @@
 
     <div th:replace="~{fragments/problem-context :: problemContext}"></div>
 
+    <!--/* Record new from /hotel-emails: which email this stay comes from, and what saving does.
+           Mockup docs/mockups/BookingEmailList.html, "Record new". */-->
+    <div class="email-source" role="note" th:if="${bookingEmailSource}">
+        <strong th:text="${bookingEmailSource}">Filled in from the IHG email: Holiday Inn</strong>
+        <span>Check every field before you save. Saving links this email to the new stay.
+            <a href="/hotel-emails">Back to Hotel Emails</a></span>
+    </div>
+
     <form th:action="@{/book-hotel}" th:object="${bookHotel}" method="post">
+
+        <input type="hidden" name="bookingEmailId" th:if="${bookingEmailId}" th:value="${bookingEmailId}"/>
 
         <div class="error error-summary" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></div>
 

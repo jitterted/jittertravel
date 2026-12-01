@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.OneOffTaskView;
 import dev.ted.jittertravel.application.OneOffTasks;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
@@ -64,6 +65,9 @@ class SecurityAuthorizationTest {
 
     @MockitoBean
     ScheduleGapProjector scheduleGapProjector;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
 
     @MockitoBean
     OneOffTasks oneOffTasks;

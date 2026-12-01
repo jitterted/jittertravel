@@ -1,0 +1,209 @@
+package dev.ted.jittertravel.web;
+
+import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
+import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.StayChoice;
+import dev.ted.jittertravel.application.ViewerTodayZone;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
+import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.WebUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The OWNER pages for forwarded hotel emails ({@code docs/BookingEmailReconciliationPlan.md}
+ * slice 1, mockup {@code docs/mockups/BookingEmailList.html}): the list, the page that links an
+ * email to a stay, the page that dismisses one, and the prompt for writing a handler. Record new is
+ * {@code /book-hotel?email=…}, in {@link BookHotelController}.
+ * <p>
+ * I/O only: what an email is and whether it may be linked is decided in {@link HotelEmails}. A
+ * refused action re-renders its own page with the reason, never redirects to one that cannot show
+ * it. An email that is not waiting any more (linked in another tab, a back button) sends a GET to
+ * the All list, where its outcome is shown.
+ */
+@Controller
+public class HotelEmailsController {
+
+    public static final String PAGE = "/hotel-emails";
+    /** The flash attribute holding the green line the list shows after an action. */
+    static final String DONE = "hotelEmailDone";
+
+    private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
+
+    private final HotelEmailsProjector projector;
+    private final HotelEmails hotelEmails;
+    private final ViewerTodayZone viewerTodayZone;
+    private final Clock clock;
+
+    public HotelEmailsController(HotelEmailsProjector projector, HotelEmails hotelEmails,
+                                 ViewerTodayZone viewerTodayZone, Clock clock) {
+        this.projector = projector;
+        this.hotelEmails = hotelEmails;
+        this.viewerTodayZone = viewerTodayZone;
+        this.clock = clock;
+    }
+
+    /** A stay on the link page, in {@link HotelEmailCard}'s words. */
+    public record StayRow(String hotelBookingId, String hotelName, String place, String dates) {
+        static StayRow of(StayChoice stay) {
+            String place = stay.country().isBlank() ? stay.city() : stay.city() + ", " + stay.country();
+            return new StayRow(stay.hotelBookingId().id().toString(), stay.hotelName(), place,
+                    HotelEmailCard.dates(stay.checkIn(), stay.checkOut()));
+        }
+    }
+
+    @GetMapping(PAGE)
+    public ResponseEntity<String> list(@RequestParam(required = false) String show,
+                                       HttpServletRequest request, Model model) {
+        boolean showAll = "all".equals(show);
+        Object done = model.getAttribute(DONE);
+        return ResponseEntity.ok().contentType(HTML).body(HotelEmailsRenderer.render(
+                showAll ? projector.all() : projector.waiting(), showAll, projector.all().size(),
+                done == null ? "" : done.toString(), viewerZone(request)));
+    }
+
+    @GetMapping(PAGE + "/{id}/link")
+    public String linkPage(@PathVariable String id, HttpServletRequest request, Model model) {
+        Optional<HotelEmailView> email = waiting(id);
+        if (email.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        prepareLinkPage(model, email.get(), request);
+        return "hotel-email-link";
+    }
+
+    @PostMapping(PAGE + "/{id}/link")
+    public String link(@PathVariable String id, @RequestParam String hotelBookingId,
+                       HttpServletRequest request, Model model, RedirectAttributes redirectAttributes) {
+        Optional<HotelEmailView> email = find(id);
+        Optional<HotelBookingId> stay = parse(hotelBookingId).map(HotelBookingId::of);
+        if (email.isEmpty() || stay.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        try {
+            hotelEmails.link(UUID.randomUUID(), email.get().bookingEmailId(), stay.get(), Instant.now(clock));
+        } catch (BookingEmailNotWaiting refused) {
+            return refusedLink(model, email.get(), request, "This email has already been linked or dismissed.");
+        } catch (HotelBookingNotFound refused) {
+            return refusedLink(model, email.get(), request,
+                    "That stay is no longer booked. Pick another, or record a new one.");
+        } catch (ReadOnlyModeException readOnly) {
+            return refusedLink(model, email.get(), request, readOnlyMessage());
+        }
+        String linkedTo = projector.find(email.get().bookingEmailId())
+                .map(HotelEmailView::outcome)
+                .filter(HotelEmailView.Linked.class::isInstance)
+                .map(HotelEmailView.Linked.class::cast)
+                .flatMap(HotelEmailView.Linked::stay)
+                .map(HotelEmailCard::stay)
+                .orElse("the stay");
+        redirectAttributes.addFlashAttribute(DONE, "Linked the "
+                + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " email to " + linkedTo + ".");
+        return "redirect:" + PAGE;
+    }
+
+    @GetMapping(PAGE + "/{id}/dismiss")
+    public String dismissPage(@PathVariable String id, HttpServletRequest request, Model model) {
+        Optional<HotelEmailView> email = waiting(id);
+        if (email.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        model.addAttribute("card", HotelEmailCard.of(email.get(), viewerZone(request)));
+        return "hotel-email-dismiss";
+    }
+
+    @PostMapping(PAGE + "/{id}/dismiss")
+    public String dismiss(@PathVariable String id, HttpServletRequest request, Model model,
+                          RedirectAttributes redirectAttributes) {
+        Optional<HotelEmailView> email = find(id);
+        if (email.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        HotelEmailCard card = HotelEmailCard.of(email.get(), viewerZone(request));
+        try {
+            hotelEmails.dismiss(UUID.randomUUID(), email.get().bookingEmailId(), Instant.now(clock));
+        } catch (BookingEmailNotWaiting refused) {
+            model.addAttribute("card", card);
+            model.addAttribute("error", "This email has already been linked or dismissed.");
+            return "hotel-email-dismiss";
+        } catch (ReadOnlyModeException readOnly) {
+            model.addAttribute("card", card);
+            model.addAttribute("error", readOnlyMessage());
+            return "hotel-email-dismiss";
+        }
+        redirectAttributes.addFlashAttribute(DONE, "Dismissed the " + card.senderLabel() + " email: "
+                + card.title() + ".");
+        return "redirect:" + PAGE;
+    }
+
+    @GetMapping(PAGE + "/{id}/prompt")
+    public ResponseEntity<String> prompt(@PathVariable String id) {
+        Optional<HotelEmailView> email = find(id);
+        if (email.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        String body = hotelEmails.source(email.get().bookingEmailId())
+                .map(source -> HandlerPromptRenderer.render(email.get().senderAddress(),
+                        HandlerPrompt.text(email.get(), source)))
+                .orElseGet(() -> HandlerPromptRenderer.renderMissing(email.get().senderAddress()));
+        return ResponseEntity.ok().contentType(HTML).body(body);
+    }
+
+    private String refusedLink(Model model, HotelEmailView email, HttpServletRequest request, String error) {
+        prepareLinkPage(model, email, request);
+        model.addAttribute("error", error);
+        return "hotel-email-link";
+    }
+
+    private void prepareLinkPage(Model model, HotelEmailView email, HttpServletRequest request) {
+        model.addAttribute("card", HotelEmailCard.of(email, viewerZone(request)));
+        List<StayRow> stays = projector.upcomingStays(Instant.now(clock)).stream().map(StayRow::of).toList();
+        model.addAttribute("stays", stays);
+    }
+
+    private Optional<HotelEmailView> waiting(String id) {
+        return find(id).filter(HotelEmailView::waiting);
+    }
+
+    private Optional<HotelEmailView> find(String id) {
+        return parse(id).map(BookingEmailId::of).flatMap(projector::find);
+    }
+
+    private static Optional<UUID> parse(String id) {
+        try {
+            return Optional.of(UUID.fromString(id));
+        } catch (IllegalArgumentException notAnId) {
+            return Optional.empty();
+        }
+    }
+
+    private static String readOnlyMessage() {
+        return "JitterTravel is in read-only mode, so nothing can be saved right now.";
+    }
+
+    private ZoneId viewerZone(HttpServletRequest request) {
+        Cookie zoneCookie = WebUtils.getCookie(request, ViewerTodayZone.COOKIE_NAME);
+        return viewerTodayZone.resolve(zoneCookie == null ? null : zoneCookie.getValue());
+    }
+}

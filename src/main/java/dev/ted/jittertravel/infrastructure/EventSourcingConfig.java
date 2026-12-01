@@ -326,6 +326,21 @@ public class EventSourcingConfig {
     }
 
     @Bean
+    public HotelEmailsProjector hotelEmailsProjector(ProjectorBootstrapper bootstrapper) {
+        return bootstrapper.register(new HotelEmailsProjector());
+    }
+
+    /**
+     * One handler per sender whose emails the app can read
+     * ({@code docs/BookingEmailReconciliationPlan.md} D11). A new sender's handler is added here.
+     */
+    @Bean
+    public HotelEmails hotelEmails(CommandExecutor commandExecutor, BookingEmailSources bookingEmailSources) {
+        return new HotelEmails(commandExecutor, bookingEmailSources,
+                List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler()));
+    }
+
+    @Bean
     public TentativeHotelBookingsProjector tentativeHotelBookingsProjector(ProjectorBootstrapper bootstrapper) {
         return bootstrapper.register(new TentativeHotelBookingsProjector());
     }

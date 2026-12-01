@@ -311,7 +311,7 @@ class SettingsReporterTest {
                 .isEqualTo("Brevo can deliver forwarded email to the app.");
         assertThat(on.linkHref())
                 .as("The row links to the page that shows deliveries")
-                .isEqualTo("/admin/inbound-email-probe");
+                .isEqualTo("/hotel-emails");
 
         SettingsReport unsetReport = report(healthy().inboundEmailToken(reporter.secret("", true)));
         Row off = row(unsetReport, "JITTERTRAVEL_INBOUND_EMAIL_TOKEN");

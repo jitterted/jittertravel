@@ -45,7 +45,11 @@ public enum SpeakingStatus {
      */
     REJECTED,
 
-    /** Ted pulled the talk. Says nothing about whether he still attends. */
+    /**
+     * Ted pulled the talk. Like {@link #REJECTED}, it depends on the {@link ConferenceFormat}:
+     * {@code ACCEPTANCE_REQUIRED} drops it, since no talk was accepted; anywhere else it says nothing
+     * about whether he still attends.
+     */
     WITHDRAWN,
 
     /** The organizers asked, with no CFP. An open offer until Ted confirms or declines. */

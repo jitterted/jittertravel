@@ -1,13 +1,16 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.AttendanceCommitment;
 import dev.ted.jittertravel.application.ConferenceProjector;
 import dev.ted.jittertravel.application.ConferenceView;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.TalkTracking;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferenceHasNoCfp;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.NoTalkToDecide;
 import dev.ted.jittertravel.domain.NoTalkToWithdraw;
 import dev.ted.jittertravel.domain.SpeakingStatus;
@@ -27,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -53,13 +57,16 @@ public class RecordTalkController {
 
     private final TalkTracking talkTracking;
     private final ConferenceProjector projector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public RecordTalkController(TalkTracking talkTracking,
                                 ConferenceProjector projector,
+                                TransfersByEndpointProjector transfersByEndpoint,
                                 Clock clock) {
         this.talkTracking = talkTracking;
         this.projector = projector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
@@ -118,7 +125,27 @@ public class RecordTalkController {
         model.addAttribute("chosen", chosen);
         model.addAttribute("outcomes", legalOutcomes(conference));
         model.addAttribute("error", error);
+        model.addAttribute("transfersLeftBehind", transfersLeftBehind(conference));
         return "record-talk";
+    }
+
+    /**
+     * The rides planned to or from this conference, where recording a rejection or a withdrawal would
+     * drop it: only where acceptance is the way in, only while the conference is still on the
+     * schedule, and only while one of those two is a move this page offers. Anywhere else no outcome
+     * here leaves a ride behind, so the page says nothing.
+     */
+    private TransfersLeftBehind transfersLeftBehind(ConferenceView conference) {
+        List<TalkOutcome> outcomes = legalOutcomes(conference);
+        if (conference.format() != ConferenceFormat.ACCEPTANCE_REQUIRED
+            || conference.commitment() == AttendanceCommitment.NOT_GOING
+            || !(outcomes.contains(TalkOutcome.REJECTED) || outcomes.contains(TalkOutcome.WITHDRAWN))) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Conference(conference.conferenceId())), clock.instant()),
+                TransfersLeftBehind.Thing.TALK_REJECTED_OR_WITHDRAWN);
     }
 
     /**

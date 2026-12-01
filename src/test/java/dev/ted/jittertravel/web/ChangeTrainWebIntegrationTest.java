@@ -3,7 +3,9 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.ChangeTrain;
 import dev.ted.jittertravel.application.TrainDetailsView;
 import dev.ted.jittertravel.application.TrainDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.DepartureNotInFuture;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.InvalidLocationEntry;
 import dev.ted.jittertravel.domain.InvalidTrainEntry;
 import dev.ted.jittertravel.domain.LocationField;
@@ -23,12 +25,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,10 +62,44 @@ class ChangeTrainWebIntegrationTest {
     @MockitoBean
     Clock clock;
 
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
     @BeforeEach
     void setUp() {
         given(clock.instant()).willReturn(Instant.parse("2026-06-01T00:00:00Z"));
         given(clock.getZone()).willReturn(ZoneId.systemDefault());
+    }
+
+    /** New times can contradict a ride, so the rides meeting either end are listed first. */
+    @Test
+    void theRidesMeetingTheTrainAreListedAboveTheForm() throws Exception {
+        String tripId = UUID.randomUUID().toString();
+        TrainTripId trip = TrainTripId.of(UUID.fromString(tripId));
+        given(detailsProjector.findById(any())).willReturn(Optional.of(detailsFor(tripId)));
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.TrainDeparture(trip), new EndpointSource.TrainArrival(trip))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/booked-trains/" + tripId).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets this train"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the new times no longer match, Schedule Problems will list it until you change or cancel it.</span>");
+        TransfersLeftBehindTest.assertLineIsAbove(body, "action=\"/booked-trains/" + tripId + "\"");
+    }
+
+    @Test
+    void withNoRidesThereIsNoLine() {
+        String tripId = UUID.randomUUID().toString();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(detailsFor(tripId)));
+
+        assertThat(mockMvc.get().uri("/booked-trains/" + tripId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
     }
 
     @Test

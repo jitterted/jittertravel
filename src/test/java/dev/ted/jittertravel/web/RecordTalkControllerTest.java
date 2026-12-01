@@ -5,16 +5,19 @@ import dev.ted.jittertravel.application.ConferenceProjector;
 import dev.ted.jittertravel.application.ConferenceView;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.TalkTracking;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.NoTalkToDecide;
 import dev.ted.jittertravel.domain.SpeakingStatus;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +27,11 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,7 +64,7 @@ class RecordTalkControllerTest {
     ConferenceProjector projector;
 
     private static ConferenceView viewFor(UUID conferenceId, SpeakingStatus status,
-                                          ConferenceFormat format) {
+                                          ConferenceFormat format, AttendanceCommitment commitment) {
         return new ConferenceView(
                 ConferenceId.of(conferenceId),
                 "J-Fall",
@@ -67,14 +72,69 @@ class RecordTalkControllerTest {
                 new Address("Bennekomseweg 24", "Ede", "", "6717 LM", "Netherlands", "Ede"),
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, 5, 9, 0), VENUE_ZONE),
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, 5, 18, 0), VENUE_ZONE),
-                AttendanceCommitment.WATCHING, false, status, null, "", format, "");
+                commitment, false, status, null, "", format, "");
     }
 
     private UUID givenConference(SpeakingStatus status, ConferenceFormat format) {
+        return givenConference(status, format, AttendanceCommitment.WATCHING);
+    }
+
+    private UUID givenConference(SpeakingStatus status, ConferenceFormat format, AttendanceCommitment commitment) {
         UUID conferenceId = UUID.randomUUID();
         given(projector.findById(ConferenceId.of(conferenceId)))
-                .willReturn(Optional.of(viewFor(conferenceId, status, format)));
+                .willReturn(Optional.of(viewFor(conferenceId, status, format, commitment)));
         return conferenceId;
+    }
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /**
+     * Where acceptance is the way in, recording a rejection or a withdrawal drops the conference and
+     * leaves its rides behind: while the talk waits, and once it is accepted.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "SUBMITTED, WATCHING",
+            "ACCEPTED,  GOING"
+    })
+    void whereARejectionOrWithdrawalWouldDropTheConferenceItsRidesAreListedAboveTheForm(
+            SpeakingStatus status, AttendanceCommitment commitment) throws Exception {
+        UUID conferenceId = givenConference(status, ConferenceFormat.ACCEPTANCE_REQUIRED, commitment);
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.Conference(ConferenceId.of(conferenceId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/conferences/{id}/talk", conferenceId).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this conference"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the talk was rejected or withdrawn, Schedule Problems will list it until you change or cancel it.</span>");
+        TransfersLeftBehindTest.assertLineIsAbove(body, "action=\"/conferences/" + conferenceId + "/talk\"");
+    }
+
+    /**
+     * Anywhere else no outcome on this page drops the conference, so a ride to it is not left behind:
+     * a rejection at a call for papers keeps Ted going, with no talk out there is nothing to reject or
+     * withdraw, and a conference already dropped has nothing left to leave behind.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "SUBMITTED,      CALL_FOR_PAPERS,     WATCHING",
+            "NOT_SPEAKING,   ACCEPTANCE_REQUIRED, WATCHING",
+            "WITHDRAWN,      ACCEPTANCE_REQUIRED, NOT_GOING"
+    })
+    void whereNoOutcomeDropsTheConferenceThereIsNoLine(SpeakingStatus status, ConferenceFormat format,
+                                                       AttendanceCommitment commitment) {
+        UUID conferenceId = givenConference(status, format, commitment);
+        given(transfersByEndpoint.transfersReferencing(any(), any())).willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        assertThat(mockMvc.get().uri("/conferences/{id}/talk", conferenceId))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
     }
 
     @Test

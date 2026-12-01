@@ -7,7 +7,9 @@ import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.FlightItineraryChange;
 import dev.ted.jittertravel.application.ItineraryChangeEvaluation;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.CommonZone;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightItineraryId;
 import dev.ted.jittertravel.domain.ItineraryChangeKind;
@@ -28,8 +30,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Records a change to one booked itinerary: the airline's schedule change or Ted's own rebooking,
@@ -61,15 +65,18 @@ public class ChangeFlightItineraryController {
     private final FlightItineraryChange flightItineraryChange;
     private final BookedItinerariesProjector itinerariesProjector;
     private final FlightDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public ChangeFlightItineraryController(FlightItineraryChange flightItineraryChange,
                                            BookedItinerariesProjector itinerariesProjector,
                                            FlightDetailsViewProjector detailsProjector,
+                                           TransfersByEndpointProjector transfersByEndpoint,
                                            Clock clock) {
         this.flightItineraryChange = flightItineraryChange;
         this.itinerariesProjector = itinerariesProjector;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
@@ -150,6 +157,17 @@ public class ChangeFlightItineraryController {
         model.addAttribute("bookedLegs", legs.stream().map(ChangeFlightItineraryController::bookedLeg).toList());
         model.addAttribute("change", request);
         model.addAttribute("preview", preview);
+        // The rides meeting any leg still booked, which a rebooking could replace from under them.
+        Set<EndpointSource> legEnds = legs.stream()
+                .map(FlightDetailsView::flightId)
+                .<EndpointSource>mapMulti((flightId, ends) -> {
+                    ends.accept(new EndpointSource.FlightDeparture(flightId));
+                    ends.accept(new EndpointSource.FlightArrival(flightId));
+                })
+                .collect(Collectors.toSet());
+        model.addAttribute("transfersLeftBehind", TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(legEnds, clock.instant()),
+                TransfersLeftBehind.Thing.REBOOKED_FLIGHTS));
         return VIEW;
     }
 

@@ -6,6 +6,8 @@ import dev.ted.jittertravel.domain.TransferSide;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.web.TransfersLeftBehind.Thing;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -87,6 +89,37 @@ class TransfersLeftBehindTest {
                 .isEqualTo("If the venue changes, Schedule Problems will list it until you change or cancel it.");
         assertThat(TransfersLeftBehind.of(List.of(TO_THE_HOTEL, FROM_THE_HOTEL), Thing.VENUE).closing())
                 .isEqualTo("If the venue changes, Schedule Problems will list them until you change or cancel them.");
+    }
+
+    /** A change page names what would get the rides listed, since the change might not. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            HOTEL_DATES      | 1 ground transfer goes to this hotel   | If the new dates no longer match, Schedule Problems will list it until you change or cancel it.
+            FLIGHT_TIMES     | 1 ground transfer meets this flight    | If the new times no longer match, Schedule Problems will list it until you change or cancel it.
+            TRAIN_TIMES      | 1 ground transfer meets this train     | If the new times no longer match, Schedule Problems will list it until you change or cancel it.
+            REBOOKED_FLIGHTS | 1 ground transfer meets these flights  | If the rebooking replaces the flight it meets, Schedule Problems will list it until you change or cancel it.
+            CONFERENCE_DATES | 1 ground transfer goes to this conference | If the new dates no longer match, Schedule Problems will list it until you change or cancel it.
+            TALK_REJECTED_OR_WITHDRAWN | 1 ground transfer goes to this conference | If the talk was rejected or withdrawn, Schedule Problems will list it until you change or cancel it.
+            """)
+    void aChangePageSaysWhatWouldListOneRide(Thing thing, String title, String closing) {
+        TransfersLeftBehind line = TransfersLeftBehind.of(List.of(TO_THE_HOTEL), thing);
+
+        assertThat(line.title()).isEqualTo(title);
+        assertThat(line.closing()).isEqualTo(closing);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            HOTEL_DATES      | If the new dates no longer match, Schedule Problems will list them until you change or cancel them.
+            FLIGHT_TIMES     | If the new times no longer match, Schedule Problems will list them until you change or cancel them.
+            TRAIN_TIMES      | If the new times no longer match, Schedule Problems will list them until you change or cancel them.
+            REBOOKED_FLIGHTS | If the rebooking replaces a flight they meet, Schedule Problems will list them until you change or cancel them.
+            CONFERENCE_DATES | If the new dates no longer match, Schedule Problems will list them until you change or cancel them.
+            TALK_REJECTED_OR_WITHDRAWN | If the talk was rejected or withdrawn, Schedule Problems will list them until you change or cancel them.
+            """)
+    void aChangePageSaysWhatWouldListSeveralRides(Thing thing, String closing) {
+        assertThat(TransfersLeftBehind.of(List.of(TO_THE_HOTEL, FROM_THE_HOTEL), thing).closing())
+                .isEqualTo(closing);
     }
 
     @Test

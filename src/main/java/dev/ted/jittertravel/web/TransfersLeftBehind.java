@@ -15,6 +15,10 @@ import java.util.Locale;
  * recording page should show, and amber because the rides can be fixed afterwards. It neither blocks
  * nor changes the action.
  * <p>
+ * Every page that records something able to make a ride's end outdated shows it (Ted, 2026-11-30):
+ * the cancel pages, and the change pages whose events {@code ScheduleGapProjector} checks an end
+ * against. A change page's closing says what would make the ride listed, since a change may not.
+ * <p>
  * The title says which way the rides go (D2i, Ted 2026-11-30): "goes to" a place, "leaves from" it,
  * "go to or from" it when both; a flight or train is "met", since a ride goes to the airport, not to
  * the flight. The list under it names each route, so the title needs no more than that.
@@ -26,7 +30,11 @@ public record TransfersLeftBehind(String title, List<String> rides, String closi
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE, MMM d, h:mm a", Locale.ENGLISH);
 
-    /** What is being cancelled or moved, as the title names it. */
+    /**
+     * What is being cancelled or changed, as the title names it. A cancel always leaves the rides
+     * behind; a change only might, so a change page's constant carries the condition its closing
+     * sentence opens with, for one ride and for several.
+     */
     enum Thing {
         HOTEL("this hotel", false),
         FLIGHT("this flight", true),
@@ -35,14 +43,37 @@ public record TransfersLeftBehind(String title, List<String> rides, String closi
         PRIVATE_EVENT("this event", false),
         CONFERENCE("this conference", false),
         /** Change Gathering (M6): nothing is cancelled, the venue may move. */
-        VENUE("this venue", false);
+        VENUE("this venue", false, "the venue changes", "the venue changes"),
+        /** Change Hotel: only the days count, since a ride is held to a hotel's days, never its times. */
+        HOTEL_DATES("this hotel", false, "the new dates no longer match", "the new dates no longer match"),
+        FLIGHT_TIMES("this flight", true, "the new times no longer match", "the new times no longer match"),
+        TRAIN_TIMES("this train", true, "the new times no longer match", "the new times no longer match"),
+        /** Change Flight Itinerary: a rebooking replaces legs, and a replaced leg is gone. */
+        REBOOKED_FLIGHTS("these flights", true,
+                "the rebooking replaces the flight it meets", "the rebooking replaces a flight they meet"),
+        CONFERENCE_DATES("this conference", false, "the new dates no longer match", "the new dates no longer match"),
+        /** Record Talk, where acceptance is the way in: a rejection or a withdrawal drops the conference. */
+        TALK_REJECTED_OR_WITHDRAWN("this conference", false,
+                "the talk was rejected or withdrawn", "the talk was rejected or withdrawn");
 
         private final String noun;
         private final boolean met;
+        private final String conditionForOne;
+        private final String conditionForSeveral;
 
         Thing(String noun, boolean met) {
+            this(noun, met, null, null);
+        }
+
+        Thing(String noun, boolean met, String conditionForOne, String conditionForSeveral) {
             this.noun = noun;
             this.met = met;
+            this.conditionForOne = conditionForOne;
+            this.conditionForSeveral = conditionForSeveral;
+        }
+
+        private boolean isACancel() {
+            return conditionForOne == null;
         }
     }
 
@@ -62,10 +93,10 @@ public record TransfersLeftBehind(String title, List<String> rides, String closi
                 .map(ride -> ride.route() + ", " + when(ride.departsAt()))
                 .toList();
         String them = one ? "it" : "them";
-        String closing = thing == Thing.VENUE
-                ? "If the venue changes, Schedule Problems will list " + them + " until you change or cancel " + them + "."
-                : (one ? "It stays" : "They stay") + " planned. Schedule Problems will list " + them
-                  + " until you change or cancel " + them + ".";
+        String listed = "Schedule Problems will list " + them + " until you change or cancel " + them + ".";
+        String closing = thing.isACancel()
+                ? (one ? "It stays" : "They stay") + " planned. " + listed
+                : "If " + (one ? thing.conditionForOne : thing.conditionForSeveral) + ", " + listed;
         return new TransfersLeftBehind(title, rides, closing);
     }
 

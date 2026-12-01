@@ -4,6 +4,7 @@ import dev.ted.jittertravel.application.ChangeFlight;
 import dev.ted.jittertravel.application.FlightDetailsView;
 import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.OverlappingLegRefused;
 import dev.ted.jittertravel.domain.*;
 import dev.ted.jittertravel.infrastructure.AeroDataBoxClient;
@@ -22,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Controller
@@ -32,21 +34,44 @@ public class ChangeFlightController {
     private final ChangeFlight changeFlight;
     private final FlightDetailsViewProjector detailsProjector;
     private final AeroDataBoxClient aeroDataBoxClient;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public ChangeFlightController(ChangeFlight changeFlight,
                                   FlightDetailsViewProjector detailsProjector,
                                   AeroDataBoxClient aeroDataBoxClient,
+                                  TransfersByEndpointProjector transfersByEndpoint,
                                   Clock clock) {
         this.changeFlight = changeFlight;
         this.detailsProjector = detailsProjector;
         this.aeroDataBoxClient = aeroDataBoxClient;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
     @ModelAttribute("commonZones")
     public CommonZone[] commonZones() {
         return CommonZone.values();
+    }
+
+    /**
+     * The rides to its departure and from its arrival, which new times could contradict. On every
+     * render of the form (a rejected submit and a lookup included); null when there are none, or the
+     * id is not one.
+     */
+    @ModelAttribute("transfersLeftBehind")
+    public TransfersLeftBehind transfersLeftBehind(@PathVariable("flightId") String flightIdString) {
+        FlightId flightId;
+        try {
+            flightId = FlightId.of(UUID.fromString(flightIdString));
+        } catch (IllegalArgumentException malformedUuid) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.FlightDeparture(flightId), new EndpointSource.FlightArrival(flightId)),
+                        clock.instant()),
+                TransfersLeftBehind.Thing.FLIGHT_TIMES);
     }
 
     @GetMapping("/booked-flights/{flightId}")

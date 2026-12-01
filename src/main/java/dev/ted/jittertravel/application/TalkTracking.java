@@ -36,7 +36,7 @@ import java.util.UUID;
  * captured at the boundary and passed in; this service reads no clock and mints no ids.
  * <p>
  * Note what it does <em>not</em> do: nothing here commits or drops attendance. That an accepted
- * talk means Ted is going, and that a rejected one drops an {@code ACCEPTANCE_REQUIRED}
+ * talk means Ted is going, and that a rejected or withdrawn one drops an {@code ACCEPTANCE_REQUIRED}
  * conference, are folds over these events in the read models — so they replay, and so they
  * reverse if the event is ever superseded.
  */

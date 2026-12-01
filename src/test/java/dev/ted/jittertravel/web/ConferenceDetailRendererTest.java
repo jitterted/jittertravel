@@ -641,6 +641,23 @@ class ConferenceDetailRendererTest {
                           + "Acceptance was the way in, so this one dropped off the calendar.</p>");
     }
 
+    /** A withdrawal is the same: where acceptance was the way in, pulling the talk drops it too. */
+    @Test
+    void aWithdrawalMeansSomethingDifferentWhereAcceptanceWasTheWayIn() {
+        String callForPapers = ConferenceDetailRenderer.render(
+                conference().speaking(SpeakingStatus.WITHDRAWN, false).build(), NOW);
+        String acceptanceRequired = ConferenceDetailRenderer.render(
+                conference().withFormat(ConferenceFormat.ACCEPTANCE_REQUIRED)
+                            .speaking(SpeakingStatus.WITHDRAWN, false).build(), NOW);
+
+        assertThat(callForPapers)
+                .contains("<p class=\"conf-track-note\">"
+                          + "You pulled it. Whether you still attend is a separate question.</p>");
+        assertThat(acceptanceRequired)
+                .contains("<p class=\"conf-track-note\">"
+                          + "Acceptance was the way in, so this one dropped off the calendar.</p>");
+    }
+
     /**
      * The sentence deliberately does not say "say yes below": the answer is an attendance move and
      * lives on the track above, and a spatial instruction would be wrong the moment the grid stacks

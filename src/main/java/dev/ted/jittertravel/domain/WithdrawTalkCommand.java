@@ -12,9 +12,10 @@ import java.util.stream.Stream;
  * withdrawn, already turned down, or only invited — declining an invitation is
  * {@link DeclineConferenceCommand}, on the other axis.
  * <p>
- * <strong>Withdrawing says nothing about attending.</strong> No attendance event is emitted and
- * none is implied: a conference Ted committed to stays committed and simply stops being one he
- * speaks at. Not going is {@link DeclineConferenceCommand}, recorded separately.
+ * <strong>Withdrawing emits no attendance event.</strong> A conference Ted committed to stays
+ * committed and simply stops being one he speaks at, unless acceptance was the way in: there the read
+ * models' fold drops it, as it does a rejection, because a withdrawn talk is no accepted talk (Ted,
+ * 2026-11-30). Not going anywhere else is {@link DeclineConferenceCommand}, recorded separately.
  */
 public record WithdrawTalkCommand(
         ConferenceId conferenceId,

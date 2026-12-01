@@ -42,6 +42,8 @@ import java.util.stream.Stream;
  *       {@code ACCEPTANCE_REQUIRED}: acceptance gated attendance, so there is no going anyway. For
  *       a {@code CALL_FOR_PAPERS} conference the same event leaves it merely watched, with a
  *       decision to make.</li>
+ *   <li>{@link TalkWithdrawn} drops an {@code ACCEPTANCE_REQUIRED} conference too, since a withdrawn
+ *       talk is no accepted one. Anywhere else it moves only the talk.</li>
  *   <li>{@link InvitedToSpeak} commits nothing. An invitation is an offer, and Ted saying yes is a
  *       confirmation carrying {@link AttendanceBasis#SPEAKING_INVITED}.</li>
  * </ul>

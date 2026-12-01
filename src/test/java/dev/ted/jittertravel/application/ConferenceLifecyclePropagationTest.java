@@ -156,6 +156,11 @@ class ConferenceLifecyclePropagationTest {
                         id -> List.of(new TalkAccepted(id, DECIDED_ON),
                                       new TalkWithdrawn(id, DECIDED_ON)),
                         new Showing(AttendanceCommitment.GOING, false)),
+                // Where acceptance was the way in, pulling the talk leaves no accepted one: dropped.
+                new Scenario(TalkWithdrawn.class, ConferenceFormat.ACCEPTANCE_REQUIRED,
+                        id -> List.of(new TalkAccepted(id, DECIDED_ON),
+                                      new TalkWithdrawn(id, DECIDED_ON)),
+                        new Dropped()),
                 // An invitation after a submission, on a speaking confirmation, turns the badge
                 // back ON — without the arm the submission's "no talk yet" still stands.
                 new Scenario(InvitedToSpeak.class, ConferenceFormat.CALL_FOR_PAPERS,

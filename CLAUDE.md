@@ -142,10 +142,11 @@ only because `ConferenceCalendarProjector` has **already collapsed** every specu
 `AttendanceBasis` is read there and discarded rather than carried and stripped. If you ever
 un-collapse that enum — add a value that a viewer could map back to a submission outcome — the
 chip stops being publishable. `GOING` renders no chip, and a declined or organizer-cancelled
-conference leaves the calendar entirely, for everyone. **A conference dropped by a rejection does
-too** (shipped 2026-08-22): where `ConferenceFormat.ACCEPTANCE_REQUIRED` made acceptance the way
-in, a `TalkRejected` removes it from both calendars — it stays only on the OWNER dashboard, behind
-`?dropped=show`.
+conference leaves the calendar entirely, for everyone. **A conference dropped by a rejection or a
+withdrawal does too** (rejection shipped 2026-08-22, withdrawal 2026-11-30): where
+`ConferenceFormat.ACCEPTANCE_REQUIRED` made acceptance the way in, a `TalkRejected` or a
+`TalkWithdrawn` removes it from both calendars — a withdrawn talk is no accepted talk — and it stays
+only on the OWNER dashboard, behind `?dropped=show`.
 
 That **Ted is speaking at a conference** is public as well (shipped 2026-08-22): `speaking` is a
 component of `EntryDetails.PublicConference` and renders as the same "A Ted Talk" badge a gathering

@@ -4,6 +4,8 @@ import dev.ted.jittertravel.domain.AttendanceBasis;
 import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.SpeakingStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -104,7 +106,7 @@ class ConferenceStateTest {
         assertThat(state.speaking()).isFalse();
     }
 
-    /** Pulling a talk moves one axis only. */
+    /** Pulling a talk moves one axis only, where acceptance was not the way in. */
     @Test
     void withdrawingAnAcceptedTalkLeavesHimGoingButNotSpeaking() {
         ConferenceState state = planned().submitted().accepted().withdrawn();
@@ -112,6 +114,20 @@ class ConferenceStateTest {
         assertThat(state.commitment()).isEqualTo(AttendanceCommitment.GOING);
         assertThat(state.speaking()).isFalse();
         assertThat(state.dropped()).isFalse();
+    }
+
+    /**
+     * Where acceptance was the way in, a withdrawn talk is no accepted talk, so there is no going:
+     * the same auto-drop as a rejection (Ted, 2026-11-30), whether it was waiting or accepted.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void withdrawingDropsAConferenceWhereAcceptanceWasRequired(boolean acceptedFirst) {
+        ConferenceState submitted = ConferenceState.planned(ConferenceFormat.ACCEPTANCE_REQUIRED).submitted();
+        ConferenceState state = (acceptedFirst ? submitted.accepted() : submitted).withdrawn();
+
+        assertThat(state.dropped()).isTrue();
+        assertThat(state.speaking()).isFalse();
     }
 
     /** The auto-drop: acceptance was the way in, so a rejection takes the conference with it. */

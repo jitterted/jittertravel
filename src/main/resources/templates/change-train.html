@@ -123,6 +123,8 @@
 
     <h1>Change Train Trip</h1>
 
+    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+
     <!--/* The id is path data, not a form field. ${tripId} is the URI template variable, which
            Thymeleaf merges into the context on its own -- so the action names the trip while no
            hidden input carries it, and a crafted POST has nothing to re-target with. */-->

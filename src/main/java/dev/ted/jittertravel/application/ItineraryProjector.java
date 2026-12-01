@@ -376,8 +376,8 @@ public class ItineraryProjector implements EventStreamConsumer {
 
     /**
      * Moves one conference along its state machine, dropping it from the itinerary the moment it
-     * leaves — a declined conference, and one an {@code ACCEPTANCE_REQUIRED} rejection took with
-     * it. Both already left the calendar; before 2026-09-09 neither left here, so a conference Ted
+     * leaves — a declined conference, and one an {@code ACCEPTANCE_REQUIRED} rejection or
+     * withdrawal took with it. Both already left the calendar; before 2026-09-09 neither left here, so a conference Ted
      * had been rejected from stayed on the family itinerary.
      * <p>
      * An event naming a conference this projector has never seen is ignored, which is the same

@@ -63,9 +63,16 @@ public record ConferenceState(
                                : commitment);
     }
 
-    /** Pulling a talk moves one axis only: a conference Ted committed to stays committed. */
+    /**
+     * Pulling a talk moves one axis only: a conference Ted committed to stays committed. Except where
+     * acceptance was the way in: a withdrawn talk is no accepted talk, so it takes the conference
+     * with it exactly as a rejection does (Ted, 2026-11-30).
+     */
     public ConferenceState withdrawn() {
-        return movedTo(SpeakingStatus.WITHDRAWN, commitment);
+        return movedTo(SpeakingStatus.WITHDRAWN,
+                       format == ConferenceFormat.ACCEPTANCE_REQUIRED
+                               ? AttendanceCommitment.NOT_GOING
+                               : commitment);
     }
 
     /**

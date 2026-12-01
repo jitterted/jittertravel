@@ -7,14 +7,15 @@ one — see "The bug this doc exists because of" at the end.
 The rules themselves live in `ConferenceState` (application), the domain's refusals live on the
 `*Command` records, and what a surface offers lives in `ConferenceActions` (web). This doc is the
 map; where it and the code disagree, the code is right and this file is stale — say so rather than
-fixing one silently.
+fixing one silently. Gaps found in this machine are also listed in `StateMachineGaps.md`.
 
 ## Two axes, and they move independently
 
 A conference has an **attendance** state (`AttendanceCommitment`: is Ted going?) and a **talk** state
 (`SpeakingStatus`: where is his talk?). They are not one lifecycle. `ConferenceState.submitted()`
-and `invited()` both carry the commitment through untouched, and `withdrawn()` does too — so a
-conference Ted has a ticket for is *not* finished moving, and `GOING` is not a terminal state.
+and `invited()` both carry the commitment through untouched, and `withdrawn()` does too everywhere
+but `ACCEPTANCE_REQUIRED` (see the auto-drop below) — so a conference Ted has a ticket for is *not*
+finished moving, and `GOING` is not a terminal state.
 
 The realistic pairs are ordinary, not edge cases:
 
@@ -76,16 +77,18 @@ stateDiagram-v2
     WATCHING --> GOING : TalkAccepted
     WATCHING --> NOT_GOING : ConferenceAttendanceDeclined
     WATCHING --> NOT_GOING : TalkRejected
+    WATCHING --> NOT_GOING : TalkWithdrawn
 
     GOING --> NOT_GOING : ConferenceAttendanceDeclined
     GOING --> NOT_GOING : TalkRejected
+    GOING --> NOT_GOING : TalkWithdrawn
 
     NOT_GOING --> [*]
 
     note right of GOING
         TalkAccepted is the auto-commit.
-        TalkRejected drops it only on
-        ACCEPTANCE_REQUIRED.
+        TalkRejected and TalkWithdrawn
+        drop it only on ACCEPTANCE_REQUIRED.
     end note
 
     note right of NOT_GOING
@@ -110,7 +113,7 @@ events, so they replay and they reverse if the event that produced them is super
 | Coupling | Rule | Why |
 | --- | --- | --- |
 | **Auto-commit** | `TalkAccepted` ⇒ `GOING`, whatever the commitment was | Submitting was already the opt-in; the acceptance completes a decision rather than posing a new one. No confirmation event is written, which is why a conference can be `GOING` with a `null` basis. |
-| **Auto-drop** | `TalkRejected` ⇒ `NOT_GOING`, but **only** on `ACCEPTANCE_REQUIRED` | Where acceptance was the way in there is no going anyway. On every other format the same event leaves the conference exactly as committed as it was, with a decision to make. |
+| **Auto-drop** | `TalkRejected` or `TalkWithdrawn` ⇒ `NOT_GOING`, but **only** on `ACCEPTANCE_REQUIRED` | Where acceptance was the way in there is no going anyway: a rejected talk was not accepted, and a withdrawn one is no longer accepted (the withdrawal half added 2026-11-30, Ted; it had been left out, see `StateMachineGaps.md`). On every other format the same events leave the conference exactly as committed as it was, with a decision to make. |
 | **An invitation commits nothing** | `InvitedToSpeak` leaves the commitment alone | An invitation is an offer. This is the whole difference from an acceptance, and it is what keeps an unanswered invitation off the public calendar. |
 
 **Speaking is derived, never stored** (`ConferenceState.speaking()`): the stream wins wherever it

@@ -3,8 +3,10 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.ChangeHotel;
 import dev.ted.jittertravel.application.HotelDetailsView;
 import dev.ted.jittertravel.application.HotelDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
 import dev.ted.jittertravel.domain.CommonZone;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import dev.ted.jittertravel.domain.InvalidCancelByDate;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Controller
@@ -30,19 +33,40 @@ public class ChangeHotelController {
 
     private final ChangeHotel changeHotel;
     private final HotelDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public ChangeHotelController(ChangeHotel changeHotel,
                                  HotelDetailsViewProjector detailsProjector,
+                                 TransfersByEndpointProjector transfersByEndpoint,
                                  Clock clock) {
         this.changeHotel = changeHotel;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
     @ModelAttribute("commonZones")
     public CommonZone[] commonZones() {
         return CommonZone.values();
+    }
+
+    /**
+     * The rides planned to or from this hotel, which new dates could leave outside its stay. On every
+     * render of the form, a rejected submit included; null when there are none, or the id is not one.
+     */
+    @ModelAttribute("transfersLeftBehind")
+    public TransfersLeftBehind transfersLeftBehind(@PathVariable("hotelBookingId") String hotelBookingIdString) {
+        HotelBookingId hotelBookingId;
+        try {
+            hotelBookingId = HotelBookingId.of(UUID.fromString(hotelBookingIdString));
+        } catch (IllegalArgumentException malformedUuid) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Hotel(hotelBookingId)), clock.instant()),
+                TransfersLeftBehind.Thing.HOTEL_DATES);
     }
 
     @GetMapping("/booked-hotels/{hotelBookingId}")

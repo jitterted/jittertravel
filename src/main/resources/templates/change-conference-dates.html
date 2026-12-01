@@ -93,6 +93,8 @@
              th:text="${conference.cityLine()}">City, Country</div>
     </div>
 
+    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+
     <form th:action="@{|/conferences/${conference.conferenceId().id()}/dates|}"
           th:object="${changeDates}" method="post">
         <!--/* Whole-form failure: the conference went away in another tab. Not a field's fault. */-->

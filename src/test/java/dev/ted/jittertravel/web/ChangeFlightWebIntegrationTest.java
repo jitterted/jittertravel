@@ -3,8 +3,10 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.ChangeFlight;
 import dev.ted.jittertravel.application.FlightDetailsView;
 import dev.ted.jittertravel.application.FlightDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.DepartureNotInFuture;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightNotFound;
 import dev.ted.jittertravel.domain.InvalidDateRange;
@@ -22,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,10 +32,12 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -57,11 +62,40 @@ class ChangeFlightWebIntegrationTest {
     @MockitoBean
     Clock clock;
 
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
     @BeforeEach
     void setUp() {
         given(changeFlight.isReadOnly()).willReturn(false);
         given(clock.instant()).willReturn(Instant.parse("2026-06-01T00:00:00Z"));
         given(clock.getZone()).willReturn(ZoneId.systemDefault());
+    }
+
+    /**
+     * New times can contradict a ride, so the rides meeting either end are listed first: above the
+     * lookup too, since a lookup is how new times usually arrive.
+     */
+    @Test
+    void theRidesMeetingTheFlightAreListedAboveTheLookup() throws Exception {
+        String flightId = UUID.randomUUID().toString();
+        FlightId flight = FlightId.of(UUID.fromString(flightId));
+        given(detailsProjector.findById(any())).willReturn(Optional.of(new FlightDetailsView(flight,
+                "United", "UA100",
+                AirportCode.of("SFO"), ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 1, 9, 0), ZoneId.of("UTC")),
+                AirportCode.of("JFK"), ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 7, 1, 14, 0), ZoneId.of("UTC")))));
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.FlightDeparture(flight), new EndpointSource.FlightArrival(flight))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/booked-flights/" + flightId).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets this flight"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the new times no longer match, Schedule Problems will list it until you change or cancel it.</span>");
+        TransfersLeftBehindTest.assertLineIsAbove(body, "action=\"/booked-flights/" + flightId + "/lookup\"");
     }
 
     @Test

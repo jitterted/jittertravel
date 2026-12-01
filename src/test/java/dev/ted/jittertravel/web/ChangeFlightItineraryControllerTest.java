@@ -7,9 +7,11 @@ import dev.ted.jittertravel.application.FlightDetailsViewProjector;
 import dev.ted.jittertravel.application.FlightItineraryChange;
 import dev.ted.jittertravel.application.ItineraryChangeEvaluation;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.AirportCode;
 import dev.ted.jittertravel.domain.ChangeFlightItineraryCommand;
 import dev.ted.jittertravel.domain.ChangeFlightItineraryContext;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightId;
 import dev.ted.jittertravel.domain.FlightItineraryId;
 import dev.ted.jittertravel.domain.ItineraryChangeKind;
@@ -27,12 +29,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -74,6 +78,9 @@ class ChangeFlightItineraryControllerTest {
     @MockitoBean
     FlightDetailsViewProjector detailsProjector;
 
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
     @BeforeEach
     void he80ppIsBooked() {
         given(itinerariesProjector.findLive(HE80PP)).willReturn(Optional.of(
@@ -83,6 +90,31 @@ class ChangeFlightItineraryControllerTest {
         given(detailsProjector.findById(FRA_SFO)).willReturn(Optional.of(new FlightDetailsView(FRA_SFO,
                 "United Airlines", "UA59", AirportCode.of("FRA"), at(13, 30), AirportCode.of("SFO"),
                 ZonedTimestamp.fromLocal(LocalDateTime.of(2026, 11, 26, 16, 5), ZoneId.of("America/Los_Angeles")))));
+    }
+
+    /** A rebooking can replace the leg a ride meets, so the rides meeting any leg are listed. */
+    @Test
+    void theRidesMeetingAnyLegAreListedAboveTheForm() throws Exception {
+        given(transfersByEndpoint.transfersReferencing(eq(Set.of(
+                new EndpointSource.FlightDeparture(BER_FRA), new EndpointSource.FlightArrival(BER_FRA),
+                new EndpointSource.FlightDeparture(FRA_SFO), new EndpointSource.FlightArrival(FRA_SFO))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri(PATH).exchange().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer meets these flights"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the rebooking replaces the flight it meets, Schedule Problems will list it until you change or cancel it.</span>");
+        TransfersLeftBehindTest.assertLineIsAbove(body, "action=\"" + PATH + "\"");
+    }
+
+    @Test
+    void withNoRidesThereIsNoLine() {
+        assertThat(mockMvc.get().uri(PATH))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
     }
 
     @Test

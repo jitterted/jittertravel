@@ -53,7 +53,7 @@ class ChangeFlightControllerTest {
                                              List<String> fields,
                                              List<String> globalCodes) {
         ChangeFlightController controller =
-                new ChangeFlightController(refusing(refusal), null, null, FIXED_CLOCK);
+                new ChangeFlightController(refusing(refusal), null, null, null, FIXED_CLOCK);
         ChangeFlightRequest request = new ChangeFlightRequest();
         BindingResult bindingResult = new BeanPropertyBindingResult(request, "changeFlight");
 
@@ -96,7 +96,7 @@ class ChangeFlightControllerTest {
     @Test
     void readOnlyModeRedirectsRatherThanReportingAnError() {
         ChangeFlightController controller = new ChangeFlightController(
-                refusing(new ReadOnlyModeException("read-only")), null, null, FIXED_CLOCK);
+                refusing(new ReadOnlyModeException("read-only")), null, null, null, FIXED_CLOCK);
         ChangeFlightRequest request = new ChangeFlightRequest();
         BindingResult bindingResult = new BeanPropertyBindingResult(request, "changeFlight");
 
@@ -124,7 +124,7 @@ class ChangeFlightControllerTest {
 
                     @Override public void changeFlight(UUID commandId, ChangeFlightRequest request, Instant now) {
                     }
-                }, null, null, FIXED_CLOCK);
+                }, null, null, null, FIXED_CLOCK);
         ChangeFlightRequest request = new ChangeFlightRequest();
 
         String view = controller.changeFlightSubmit(UUID.randomUUID().toString(), request,

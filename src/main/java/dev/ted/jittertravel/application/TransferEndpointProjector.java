@@ -14,6 +14,7 @@ import dev.ted.jittertravel.domain.ConferenceDatesChanged;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.TalkRejected;
+import dev.ted.jittertravel.domain.TalkWithdrawn;
 import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.GatheringPlanned;
@@ -142,15 +143,18 @@ public class TransferEndpointProjector implements EventStreamConsumer {
                         e.startDate(), e.endDate());
                 // The organizers called it off: there is no venue to ride to.
                 case ConferenceCancelled e -> forgetConference(e.conferenceId());
-                // Only these two can drop a conference, and ConferenceState alone says whether
+                // Only these three can drop a conference, and ConferenceState alone says whether
                 // they did — a conference Ted is no longer going to stops being offered exactly
                 // when it leaves the schedule. The other talk and attendance events cannot change
-                // that (a rejection drops by the format alone, a decline always does), so unlike
-                // ScheduleGapProjector this does not fold them: here they would be dead weight.
+                // that (a rejection or a withdrawal drops by the format alone, a decline always
+                // does), so unlike ScheduleGapProjector this does not fold them: here they would be
+                // dead weight.
                 case ConferenceAttendanceDeclined e ->
                         moveConference(e.conferenceId(), ConferenceState::declined);
                 case TalkRejected e ->
                         moveConference(e.conferenceId(), ConferenceState::rejected);
+                case TalkWithdrawn e ->
+                        moveConference(e.conferenceId(), ConferenceState::withdrawn);
                 case PrivateEventPlanned e -> trackPrivateEvent(new TrackedPrivateEvent(
                         e.privateEventId(), e.venueName(), e.location(), e.startsAt(), e.endsAt()));
                 // An amendment of an existing event, never a new one: it replaces the city the

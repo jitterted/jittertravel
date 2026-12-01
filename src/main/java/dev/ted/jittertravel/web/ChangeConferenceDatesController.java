@@ -5,8 +5,10 @@ import dev.ted.jittertravel.application.ChangeConferenceDates;
 import dev.ted.jittertravel.application.ConferenceDetailView;
 import dev.ted.jittertravel.application.ConferenceProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.InvalidDateRange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +20,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -38,11 +42,35 @@ public class ChangeConferenceDatesController {
 
     private final ChangeConferenceDates changeConferenceDates;
     private final ConferenceProjector projector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
+    private final Clock clock;
 
     public ChangeConferenceDatesController(ChangeConferenceDates changeConferenceDates,
-                                           ConferenceProjector projector) {
+                                           ConferenceProjector projector,
+                                           TransfersByEndpointProjector transfersByEndpoint,
+                                           Clock clock) {
         this.changeConferenceDates = changeConferenceDates;
         this.projector = projector;
+        this.transfersByEndpoint = transfersByEndpoint;
+        this.clock = clock;
+    }
+
+    /**
+     * The rides planned to or from this conference, which new dates could leave outside it. On every
+     * render of the form, a rejected submit included; null when there are none, or the id is not one.
+     */
+    @ModelAttribute("transfersLeftBehind")
+    public TransfersLeftBehind transfersLeftBehind(@PathVariable("conferenceId") String conferenceIdString) {
+        ConferenceId conferenceId;
+        try {
+            conferenceId = ConferenceId.of(UUID.fromString(conferenceIdString));
+        } catch (IllegalArgumentException malformedUuid) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.Conference(conferenceId)), clock.instant()),
+                TransfersLeftBehind.Thing.CONFERENCE_DATES);
     }
 
     @GetMapping("/conferences/{conferenceId}/dates")

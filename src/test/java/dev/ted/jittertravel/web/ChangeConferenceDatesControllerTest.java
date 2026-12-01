@@ -4,10 +4,12 @@ import dev.ted.jittertravel.application.AttendanceCommitment;
 import dev.ted.jittertravel.application.ChangeConferenceDates;
 import dev.ted.jittertravel.application.ConferenceDetailView;
 import dev.ted.jittertravel.application.ConferenceProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.ConferenceNotFound;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.InvalidDateRange;
 import dev.ted.jittertravel.domain.SpeakingStatus;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -16,17 +18,21 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
@@ -39,6 +45,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  */
 @Tag("spring")
 @WebMvcTest(ChangeConferenceDatesController.class)
+@Import(WebTodayTestConfig.class)
 @WithMockUser(roles = "OWNER")
 class ChangeConferenceDatesControllerTest {
 
@@ -52,6 +59,39 @@ class ChangeConferenceDatesControllerTest {
 
     @MockitoBean
     ConferenceProjector projector;
+
+    @MockitoBean
+    TransfersByEndpointProjector transfersByEndpoint;
+
+    /** New dates can leave a ride outside the conference, so the rides to and from it are listed. */
+    @Test
+    void theRidesToTheConferenceAreListedAboveTheForm() throws Exception {
+        UUID conferenceId = UUID.randomUUID();
+        given(projector.detailById(any())).willReturn(Optional.of(devNexus(conferenceId)));
+        given(transfersByEndpoint.transfersReferencing(
+                eq(Set.of(new EndpointSource.Conference(ConferenceId.of(conferenceId)))), any()))
+                .willReturn(TransfersLeftBehindTest.oneRideTo());
+
+        String body = mockMvc.get().uri("/conferences/" + conferenceId + "/dates").exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .contains(TransfersLeftBehindTest.title("1 ground transfer goes to this conference"))
+                .contains(TransfersLeftBehindTest.ONE_RIDE_LINE)
+                .contains("<span>If the new dates no longer match, Schedule Problems will list it until you change or cancel it.</span>");
+        TransfersLeftBehindTest.assertLineIsAbove(body, "action=\"/conferences/" + conferenceId + "/dates\"");
+    }
+
+    @Test
+    void withNoRidesThereIsNoLine() {
+        UUID conferenceId = UUID.randomUUID();
+        given(projector.detailById(any())).willReturn(Optional.of(devNexus(conferenceId)));
+
+        assertThat(mockMvc.get().uri("/conferences/" + conferenceId + "/dates"))
+                .hasStatusOk()
+                .bodyText()
+                .doesNotContain(TransfersLeftBehindTest.NO_LINE);
+    }
 
     private static ConferenceDetailView devNexus(UUID conferenceId) {
         return devNexus(conferenceId, AttendanceCommitment.WATCHING);

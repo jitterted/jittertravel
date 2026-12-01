@@ -3,6 +3,8 @@ package dev.ted.jittertravel.web;
 import dev.ted.jittertravel.application.ChangeTrain;
 import dev.ted.jittertravel.application.TrainDetailsView;
 import dev.ted.jittertravel.application.TrainDetailsViewProjector;
+import dev.ted.jittertravel.application.TransfersByEndpointProjector;
+import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.OverlappingLegRefused;
 import dev.ted.jittertravel.domain.CommonZone;
 import dev.ted.jittertravel.domain.DepartureNotInFuture;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Controller
@@ -29,19 +32,41 @@ public class ChangeTrainController {
 
     private final ChangeTrain changeTrain;
     private final TrainDetailsViewProjector detailsProjector;
+    private final TransfersByEndpointProjector transfersByEndpoint;
     private final Clock clock;
 
     public ChangeTrainController(ChangeTrain changeTrain,
                                  TrainDetailsViewProjector detailsProjector,
+                                 TransfersByEndpointProjector transfersByEndpoint,
                                  Clock clock) {
         this.changeTrain = changeTrain;
         this.detailsProjector = detailsProjector;
+        this.transfersByEndpoint = transfersByEndpoint;
         this.clock = clock;
     }
 
     @ModelAttribute("commonZones")
     public CommonZone[] commonZones() {
         return CommonZone.values();
+    }
+
+    /**
+     * The rides to its departure and from its arrival, which new times could contradict. On every
+     * render of the form, a rejected submit included; null when there are none, or the id is not one.
+     */
+    @ModelAttribute("transfersLeftBehind")
+    public TransfersLeftBehind transfersLeftBehind(@PathVariable("tripId") String tripIdString) {
+        TrainTripId tripId;
+        try {
+            tripId = TrainTripId.of(UUID.fromString(tripIdString));
+        } catch (IllegalArgumentException malformedUuid) {
+            return null;
+        }
+        return TransfersLeftBehind.of(
+                transfersByEndpoint.transfersReferencing(
+                        Set.of(new EndpointSource.TrainDeparture(tripId), new EndpointSource.TrainArrival(tripId)),
+                        clock.instant()),
+                TransfersLeftBehind.Thing.TRAIN_TIMES);
     }
 
     @GetMapping("/booked-trains/{tripId}")

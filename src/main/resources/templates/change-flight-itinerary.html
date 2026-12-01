@@ -113,6 +113,8 @@
         </table>
     </th:block>
 
+    <div th:replace="~{fragments/transfers-left-behind :: transfersLeftBehind}"></div>
+
     <form th:action="@{|/booked-itineraries/${itinerary.itineraryId().id()}/change|}" th:object="${change}" method="post">
         <!--/* No default and no browser `required`: the email cannot tell who changed it, and a
                blank choice is reported with everything else (CLAUDE.md, rejected forms). */-->

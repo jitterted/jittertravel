@@ -210,7 +210,7 @@ public class ConferenceDetailRenderer {
      * and the badge is the only mark on this page that is not restated in the column.
      * <p>
      * The kind line stays even though the CFP track largely implies it, because
-     * {@code ACCEPTANCE_REQUIRED} is a fact nothing else on the page states until a rejection makes
+     * {@code ACCEPTANCE_REQUIRED} is a fact nothing else on the page states until a rejection or a withdrawal makes
      * it visible — and by then it is too late to be useful.
      */
     private static DomContent header(ConferenceDetailView conference) {
@@ -326,7 +326,7 @@ public class ConferenceDetailRenderer {
      * ({@code docs/ConferenceDetailAndChangePlan.md} Q3). Past tense, because the fact is: a
      * decline is a later fact about the same conference, not an erasure of the earlier one.
      * <p>
-     * This is <strong>not</strong> "why did it drop out" — a rejection that took an
+     * This is <strong>not</strong> "why did it drop out" — a rejection or withdrawal that took an
      * {@code ACCEPTANCE_REQUIRED} conference with it is the talk track's sentence, and repeating it
      * here would be the page saying one thing twice. A conference declined while merely watched has
      * no basis and says nothing.
@@ -390,12 +390,15 @@ public class ConferenceDetailRenderer {
                     : "No talk submitted, and no invitation.";
             case SUBMITTED -> "Waiting to hear. The organizers hold this one.";
             case ACCEPTED -> "You are speaking, and that is what commits you to going.";
-            // The one place the format changes what an outcome means, so it is said rather than
-            // left to be inferred from whether the conference is still on the calendar.
+            // The two places the format changes what an outcome means, so it is said rather than
+            // left to be inferred from whether the conference is still on the calendar. A
+            // withdrawal drops it just as a rejection does where acceptance was the way in.
             case REJECTED -> conference.format() == ConferenceFormat.ACCEPTANCE_REQUIRED
                     ? "Acceptance was the way in, so this one dropped off the calendar."
                     : "Going is still a decision to make.";
-            case WITHDRAWN -> "You pulled it. Whether you still attend is a separate question.";
+            case WITHDRAWN -> conference.format() == ConferenceFormat.ACCEPTANCE_REQUIRED
+                    ? "Acceptance was the way in, so this one dropped off the calendar."
+                    : "You pulled it. Whether you still attend is a separate question.";
             // Answering it is an attendance move, so it is offered on the track above rather than
             // here — this sentence deliberately does not say "say yes below".
             case INVITED -> conference.commitment() == AttendanceCommitment.GOING

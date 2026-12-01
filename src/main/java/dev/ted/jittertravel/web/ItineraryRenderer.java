@@ -123,12 +123,18 @@ public class ItineraryRenderer {
     public static String render(List<ItineraryDay> days, LocalDate prevDate, LocalDate nextDate,
                                 LocalDate today, Optional<LocalDate> nextEntryDate,
                                 boolean isOwner, ZoneDisplay zoneDisplay) {
-        return render(days, prevDate, nextDate, today, nextEntryDate, isOwner, zoneDisplay, Optional.empty());
+        return render(days, prevDate, nextDate, today, nextEntryDate, isOwner, zoneDisplay, List.of(),
+                Optional.empty());
     }
 
+    /**
+     * As above, with the ride ends the schedule reports as no longer valid (mockup M3): each is drawn
+     * as a strip on its own ride's card, so an end whose ride is not on these days is never drawn.
+     */
     static String render(List<ItineraryDay> days, LocalDate prevDate, LocalDate nextDate,
                          LocalDate today, Optional<LocalDate> nextEntryDate,
-                         boolean isOwner, ZoneDisplay zoneDisplay, Optional<KeptRide> kept) {
+                         boolean isOwner, ZoneDisplay zoneDisplay,
+                         List<OutdatedTransferEndpoint> outdatedEnds, Optional<KeptRide> kept) {
         return "<!DOCTYPE html>\n" + BrowserZoneScript.markRoot(html(
                 Page.head("Itinerary", CSS + KeptNote.CSS),
                 body(
@@ -140,7 +146,8 @@ public class ItineraryRenderer {
                                 renderDateNav(days, prevDate, nextDate, today, nextEntryDate),
                                 div().withClass("itinerary-grid").with(
                                         days.stream()
-                                                .map(day -> renderDay(day, isOwner, windowStart(days), kept))
+                                                .map(day -> renderDay(day, isOwner, windowStart(days),
+                                                        outdatedEnds, kept))
                                                 .toList()
                                 )
                         ),
@@ -186,7 +193,7 @@ public class ItineraryRenderer {
     }
 
     private static DivTag renderDay(ItineraryDay day, boolean isOwner, LocalDate windowStart,
-                                    Optional<KeptRide> kept) {
+                                    List<OutdatedTransferEndpoint> outdatedEnds, Optional<KeptRide> kept) {
         DivTag dayDiv = div(
                 div(day.date().format(DAY_HEADER_FMT)).withClass("day-header")
         );
@@ -196,7 +203,7 @@ public class ItineraryRenderer {
             dayDiv.with(renderWhereabouts(day, isOwner, windowStart));
         } else {
             day.entries().stream()
-                    .map(entry -> renderEntry(entry, isOwner, windowStart, day.outdatedTransferEnds(), kept))
+                    .map(entry -> renderEntry(entry, isOwner, windowStart, outdatedEnds, kept))
                     .forEach(dayDiv::with);
         }
         return dayDiv;

@@ -1,8 +1,6 @@
 package dev.ted.jittertravel.web;
 
-import dev.ted.jittertravel.application.GroundTransferItineraryEntry;
 import dev.ted.jittertravel.application.ItineraryDay;
-import dev.ted.jittertravel.application.ItineraryEntry;
 import dev.ted.jittertravel.application.ItineraryProjector;
 import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleGapProjector;
@@ -28,9 +26,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Controller
 public class ItineraryController {
@@ -73,34 +69,27 @@ public class ItineraryController {
                 .map(OutdatedTransferEndpoint.class::cast)
                 .toList();
         List<ItineraryDay> days = List.of(
-                dayFor(date, outdatedEnds),
-                dayFor(date.plusDays(1), outdatedEnds),
-                dayFor(date.plusDays(2), outdatedEnds)
+                dayFor(date),
+                dayFor(date.plusDays(1)),
+                dayFor(date.plusDays(2))
         );
         // Past the three days on screen: an entry inside them is already visible.
         Optional<LocalDate> nextEntryDate = itineraryProjector.firstEntryDateOnOrAfter(date.plusDays(3));
+        // Composed here, a layer above the two read models (R12); the renderer puts each end on
+        // its own ride's card, so an end whose ride is not on these days is simply never drawn.
         String html = ItineraryRenderer.render(days, date.minusDays(1), date.plusDays(1), today,
-                nextEntryDate, isOwner, zoneDisplay, keptRide(model));
+                nextEntryDate, isOwner, zoneDisplay, outdatedEnds, keptRide(model));
         return ResponseEntity.ok()
                 .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
                 .body(html);
     }
 
-    private ItineraryDay dayFor(LocalDate date, List<OutdatedTransferEndpoint> outdatedEnds) {
-        List<ItineraryEntry> entries = itineraryProjector.entriesForDate(date);
-        Set<GroundTransferId> ridesThatDay = entries.stream()
-                .filter(GroundTransferItineraryEntry.class::isInstance)
-                .map(GroundTransferItineraryEntry.class::cast)
-                .map(GroundTransferItineraryEntry::groundTransferId)
-                .collect(Collectors.toSet());
+    private ItineraryDay dayFor(LocalDate date) {
         return new ItineraryDay(date,
-                entries,
+                itineraryProjector.entriesForDate(date),
                 itineraryProjector.ongoingStayOn(date),
                 scheduleGapProjector.missingHotelOn(date),
-                scheduleGapProjector.atHomeOn(date),
-                outdatedEnds.stream()
-                        .filter(outdated -> ridesThatDay.contains(outdated.groundTransferId()))
-                        .toList());
+                scheduleGapProjector.atHomeOn(date));
     }
 
     /**

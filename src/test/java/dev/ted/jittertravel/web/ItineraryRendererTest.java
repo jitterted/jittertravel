@@ -1131,7 +1131,7 @@ class ItineraryRendererTest {
         String kept = "Kept DEN → Marriott Lone Tree, Mon, Jun 1, 12:00 PM, with Flight UA 100 arriving 8:00 AM.";
 
         String html = ItineraryRenderer.render(threeDays(List.of(groundTransfer()), List.of(), List.of()),
-                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(),
+                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(), List.of(),
                 Optional.of(new ItineraryRenderer.KeptRide(TRANSFER_ID, kept)));
 
         assertThat(html)
@@ -1141,7 +1141,7 @@ class ItineraryRendererTest {
     @Test
     void theKeptLineIsNotDrawnOnAnotherRide() {
         String html = ItineraryRenderer.render(threeDays(List.of(groundTransfer()), List.of(), List.of()),
-                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(),
+                MAY_31, JUN_2, JUN_1, Optional.empty(), true, ZoneDisplay.entryOnly(), List.of(),
                 Optional.of(new ItineraryRenderer.KeptRide(
                         GroundTransferId.of(UUID.fromString("99999999-2222-3333-4444-555555555555")), "Kept a ride")));
 
@@ -1152,11 +1152,9 @@ class ItineraryRendererTest {
     // --- Helpers ---
 
     private static String renderWithOutdatedEnds(boolean isOwner, OutdatedTransferEndpoint... outdatedEnds) {
-        return render(List.of(new ItineraryDay(JUN_1, List.of(groundTransfer()), Optional.empty(), Optional.empty(),
-                                      false, List.of(outdatedEnds)),
-                              new ItineraryDay(JUN_2, List.of()),
-                              new ItineraryDay(JUN_3, List.of())),
-                MAY_31, JUN_2, JUN_1, isOwner);
+        return ItineraryRenderer.render(threeDays(List.of(groundTransfer()), List.of(), List.of()),
+                MAY_31, JUN_2, JUN_1, Optional.empty(), isOwner, ZoneDisplay.entryOnly(),
+                List.of(outdatedEnds), Optional.empty());
     }
 
     private static OutdatedTransferEndpoint hotelCancelled() {

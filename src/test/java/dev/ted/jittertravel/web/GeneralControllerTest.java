@@ -187,6 +187,30 @@ class GeneralControllerTest {
     }
 
     @Test
+    void hotelEmailsCardCountsTheWaitingEmails() {
+        given(persister.countPendingCommands()).willReturn(0);
+        given(scheduleGapProjector.problems(any())).willReturn(List.of());
+        given(hotelEmailsProjector.waitingCount()).willReturn(2);
+
+        assertThat(mockMvc.get().uri("/"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<span class=\"nav-card-sub\">2 to account for</span>");
+    }
+
+    @Test
+    void hotelEmailsCardSaysAllAccountedForWhenNoneWait() {
+        given(persister.countPendingCommands()).willReturn(0);
+        given(scheduleGapProjector.problems(any())).willReturn(List.of());
+        given(hotelEmailsProjector.waitingCount()).willReturn(0);
+
+        assertThat(mockMvc.get().uri("/"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<span class=\"nav-card-sub\">All accounted for</span>");
+    }
+
+    @Test
     void scheduleProblemsCardUsesSingularForOneProblem() {
         given(persister.countPendingCommands()).willReturn(0);
         given(scheduleGapProjector.problems(any())).willReturn(problems(1));

@@ -1,6 +1,8 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelBooking;
+import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
@@ -455,6 +457,70 @@ class BookHotelWebIntegrationTest {
                 .contains("value=\"2026-12-03T18:00\"")
                 .as("The address whole, in the paste box, waiting for Parse")
                 .contains(">1200 Harbor View Road, Lindenfeld, CA 92000 United States</textarea>");
+    }
+
+    /**
+     * A refusal must not lose the email: without the banner and the hidden id, the corrected
+     * resubmit would book the stay and silently leave the email unlinked.
+     */
+    @Test
+    void aRefusedFormRecordedFromAnEmailKeepsItsEmail() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+        willThrow(new CheckInNotInFuture("Check-in must be in the future"))
+                .given(hotelBooking).bookHotel(any(), any());
+
+        assertThat(mockMvc.post().uri("/book-hotel")
+                .with(csrf())
+                .param("bookingEmailId", HotelEmailFixtures.IHG_EMAIL.id().toString())
+                .param("hotelBookingId", "550e8400-e29b-41d4-a716-446655440000")
+                .param("hotelName", "Holiday Inn Lindenfeld - Bayside")
+                .param("city", "Lindenfeld")
+                .param("country", "US")
+                .param("checkIn", "2025-12-09T15:00")
+                .param("checkOut", "2025-12-11T11:00")
+                .param("bookingIntent", "FINAL"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<strong>Filled in from the IHG email: Holiday Inn Lindenfeld - Bayside</strong>")
+                .contains("<input type=\"hidden\" name=\"bookingEmailId\" value=\"" + HotelEmailFixtures.IHG_EMAIL.id() + "\"/>");
+    }
+
+    @Test
+    void aFormWithABlankDateRecordedFromAnEmailKeepsItsEmail() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.post().uri("/book-hotel")
+                .with(csrf())
+                .param("bookingEmailId", HotelEmailFixtures.IHG_EMAIL.id().toString())
+                .param("hotelBookingId", "550e8400-e29b-41d4-a716-446655440000")
+                .param("hotelName", "Holiday Inn Lindenfeld - Bayside")
+                .param("checkIn", "")
+                .param("checkOut", "2026-12-11T11:00")
+                .param("bookingIntent", "FINAL"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<input type=\"hidden\" name=\"bookingEmailId\" value=\"" + HotelEmailFixtures.IHG_EMAIL.id() + "\"/>");
+    }
+
+    @Test
+    void anEmailThatStatesNoTimesGetsTheFormsUsualOnes() {
+        HotelEmailView ihg = HotelEmailFixtures.ihgWaiting();
+        HotelConfirmationRead read = ihg.confirmation();
+        HotelEmailView noTimes = new HotelEmailView(ihg.bookingEmailId(), ihg.senderName(), ihg.senderAddress(),
+                ihg.subject(), ihg.receivedAt(),
+                new HotelConfirmationRead(read.bookingEmailId(), read.sender(), read.hotelName(), read.address(),
+                        read.checkIn(), read.checkOut(), null, null, read.confirmationNumber(), null),
+                ihg.outcome());
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL)).willReturn(Optional.of(noTimes));
+
+        assertThat(mockMvc.get().uri("/book-hotel?email=" + HotelEmailFixtures.IHG_EMAIL.id()))
+                .hasStatusOk()
+                .bodyText()
+                .as("Check-in 15:00 and check-out 11:00, as on any new stay")
+                .contains("value=\"2026-12-09T15:00\"")
+                .contains("value=\"2026-12-11T11:00\"");
     }
 
     @Test

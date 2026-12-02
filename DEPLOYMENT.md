@@ -168,6 +168,11 @@ you do not set it.
 
 ### Application secrets (set by hand — private)
 
+> **After adding or changing one, redeploy from the Railway dashboard and confirm it took.** On
+> 2026-12-01 `JITTERTRAVEL_GMAIL_ACCOUNT` was set before a push, and the push's deploy came up
+> without it; only a manual redeploy applied it (probably because Railway stages a variable edit
+> until it is deployed from the dashboard; not verified).
+
 | Variable | Required | Secret | Notes |
 |---|---|---|---|
 | `TED_PASSWORD` | ✅ | **yes** | Login password for the `ted` user. **App fails to start if unset.** |

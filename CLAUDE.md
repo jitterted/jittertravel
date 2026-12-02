@@ -891,6 +891,14 @@ them is safe: a variable bound with no default (`TED_PASSWORD`, `FAMILY_PASSWORD
 survives — while one with an empty default (`CALENDAR_FEED_TOKEN`) starts happily with the feature
 silently off. Prefer the fail-fast form for anything whose absence is a bug rather than a choice.
 
+**Setting a variable in the dashboard is not enough by itself — check it reached the running app**
+(Ted, 2026-12-01). `JITTERTRAVEL_GMAIL_ACCOUNT` was set in Railway before the push, yet the push's
+deploy came up without it, and only a manual redeploy in Railway picked it up. The likely cause is
+that Railway stages a variable edit until it is deployed from the dashboard, and a git-triggered
+deploy does not apply staged edits; that is unverified. So a box for a new variable ends with
+**redeploy from Railway and confirm** — on the Settings page where it is listed there, otherwise on
+the feature itself. An empty-default variable is the one this bites, since nothing fails.
+
 ## Testing
 
 ### Test double terminology

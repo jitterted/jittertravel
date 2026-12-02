@@ -223,6 +223,10 @@ public class HotelBookingDetailsRenderer {
      * {@code ?authuser=} names the account by address, so the link opens the right mailbox whatever
      * order the browser signed in to its accounts; {@code u/1} worked on Ted's Mac only by that order
      * (2026-12-01). The search is by the original {@code Message-ID}, brackets dropped.
+     * <p>
+     * It lands on the one-result search, not the email: opening the email itself needs Gmail's own
+     * id for it (the {@code FMfcgz…} at the end of Gmail's URL), which nothing a forward carries can
+     * give, and which only the Gmail API could look up, an inbox credential D2 rules out.
      */
     static String gmailUrl(EmailMessageId messageId, String gmailAccount) {
         String id = messageId.value().replaceAll("^<|>$", "");

@@ -38,6 +38,11 @@ that question is the only thing this file is for.
 configured instance needs lives in `DEPLOYMENT.md`'s variable table, which stays true forever; a box
 here stops being true the moment it is done, which is why it goes.
 
+**A new variable's box ends with "redeploy from Railway, then confirm it took"** (2026-12-01):
+`JITTERTRAVEL_GMAIL_ACCOUNT` was set before the push and the push's deploy still came up without
+it; only a manual redeploy in Railway applied it. See CLAUDE.md, "Setting a variable in the
+dashboard is not enough by itself".
+
 **A pushed-but-open box is the dangerous state**, so prefer doing the manual step *first*: a
 variable set before the deploy is inert, while a deploy that arrives before its variable fails its
 health check at best and comes up misconfigured at worst.

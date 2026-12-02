@@ -322,6 +322,31 @@ through the mechanism the feature exists to provide, each tested against a redac
    every backup. No Gmail link opened the email on the iPad, so the iPad path is Copy, then the
    Gmail app's search; the link serves the Mac, where booking management mostly happens.
 2. The two problems: an unhandled email (D7) and a cancellation for a stay still booked (D8).
+   **Decided 2026-12-02 (Ted), before building:**
+   - **"Link" is renamed "Match with stay"** everywhere ("link" was ambiguous): the button on
+     `/hotel-emails`, the page title "Match with which stay?", its per-stay **Match** button, and
+     "matched" in place of "linked" in the words. Code and events keep their names for now
+     (`BookingEmailLinked` is stored, so renaming it is a migration and not worth one).
+   - **D8 needs a cancellation handler first, built from a real email.** No handler reads a
+     cancellation today, so one would arrive Not recognised. Ted is cancelling a Marriott stay;
+     its cancellation email is the sample. A cancellation is its own event beside
+     `HotelConfirmationRead` (name to settle when the email is seen), carrying the confirmation
+     number.
+   - **Read again.** A Not recognised email's stored text (D13) is re-read by today's handlers
+     when Ted clicks **Read again** on its row (on the sub-line beside "Get the prompt", so the row
+     keeps three actions). Recognised, it gains its reading; still not, nothing is recorded. Not
+     automatic at boot: that would write to the log during startup for little gain.
+   - **D8's shape: the problem, with a one-click fix that cancels and matches together.** A
+     cancellation is matched with its stay **by confirmation number**, never by Ted's pick, which
+     removes the Potsdam/Mannheim risk. While that stay is still booked, `/schedule-problems` shows
+     "Cancelled by email but still booked here" and the email's row on `/hotel-emails` offers the
+     same **Cancel this stay** link. It opens the stay's Cancel page with the reason filled in
+     ("Cancelled by email from Marriott"); the red Cancel button there cancels the stay and matches
+     the email with it in one submit. Never cancelled automatically: Cancel Hotel has no in-app
+     undo, and D15 keeps every write behind Ted's click.
+   - Still to decide, one at a time: when a waiting email becomes a D7 problem; whether a
+     recognised one is also drawn on the problem calendar; whether a waiting email for a stay that
+     is over stays a problem. Mockup: `docs/mockups/BookingEmailProblems.html`.
 3. The reminder email to Ted (D7), its wording approved first.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
    with the first one.

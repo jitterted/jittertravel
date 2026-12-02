@@ -892,6 +892,13 @@ error lands. A UI item that is waiting on a trigger stays in **Deferred**.
       others. A test that every `Marker` has its rule would have caught it and would catch the next
       one; `cssModifier()` makes that a loop over `Marker.values()`.
 
+- [ ] **Make the top nav bar say when something needs attention.** Ted, 2026-12-02: he rarely
+      opens the home page; he lives on `/calendar` and moves around with the nav bar
+      (`Page.viewNav`). So the home page's amber cards (schedule problems, hotel emails waiting) are
+      the one place those counts show, and he mostly doesn't see them. An idea to design, not yet
+      decided: counts or a warning state on the nav bar's own links. `/hotel-emails` also has no nav
+      bar link at all today. Needs a mockup first; it touches every view page.
+
 **Use the `modern-web-guidance` skill before writing CSS for any of these.** `/booked-flights` was
 redone with it on 2026-10-08 (`ed28779`, `eb0c47f`), and it is the worked example for the first item.
 

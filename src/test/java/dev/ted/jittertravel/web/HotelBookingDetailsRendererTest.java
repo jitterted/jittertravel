@@ -42,9 +42,11 @@ class HotelBookingDetailsRendererTest {
                 .as("Times in the hotel's zone, which is named")
                 .contains("<dd>Wed, Dec 9, 2026, 3:00 PM <span class=\"details-zone\">PST</span></dd>")
                 .contains("<dd>until Thu, Dec 3, 6:00 PM</dd>")
-                .contains("<div class=\"details-actions\"><a href=\"/booked-hotels/33333333-3333-3333-3333-333333333333\" "
-                          + "class=\"details-edit\">Edit</a><a href=\"/booked-hotels/33333333-3333-3333-3333-333333333333/cancel\" "
-                          + "class=\"details-cancel\">Cancel</a></div>")
+                .as("The actions name the booking, so Cancel cannot read as 'close this page'")
+                .containsPattern("<a href=\"/booked-hotels/33333333-3333-3333-3333-333333333333\" class=\"details-edit\">"
+                                 + "<svg [^>]*>.*?</svg>Edit booking</a>")
+                .containsPattern("<a href=\"/booked-hotels/33333333-3333-3333-3333-333333333333/cancel\" class=\"details-cancel\">"
+                                 + "<svg [^>]*>.*?</svg>Cancel booking</a>")
                 .as("Nothing linked, so nothing from an email: absent, not empty")
                 .doesNotContain("<dt>Total</dt>")
                 .doesNotContain("<dt>Confirmation</dt>")

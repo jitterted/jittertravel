@@ -67,8 +67,9 @@ public class HotelBookingDetailsRenderer {
                 margin-left: 0.4rem;
             }
             .details-copied { color: #166534; font-size: 0.85rem; margin-left: 0.4rem; }
-            .details-actions { display: flex; gap: 1rem; align-items: baseline; margin-bottom: 1.25rem; }
-            .details-actions a { text-decoration: none; }
+            .details-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; margin-bottom: 1.25rem; }
+            .details-actions a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-weight: 600; }
+            .details-actions svg { width: 1.1em; height: 1.1em; flex: none; }
             .details-edit { color: var(--accent-color); }
             .details-cancel { color: #b00; }
             .details-emails-title { font-size: 1.05rem; margin: 0 0 0.5rem; }
@@ -200,8 +201,10 @@ public class HotelBookingDetailsRenderer {
 
     private static DomContent actions(HotelBookingDetailsView stay) {
         String base = "/booked-hotels/" + stay.hotelBookingId().id();
-        return div(a("Edit").withHref(base).withClass("details-edit"),
-                a("Cancel").withHref(base + "/cancel").withClass("details-cancel"))
+        // Icon and words both (Ted, 2026-12-01): a bare "Cancel" on a page of its own read as "close
+        // this page". The words name the booking; the icons mean what they mean app-wide.
+        return div(a(ActionIcons.pencil(), text("Edit booking")).withHref(base).withClass("details-edit"),
+                a(ActionIcons.bin(), text("Cancel booking")).withHref(base + "/cancel").withClass("details-cancel"))
                 .withClass("details-actions");
     }
 

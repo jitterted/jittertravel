@@ -33,4 +33,17 @@ final class ActionIcons {
     static DomContent cancelBin(String href, String label) {
         return a(rawHtml(TRASH_SVG)).withClass("cancel-bin").withHref(href).withTitle(label);
     }
+
+    /**
+     * The pencil glyph alone, for a link that also says its action in words ("Edit booking" on a
+     * hotel's details page, where a bare "Cancel" read as "close this page"). Same glyph, same meaning.
+     */
+    static DomContent pencil() {
+        return rawHtml(PENCIL_SVG);
+    }
+
+    /** The bin glyph alone, for a link that also says its action in words. */
+    static DomContent bin() {
+        return rawHtml(TRASH_SVG);
+    }
 }

@@ -221,11 +221,11 @@ public class BookHotelController {
             hotelEmails.link(UUID.randomUUID(), email.bookingEmailId(),
                     HotelBookingId.of(UUID.fromString(request.hotelBookingId())), Instant.now(clock));
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
-                    "Recorded " + request.hotelName() + " and linked the " + sender + " email to it.");
+                    "Recorded " + request.hotelName() + " and matched the " + sender + " email with it.");
         } catch (BookingEmailNotWaiting | HotelBookingNotFound | ReadOnlyModeException notLinked) {
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
                     "Recorded " + request.hotelName() + ". The " + sender
-                    + " email was not linked to it: " + notLinked.getMessage());
+                    + " email was not matched with it: " + notLinked.getMessage());
         }
         return "redirect:" + HotelEmailsController.PAGE;
     }

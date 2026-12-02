@@ -11,8 +11,8 @@ import java.util.Set;
 import static j2html.TagCreator.*;
 
 /**
- * {@code /hotel-emails}: every forwarded hotel email waiting to be accounted for, each with Link,
- * Record as new and Dismiss; or, under All, every email with what was done with it. Drawn from the
+ * {@code /hotel-emails}: every forwarded hotel email waiting to be accounted for, each with Match with
+ * stay ("Link" until 2026-12-02: Ted found it ambiguous), Record as new and Dismiss; or, under All, every email with what was done with it. Drawn from the
  * approved mockup, {@code docs/mockups/BookingEmailList.html} (D1 A, D2 A, D4 A).
  * <p>
  * <strong>The three actions are links, in the same place on every waiting row</strong>, recognised
@@ -38,10 +38,10 @@ public class HotelEmailsRenderer {
                 background: var(--surface, #fff); border: 1px solid var(--border-color);
                 border-radius: 8px; overflow: hidden;
             }
-            /* The actions column has a fixed width so Link, Record as new and Dismiss sit in the same
-               place on every row, recognised or not. */
+            /* The actions column has a fixed width so Match with stay, Record as new and Dismiss sit
+               in the same place on every row, recognised or not. */
             .hotel-email {
-                display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: 0.25rem 1.25rem;
+                display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 0.25rem 1.25rem;
                 padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-color);
             }
             .hotel-email:last-child { border-bottom: none; }
@@ -146,7 +146,7 @@ public class HotelEmailsRenderer {
                                         .withClass("hotel-email-prompt-link")).withClass("hotel-email-line")),
                         outcome(email.outcome(), zone)),
                 email.waiting()
-                        ? div(a("Link").withHref(base + "/link"),
+                        ? div(a("Match with stay").withHref(base + "/link"),
                               a("Record as new").withHref("/book-hotel?email=" + card.bookingEmailId()),
                               a("Dismiss").withHref(base + "/dismiss")).withClass("hotel-email-actions")
                         : div());
@@ -155,7 +155,7 @@ public class HotelEmailsRenderer {
     private static DomContent outcome(HotelEmailView.Outcome outcome, ZoneId zone) {
         return switch (outcome) {
             case HotelEmailView.Waiting waiting -> text("");
-            case HotelEmailView.Linked linked -> div(span("Linked").withClass("done"), text(" to "),
+            case HotelEmailView.Linked linked -> div(span("Matched").withClass("done"), text(" with "),
                     linked.stay()
                             .<DomContent>map(stay -> a(HotelEmailCard.stay(stay)).withHref("/booked-hotels?filter=all"))
                             .orElse(text("a stay")),

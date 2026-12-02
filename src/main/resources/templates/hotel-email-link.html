@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8"/>
-    <title>Link to which stay?</title>
+    <title>Match with which stay?</title>
     <link rel="stylesheet" href="../static/site.css" th:href="@{/site.css}">
     <style>
         .page { max-width: 720px; margin: 0 auto; padding: 1rem; }
@@ -60,7 +60,7 @@
         <a href="/hotel-emails">Hotel Emails</a>
     </nav>
 
-    <h1>Link to which stay?</h1>
+    <h1>Match with which stay?</h1>
 
     <div class="error-banner" role="alert" th:if="${error}" th:text="${error}">This email is no longer waiting.</div>
 
@@ -74,7 +74,7 @@
             </div>
             <form th:action="@{|/hotel-emails/${card.bookingEmailId()}/link|}" method="post">
                 <input type="hidden" name="hotelBookingId" th:value="${stay.hotelBookingId()}"/>
-                <button type="submit" class="link-button">Link</button>
+                <button type="submit" class="link-button">Match</button>
             </form>
         </div>
     </div>

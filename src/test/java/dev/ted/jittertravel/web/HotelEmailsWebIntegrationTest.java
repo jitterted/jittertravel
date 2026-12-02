@@ -78,7 +78,7 @@ class HotelEmailsWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<h1>Hotel Emails</h1>")
-                .contains("<a href=\"/hotel-emails/" + IHG + "/link\">Link</a>");
+                .contains("<a href=\"/hotel-emails/" + IHG + "/link\">Match with stay</a>");
     }
 
     @Test
@@ -96,7 +96,8 @@ class HotelEmailsWebIntegrationTest {
                 .contains("<div class=\"stay-name\">Fairfield Westbrook</div>")
                 .contains("<div class=\"stay-line\">Westbrook, US · 9 Dec – 11 Dec 2026</div>")
                 .contains("<input type=\"hidden\" name=\"hotelBookingId\" value=\"33333333-3333-3333-3333-333333333333\"/>")
-                .contains("<button type=\"submit\" class=\"link-button\">Link</button>")
+                .contains("<h1>Match with which stay?</h1>")
+                .contains("<button type=\"submit\" class=\"link-button\">Match</button>")
                 .as("And the way out when it is none of them")
                 .contains("<a href=\"/book-hotel?email=" + IHG + "\">Record as new</a>");
     }
@@ -110,7 +111,8 @@ class HotelEmailsWebIntegrationTest {
                 .hasStatus3xxRedirection()
                 .hasRedirectedUrl("/hotel-emails")
                 .flash()
-                .containsKey(HotelEmailsController.DONE);
+                .as("The stub projector still shows it waiting, so the stay is named generically")
+                .containsEntry(HotelEmailsController.DONE, "Matched the IHG email with the stay.");
         then(hotelEmails).should().link(any(), eq(HotelEmailFixtures.IHG_EMAIL), eq(HotelEmailFixtures.STAY), any());
     }
 
@@ -168,7 +170,7 @@ class HotelEmailsWebIntegrationTest {
         assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/dismiss").with(csrf()))
                 .hasStatusOk()
                 .bodyText()
-                .contains("<div class=\"error-banner\" role=\"alert\">This email has already been linked or dismissed.</div>");
+                .contains("<div class=\"error-banner\" role=\"alert\">This email has already been matched or dismissed.</div>");
     }
 
     @Test

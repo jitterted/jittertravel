@@ -58,7 +58,7 @@ class HotelEmailsControllerTest {
 
     static Stream<Arguments> linkRefusals() {
         return Stream.of(
-                arguments(new BookingEmailNotWaiting("done"), "This email has already been linked or dismissed."),
+                arguments(new BookingEmailNotWaiting("done"), "This email has already been matched or dismissed."),
                 arguments(new HotelBookingNotFound("gone"), "That stay is no longer booked. Pick another, or record a new one."),
                 arguments(new ReadOnlyModeException("read-only"),
                         "JitterTravel is in read-only mode, so nothing can be saved right now."));
@@ -81,7 +81,7 @@ class HotelEmailsControllerTest {
 
     static Stream<Arguments> dismissRefusals() {
         return Stream.of(
-                arguments(new BookingEmailNotWaiting("done"), "This email has already been linked or dismissed."),
+                arguments(new BookingEmailNotWaiting("done"), "This email has already been matched or dismissed."),
                 arguments(new ReadOnlyModeException("read-only"),
                         "JitterTravel is in read-only mode, so nothing can be saved right now."));
     }

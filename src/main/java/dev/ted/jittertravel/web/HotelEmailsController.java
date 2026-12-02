@@ -117,7 +117,7 @@ public class HotelEmailsController {
         try {
             hotelEmails.link(UUID.randomUUID(), email.get().bookingEmailId(), stay.get(), Instant.now(clock));
         } catch (BookingEmailNotWaiting refused) {
-            return refusedLink(model, email.get(), request, "This email has already been linked or dismissed.");
+            return refusedLink(model, email.get(), request, "This email has already been matched or dismissed.");
         } catch (HotelBookingNotFound refused) {
             return refusedLink(model, email.get(), request,
                     "That stay is no longer booked. Pick another, or record a new one.");
@@ -131,8 +131,8 @@ public class HotelEmailsController {
                 .flatMap(HotelEmailView.Linked::stay)
                 .map(HotelEmailCard::stay)
                 .orElse("the stay");
-        redirectAttributes.addFlashAttribute(DONE, "Linked the "
-                + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " email to " + linkedTo + ".");
+        redirectAttributes.addFlashAttribute(DONE, "Matched the "
+                + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " email with " + linkedTo + ".");
         return "redirect:" + PAGE;
     }
 
@@ -158,7 +158,7 @@ public class HotelEmailsController {
             hotelEmails.dismiss(UUID.randomUUID(), email.get().bookingEmailId(), Instant.now(clock));
         } catch (BookingEmailNotWaiting refused) {
             model.addAttribute("card", card);
-            model.addAttribute("error", "This email has already been linked or dismissed.");
+            model.addAttribute("error", "This email has already been matched or dismissed.");
             return "hotel-email-dismiss";
         } catch (ReadOnlyModeException readOnly) {
             model.addAttribute("card", card);

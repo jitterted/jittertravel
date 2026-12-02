@@ -26,9 +26,9 @@ class HotelEmailsRendererTest {
                 .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>")
                 .as("Arrival in the viewer's zone")
                 .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>")
-                .as("Link, Record as new, Dismiss, in that order")
+                .as("Match with stay, Record as new, Dismiss, in that order")
                 .contains("<div class=\"hotel-email-actions\">"
-                          + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111/link\">Link</a>"
+                          + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111/link\">Match with stay</a>"
                           + "<a href=\"/book-hotel?email=11111111-1111-1111-1111-111111111111\">Record as new</a>"
                           + "<a href=\"/hotel-emails/11111111-1111-1111-1111-111111111111/dismiss\">Dismiss</a></div>")
                 .as("A recognised email needs no prompt")
@@ -47,7 +47,7 @@ class HotelEmailsRendererTest {
                 .as("The prompt hangs off the sub-line, not a fourth action")
                 .contains("<a href=\"/hotel-emails/22222222-2222-2222-2222-222222222222/prompt\" class=\"hotel-email-prompt-link\">Get the prompt to write one</a>")
                 .as("The same three actions as a recognised row")
-                .contains("<a href=\"/hotel-emails/22222222-2222-2222-2222-222222222222/link\">Link</a>");
+                .contains("<a href=\"/hotel-emails/22222222-2222-2222-2222-222222222222/link\">Match with stay</a>");
     }
 
     @Test
@@ -56,14 +56,14 @@ class HotelEmailsRendererTest {
                 List.of(HotelEmailFixtures.ihgLinked(), HotelEmailFixtures.unknownDismissed()), true, 2, "", PACIFIC, Set.of());
 
         assertThat(html)
-                .as("Linked, to which stay")
-                .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Linked</span> to "
+                .as("Matched, with which stay")
+                .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Matched</span> with "
                           + "<a href=\"/booked-hotels?filter=all\">Fairfield Westbrook, 9 Dec – 11 Dec 2026</a> · 1 Dec, 12:10</div>")
                 .as("Dismissed, and when")
                 .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Dismissed</span> · 1 Dec, 12:12</div>")
                 .as("Handled rows are marked, so their titles mute")
                 .contains("<div class=\"hotel-email handled\">")
-                .as("No Link, Record new or Dismiss on a handled row")
+                .as("No Match with stay, Record as new or Dismiss on a handled row")
                 .doesNotContain("<div class=\"hotel-email-actions\">")
                 .as("No prompt for a dismissed email")
                 .doesNotContain("Get the prompt to write one");
@@ -121,8 +121,8 @@ class HotelEmailsRendererTest {
 
     @Test
     void aFinishedActionLeavesAGreenLine() {
-        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "Linked the IHG email to Fairfield Westbrook.", PACIFIC, Set.of()))
-                .contains("<div class=\"hotel-emails-done\" role=\"status\">Linked the IHG email to Fairfield Westbrook.</div>");
+        assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "Matched the IHG email with Fairfield Westbrook.", PACIFIC, Set.of()))
+                .contains("<div class=\"hotel-emails-done\" role=\"status\">Matched the IHG email with Fairfield Westbrook.</div>");
         assertThat(HotelEmailsRenderer.render(List.of(), false, 1, "", PACIFIC, Set.of()))
                 .as("Only after an action")
                 .doesNotContain("hotel-emails-done\" role");

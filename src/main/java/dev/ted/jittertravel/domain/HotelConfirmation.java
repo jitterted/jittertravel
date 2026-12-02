@@ -18,7 +18,8 @@ public record HotelConfirmation(
         LocalTime checkInTime,
         LocalTime checkOutTime,
         String confirmationNumber,
-        LocalDateTime freeCancellationUntil
+        LocalDateTime freeCancellationUntil,
+        StayTotal total
 ) {
     public HotelConfirmation {
         if (sender == null || checkIn == null || checkOut == null) {
@@ -29,8 +30,16 @@ public record HotelConfirmation(
         confirmationNumber = confirmationNumber == null ? "" : confirmationNumber.trim();
     }
 
+    /** No total stated. */
+    public HotelConfirmation(HotelEmailSender sender, String hotelName, String address, LocalDate checkIn,
+                             LocalDate checkOut, LocalTime checkInTime, LocalTime checkOutTime,
+                             String confirmationNumber, LocalDateTime freeCancellationUntil) {
+        this(sender, hotelName, address, checkIn, checkOut, checkInTime, checkOutTime, confirmationNumber,
+                freeCancellationUntil, null);
+    }
+
     HotelConfirmationRead readFrom(BookingEmailId bookingEmailId) {
         return new HotelConfirmationRead(bookingEmailId, sender, hotelName, address, checkIn, checkOut,
-                checkInTime, checkOutTime, confirmationNumber, freeCancellationUntil);
+                checkInTime, checkOutTime, confirmationNumber, freeCancellationUntil, total);
     }
 }

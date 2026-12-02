@@ -2,8 +2,10 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.StayTotal;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -30,7 +32,36 @@ class IhgConfirmationHandlerTest {
                         LocalTime.of(15, 0),
                         LocalTime.of(11, 0),
                         "61234567",
-                        LocalDateTime.of(2026, 12, 3, 18, 0)));
+                        LocalDateTime.of(2026, 12, 3, 18, 0),
+                        new StayTotal(new BigDecimal("334.92"), "USD")));
+    }
+
+    @Test
+    void aConfirmationWithoutATotalIsStillRead() {
+        OriginalEmail original = BookingEmailSamples.ihgHandForward().original();
+        OriginalEmail noTotal = new OriginalEmail(original.messageId(), original.senderName(),
+                original.senderAddress(), original.subject(), original.text().replace("Total charges", "Charges"));
+
+        assertThat(handler.read(noTotal))
+                .as("Recognised")
+                .isPresent()
+                .map(HotelConfirmation::total)
+                .as("No total read, and none invented")
+                .isEmpty();
+    }
+
+    @Test
+    void aTotalWithAThousandsSeparatorIsReadWhole() {
+        OriginalEmail original = BookingEmailSamples.ihgHandForward().original();
+        OriginalEmail pricey = new OriginalEmail(original.messageId(), original.senderName(),
+                original.senderAddress(), original.subject(), original.text().replace("334.92 USD", "1,334.92 EUR"));
+
+        assertThat(handler.read(pricey))
+                .as("Recognised")
+                .isPresent()
+                .map(HotelConfirmation::total)
+                .as("Comma dropped, currency as written")
+                .hasValue(new StayTotal(new BigDecimal("1334.92"), "EUR"));
     }
 
     @Test

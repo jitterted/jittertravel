@@ -55,7 +55,8 @@ class BookedHotelsControllerTest {
 
         assertThat(body)
                 .contains(">Hotel Moxy</a>")
-                .contains("<td>Hotel Adlon</td>")
+                .as("The canceled stay is listed, its name opening its details (HotelBookingDetails mockup D2)")
+                .contains("/details\" class=\"hotel-details-link\">Hotel Adlon</a></td>")
                 .contains("aria-pressed=\"true\"")
                 .contains("<a href=\"/booked-hotels?filter=all&amp;cancelled=show\" class=\"active\">All</a>");
     }

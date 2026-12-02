@@ -1,0 +1,213 @@
+<!-- Mockup: a read-only details page for one hotel booking, /booked-hotels/{id}/details, reached
+     from the hotel's name on /booked-hotels (Ted, 2026-12-01: the name went to Google Maps; the
+     location takes that job instead). Includes a way to the booking on the hotel's own site.
+     APPROVED by Ted 2026-12-01: D1 is A plus a Copy button beside the confirmation number (no Gmail
+     link opened the email on the iPad; links by account index and by ?authuser= both worked on the
+     Mac, so the app uses ?authuser= with the address from JITTERTRAVEL_GMAIL_ACCOUNT, and on the
+     iPad the number is pasted into the Gmail app's search). D2 A, D3 A. "Booked via" comes from
+     the linked email. Stand-in hotel and address; confirmation numbers invented. -->
+<title>Hotel Booking Details</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE work: a design review, decisions then states
+   IDEA the app's own pages, drawn at the iPad's 820px
+   PICTURE the details page itself, beside the list row that leads to it
+   COLOUR neutral mockup chrome; app previews keep the app's fixed light palette
+   TYPE Space Grotesk headings + Inter; previews in the app's system font
+   LAYOUT options side by side in columns, stacking below ~1100px */
+:root {
+  --bg: #f5f6f9; --fg: #1b2130; --muted: #5a6376; --rule: #dce0e8; --panel: #ffffff;
+  --accent: #3b47c9; --rec: #1f7a4d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-bg: #ffffff; --app-text: #212529; --app-muted: #495057; --app-border: #dee2e6;
+  --app-header-bg: #f8f9fa; --app-accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5;
+       padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 4rem; }
+.wrap { max-width: 1760px; margin: 0 auto; display: grid; gap: 2.5rem; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+p { margin: 0; max-width: 72ch; }
+.intro { display: grid; gap: 0.6rem; }
+.muted { color: var(--muted); }
+section.decision { display: grid; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.options { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.option { display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
+.option-note { font-size: 0.88rem; color: var(--muted); max-width: 62ch; }
+.rec { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rec); border: 1px solid var(--rec); border-radius: 4px; padding: 0 6px; }
+.frame { overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule); background: var(--app-bg); }
+code { font-size: 0.86em; }
+
+/* ---- The app (light only, fixed), at the iPad portrait width ---- */
+.app { width: 820px; color: var(--app-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; padding: 20px 24px 24px; }
+.app h1 { font-family: inherit; font-size: 1.5rem; margin: 0 0 4px; }
+.crumb { font-size: 0.9rem; margin-bottom: 12px; }
+.crumb a, a.l { color: var(--app-accent); text-decoration: none; }
+a.u { color: var(--app-accent); text-decoration: underline; }
+.sub { color: var(--app-muted); font-size: 0.95rem; margin-bottom: 16px; }
+.badge { display: inline-block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 8px; }
+.final { background: #dcfce7; color: #166534; }
+.canceled { background: #f1f1f1; color: #6b7280; }
+.facts { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; border: 1px solid var(--app-border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.95rem; }
+.facts dt { color: var(--app-muted); font-size: 0.85rem; padding-top: 2px; }
+.facts dd { margin: 0; }
+.muted-line { color: var(--app-muted); font-size: 0.85rem; }
+.actions { display: flex; gap: 1rem; align-items: baseline; font-size: 0.95rem; margin-bottom: 18px; }
+.cancel { color: #b00; text-decoration: none; }
+h2.app-h { font-family: inherit; font-size: 1.05rem; margin: 0 0 8px; }
+.emails { border: 1px solid var(--app-border); border-radius: 8px; }
+.email { padding: 10px 14px; border-bottom: 1px solid var(--app-border); font-size: 0.9rem; }
+.email:last-child { border-bottom: none; }
+.chip { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3; margin-right: 8px; }
+.ext { font-size: 0.8em; }
+.warn { margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #fef2f2; border-left: 4px solid #b91c1c; color: #7f1d1d; font-size: 0.85rem; }
+.copybox { display: inline-flex; gap: 8px; align-items: center; }
+.btn-small { display: inline-block; background: var(--app-accent); color: #fff; border-radius: 6px; padding: 2px 10px; font-size: 0.8rem; font-weight: 600; }
+table.list { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+table.list th { background: var(--app-header-bg); color: var(--app-muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.5px; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--app-border); }
+table.list td { padding: 9px 12px; border-bottom: 1px solid var(--app-border); vertical-align: top; }
+tr.cx td { color: var(--app-muted); }
+.new { outline: 2px dashed var(--app-accent); outline-offset: 2px; border-radius: 3px; }
+</style>
+
+<div class="wrap">
+<header class="intro">
+  <h1>Hotel booking details</h1>
+  <p>On <code>/booked-hotels</code> the hotel's name becomes a link to a new read-only page for that booking, and the city becomes the Google Maps link instead. The details page answers "what exactly did I book?" without opening the Edit form, and shows the hotel emails linked to the stay.</p>
+  <p class="muted">Two decisions, then the page itself. Previews are at the iPad's 820px. Stand-in hotel and address. A dashed outline marks what is new.</p>
+</header>
+
+<section class="decision">
+  <h2>D1 · The way to the booking on the hotel's own site</h2>
+  <p class="muted">Both real emails carry a "Modify or cancel" / "Manage Stay" link, but each is a tracking redirect holding a per-reservation token (<code>click.tx.ihg.com/?qs=…</code>, <code>res-marriott.com/T/…</code>). The plan's D14 lists exactly this as "a manage-booking link that logs straight in".</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · Open the email in Gmail <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <dl class="facts">
+          <dt>Confirmation</dt><dd>61234567 · <a class="l">Open the IHG email in Gmail <span class="ext">↗</span></a></dd>
+        </dl>
+      </div></div>
+      <p class="option-note">A Gmail search for the email's own Message-ID, which the app already stores. It opens the confirmation, and its Manage link is one tap from there. Nothing secret is stored, it works for every sender (no handler change), and it never goes stale. The cost is one extra tap, plus Gmail has to be signed in in the browser the iPad opens it in. I don't know yet whether the Gmail app catches that link on the iPad; I'd check before relying on it.</p>
+    </div>
+    <div class="option">
+      <h3>B · Store the email's Manage link</h3>
+      <div class="frame"><div class="app">
+        <dl class="facts">
+          <dt>Confirmation</dt><dd>61234567 · <a class="l">Manage on ihg.com <span class="ext">↗</span></a></dd>
+        </dl>
+        <div class="warn">The link's token goes into the event log, and from there into every backup file.</div>
+      </div></div>
+      <p class="option-note">Each handler reads the link, and a new <code>HotelConfirmationRead</code> field stores it. That changes the event (R7), so it needs a golden sample and an upcaster. Straight to the booking in one tap, but the token is stored for good, and tracking redirects often expire, so old bookings may lead nowhere.</p>
+    </div>
+    <div class="option">
+      <h3>C · The chain's "find a reservation" page</h3>
+      <div class="frame"><div class="app">
+        <dl class="facts">
+          <dt>Confirmation</dt><dd><span class="copybox">61234567 <span class="btn-small">Copy</span></span> · <a class="l">Find it on ihg.com <span class="ext">↗</span></a></dd>
+        </dl>
+      </div></div>
+      <p class="option-note">A fixed public URL per chain, plus the number to paste in. No secret is stored, but you type your name and paste the number each time, and every chain needs its URL looked up and kept current.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>D2 · A cancelled stay's name</h2>
+  <p class="muted">Today a cancelled row on <code>/booked-hotels</code> has no links at all, so that it reads as inactive.</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · Links to its details too <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <table class="list"><tr><th>Hotel</th><th>Location</th><th>Check-in</th><th>Status</th><th></th></tr>
+          <tr class="cx"><td><a class="l new">Fairfield Westbrook</a></td><td>Westbrook, CA</td><td>Wed, Dec 9</td><td><span class="badge canceled" style="margin:0">Canceled</span> found cheaper</td><td></td></tr>
+        </table>
+      </div></div>
+      <p class="option-note">Read-only, so it brings back nothing that could change the stay. It is where to check which email the stay came from, and the cancellation reason in full. The location stays plain, since there's no need to map a stay that isn't happening.</p>
+    </div>
+    <div class="option">
+      <h3>B · Stays plain text</h3>
+      <div class="frame"><div class="app">
+        <table class="list"><tr><th>Hotel</th><th>Location</th><th>Check-in</th><th>Status</th><th></th></tr>
+          <tr class="cx"><td>Fairfield Westbrook</td><td>Westbrook, CA</td><td>Wed, Dec 9</td><td><span class="badge canceled" style="margin:0">Canceled</span> found cheaper</td><td></td></tr>
+        </table>
+      </div></div>
+      <p class="option-note">As today: nothing on a cancelled row can be clicked. A cancelled stay's details are then reachable only by URL.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>D3 · Where the total goes on <code>/booked-hotels</code></h2>
+  <p class="muted">Read from the confirmation email (IHG "Total charges", Marriott "Total for Stay"), in the currency the email states. You use it to choose which of two stays to cancel, so it belongs on the list. Stays with no email, or whose email arrived before this change, have no total.</p>
+  <div class="options">
+    <div class="option">
+      <h3>A · In the Cancel By cell <span class="rec">Recommended</span></h3>
+      <div class="frame"><div class="app">
+        <table class="list"><tr><th>Hotel</th><th>Location</th><th>Check-in</th><th>Check-out</th><th>Cancel by</th><th>Status</th><th></th></tr>
+          <tr><td><a class="l">Holiday Inn Lindenfeld - Bayside</a></td><td><a class="u">Lindenfeld, CA ↗</a></td><td>Wed, Dec 9<br>3:00 PM</td><td>Fri, Dec 11<br>11:00 AM</td><td>Thu, Dec 3<br>6:00 PM<br><span class="new">334.92 USD</span></td><td><span class="badge final" style="margin:0">Final</span></td><td><a class="l">Edit</a> &nbsp;<a class="cancel">Cancel</a></td></tr>
+          <tr><td><a class="l">Fairfield by Marriott Inn &amp; Suites Westbrook</a></td><td><a class="u">Westbrook, CA ↗</a></td><td>Wed, Dec 9<br>3:00 PM</td><td>Fri, Dec 11<br>12:00 PM</td><td>Mon, Dec 7<br>5:59 PM<br><span class="new">397.40 USD</span></td><td><span class="badge final" style="margin:0">Final</span></td><td><a class="l">Edit</a> &nbsp;<a class="cancel">Cancel</a></td></tr>
+        </table>
+      </div></div>
+      <p class="option-note">The deadline and the money are the two facts behind "which do I cancel, and by when", so they sit together. No new column, so the row is no wider at 820px. The header still says "Cancel by", which undersells the cell.</p>
+    </div>
+    <div class="option">
+      <h3>B · Its own Total column</h3>
+      <div class="frame"><div class="app">
+        <table class="list"><tr><th>Hotel</th><th>Location</th><th>Check-in</th><th>Check-out</th><th>Cancel by</th><th class="new">Total</th><th>Status</th><th></th></tr>
+          <tr><td><a class="l">Holiday Inn Lindenfeld - Bayside</a></td><td><a class="u">Lindenfeld, CA ↗</a></td><td>Wed, Dec 9<br>3:00 PM</td><td>Fri, Dec 11<br>11:00 AM</td><td>Thu, Dec 3<br>6:00 PM</td><td>334.92<br>USD</td><td><span class="badge final" style="margin:0">Final</span></td><td><a class="l">Edit</a> &nbsp;<a class="cancel">Cancel</a></td></tr>
+          <tr><td><a class="l">Fairfield by Marriott Inn &amp; Suites Westbrook</a></td><td><a class="u">Westbrook, CA ↗</a></td><td>Wed, Dec 9<br>3:00 PM</td><td>Fri, Dec 11<br>12:00 PM</td><td>Mon, Dec 7<br>5:59 PM</td><td>397.40<br>USD</td><td><span class="badge final" style="margin:0">Final</span></td><td><a class="l">Edit</a> &nbsp;<a class="cancel">Cancel</a></td></tr>
+        </table>
+      </div></div>
+      <p class="option-note">Clearest to scan down. But an eighth column at 820px squeezes the hotel names into more lines, and the column is blank for every stay recorded without an email.</p>
+    </div>
+  </div>
+</section>
+
+<section class="decision">
+  <h2>The list row, and the page (with D1 A, D2 A)</h2>
+  <div class="options">
+    <div class="option">
+      <h3><code>/booked-hotels</code> row</h3>
+      <div class="frame"><div class="app">
+        <table class="list"><tr><th>Hotel</th><th>Location</th><th>Check-in</th><th>Check-out</th><th>Status</th><th></th></tr>
+          <tr><td><a class="l new">Holiday Inn Lindenfeld - Bayside</a></td><td><a class="u new">Lindenfeld, CA ↗</a></td><td>Wed, Dec 9<br>3:00 PM</td><td>Fri, Dec 11<br>11:00 AM</td><td><span class="badge final" style="margin:0">Final</span></td><td><a class="l">Edit</a> &nbsp;<a class="cancel">Cancel</a></td></tr>
+        </table>
+      </div></div>
+      <p class="option-note">The name opens the details page. The city, underlined at rest with an ↗, opens Google Maps in a new tab, as the name used to. Edit and Cancel are unchanged and stay where they were.</p>
+    </div>
+    <div class="option">
+      <h3><code>/booked-hotels/{id}/details</code></h3>
+      <div class="frame"><div class="app">
+        <div class="crumb"><a>JitterTravel</a> · <a>Hotels</a></div>
+        <h1>Holiday Inn Lindenfeld - Bayside <span class="badge final">Final</span></h1>
+        <div class="sub">2 nights · Wed, Dec 9 – Fri, Dec 11, 2026</div>
+        <dl class="facts">
+          <dt>Address</dt><dd>1200 Harbor View Road<br>Lindenfeld, CA 92000, US<br><a class="u">Open in Google Maps ↗</a></dd>
+          <dt>Check-in</dt><dd>Wed, Dec 9, 2026, 3:00 PM <span class="muted-line">Pacific</span></dd>
+          <dt>Check-out</dt><dd>Fri, Dec 11, 2026, 11:00 AM <span class="muted-line">Pacific</span></dd>
+          <dt>Free cancellation</dt><dd>until Thu, Dec 3, 6:00 PM</dd>
+          <dt>Total</dt><dd class="new">334.92 USD</dd>
+          <dt>Booked via</dt><dd class="new">IHG</dd>
+          <dt>Confirmation</dt><dd><span class="copybox">61234567 <span class="btn-small new">Copy</span></span> · <a class="l">Open the IHG email in Gmail <span class="ext">↗</span></a></dd>
+        </dl>
+        <div class="actions"><a class="l">Edit</a><a class="cancel">Cancel</a></div>
+        <h2 class="app-h">Hotel emails</h2>
+        <div class="emails">
+          <div class="email"><span class="chip">Confirmation</span>via IHG · received 1 Dec, 11:55 · <a class="l">Open in Gmail ↗</a></div>
+        </div>
+      </div></div>
+      <p class="option-note">Total, Booked via and the confirmation number come from the linked email, when there is one. With no email linked, that row and the Hotel emails section are absent, not empty. Times are in the hotel's zone, as on the list.</p>
+    </div>
+  </div>
+</section>
+</div>

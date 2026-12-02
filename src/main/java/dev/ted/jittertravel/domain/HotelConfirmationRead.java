@@ -20,6 +20,9 @@ import java.time.LocalTime;
  * {@code checkOutTime} and {@code freeCancellationUntil} are {@code null} when the email does not
  * state them. The confirmation number is a booking reference: OWNER-only, and nothing public reads
  * this event.
+ * <p>
+ * {@code total} arrived 2026-12-01, additive at version 1 (R7): a row written before it has none,
+ * and reads back {@code null}, as does an email that states no total.
  */
 public record HotelConfirmationRead(
         BookingEmailId bookingEmailId,
@@ -31,7 +34,8 @@ public record HotelConfirmationRead(
         LocalTime checkInTime,
         LocalTime checkOutTime,
         String confirmationNumber,
-        LocalDateTime freeCancellationUntil
+        LocalDateTime freeCancellationUntil,
+        StayTotal total
 ) implements Event {
     public HotelConfirmationRead {
         if (bookingEmailId == null || sender == null || checkIn == null || checkOut == null) {
@@ -41,5 +45,14 @@ public record HotelConfirmationRead(
         hotelName = hotelName == null ? "" : hotelName.trim();
         address = address == null ? "" : address.trim();
         confirmationNumber = confirmationNumber == null ? "" : confirmationNumber.trim();
+    }
+
+    /** For call sites that predate {@code total}. Not used by Jackson, which binds the canonical one. */
+    public HotelConfirmationRead(BookingEmailId bookingEmailId, HotelEmailSender sender, String hotelName,
+                                 String address, LocalDate checkIn, LocalDate checkOut, LocalTime checkInTime,
+                                 LocalTime checkOutTime, String confirmationNumber,
+                                 LocalDateTime freeCancellationUntil) {
+        this(bookingEmailId, sender, hotelName, address, checkIn, checkOut, checkInTime, checkOutTime,
+                confirmationNumber, freeCancellationUntil, null);
     }
 }

@@ -4,6 +4,7 @@ import dev.ted.jittertravel.application.BookedHotelView;
 import dev.ted.jittertravel.application.CancelledView;
 import dev.ted.jittertravel.application.TimeView;
 import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.StayTotal;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import j2html.tags.DomContent;
 import j2html.tags.specialized.SpanTag;
@@ -65,6 +66,14 @@ public class BookedHotelsRenderer {
             /* Neutral, not alarming: a passed deadline costs nothing here, it just means free
                cancellation is over. The stay stays cancellable regardless. */
             .deadline-passed { color: var(--muted-text); text-decoration: line-through; }
+            /* inline-block, so a passed deadline's line-through does not run through the price,
+               which is still what the stay costs. */
+            .stay-total { display: inline-block; margin-top: 2px; color: var(--text-color); font-weight: 600; white-space: nowrap; }
+            /* Both links are visible at rest (never a hover-only affordance): the name in the accent,
+               the location underlined with an arrow saying it leaves the app. */
+            .hotel-details-link { color: var(--accent-color); text-decoration: none; font-weight: 600; }
+            .hotel-table tr.cancelled .hotel-details-link { color: var(--muted-text); font-weight: 400; text-decoration: underline; }
+            .hotel-map-link { color: var(--accent-color); text-decoration: underline; }
             """;
 
     /** The default view, canceled stays hidden and none to count. */
@@ -132,12 +141,16 @@ public class BookedHotelsRenderer {
                 : renderLiveRow(hotel);
     }
 
+    /**
+     * The name opens the booking's details page; the location opens Google Maps, which the name used
+     * to (Ted, 2026-12-01, mockup {@code HotelBookingDetails.html}).
+     */
     private static DomContent renderLiveRow(BookedHotelView hotel) {
         String base = "/booked-hotels/" + hotel.hotelBookingId().id();
         return tr(
-                td(a(hotel.hotelName()).withHref(hotel.mapsUrl())
-                        .withTarget("_blank").withRel("noopener")),
-                locationCell(hotel),
+                td(a(hotel.hotelName()).withHref(base + "/details").withClass("hotel-details-link")),
+                td(a(locationText(hotel), rawHtml(" &#8599;")).withHref(hotel.mapsUrl())
+                        .withTarget("_blank").withRel("noopener").withClass("hotel-map-link")),
                 td(dateTime(hotel.checkIn())),
                 td(dateTime(hotel.checkOut())),
                 cancelByCell(hotel),
@@ -156,10 +169,15 @@ public class BookedHotelsRenderer {
      * {@code HotelDetailsViewProjector} drops cancelled bookings. Undo Cancel, when it exists, is
      * the one action that belongs here (see {@code docs/Backlog.md}).
      */
+    /**
+     * Still inactive: the name opens the read-only details page (D2), and nothing else is a link, not
+     * even the map, since the stay is not happening.
+     */
     private static DomContent renderCancelledRow(BookedHotelView hotel) {
         return tr(
-                td(hotel.hotelName()),
-                locationCell(hotel),
+                td(a(hotel.hotelName()).withHref("/booked-hotels/" + hotel.hotelBookingId().id() + "/details")
+                        .withClass("hotel-details-link")),
+                td(locationText(hotel)),
                 td(dateTime(hotel.checkIn())),
                 td(dateTime(hotel.checkOut())),
                 cancelByCell(hotel),
@@ -169,8 +187,8 @@ public class BookedHotelsRenderer {
     }
 
     /** City and country as separate no-break units so a narrow cell stacks them onto two lines. */
-    private static DomContent locationCell(BookedHotelView hotel) {
-        return td(
+    private static DomContent locationText(BookedHotelView hotel) {
+        return each(
                 span(hotel.city()).withClass("nowrap"),
                 rawHtml(", "),
                 span(hotel.qualifier()).withClass("nowrap")
@@ -186,14 +204,26 @@ public class BookedHotelsRenderer {
      * into the {@code datetime} attribute is not a redaction concern. The deadline must never reach
      * {@code CalendarEntry}, which anonymous visitors can see.
      */
+    /**
+     * The deadline, and under it the stay's total when a linked hotel email stated one: the two facts
+     * behind "which of these do I cancel, and by when" (mockup {@code HotelBookingDetails.html}, D3).
+     */
     private static DomContent cancelByCell(BookedHotelView hotel) {
+        DomContent total = hotel.total() == null
+                ? text("")
+                : each(br(), span(total(hotel.total())).withClass("stay-total"));
         if (hotel.cancelBy() == null) {
-            return td(rawHtml("&mdash;")).withClass("no-deadline");
+            return td(rawHtml("&mdash;"), total).withClass("no-deadline");
         }
         DomContent deadline = dateTime(hotel.cancelBy());
         return hotel.cancelDeadlinePassed()
-                ? td(deadline).withClass("deadline-passed").withTitle("Free cancellation has ended")
-                : td(deadline);
+                ? td(deadline, total).withClass("deadline-passed").withTitle("Free cancellation has ended")
+                : td(deadline, total);
+    }
+
+    /** {@code 334.92 USD}: the amount and currency exactly as the email stated them. */
+    static String total(StayTotal total) {
+        return total.amount().toPlainString() + " " + total.currency();
     }
 
     private static DomContent statusBadge(BookingIntent status) {

@@ -1,7 +1,11 @@
 package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailLinked;
 import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
+import dev.ted.jittertravel.domain.StayTotal;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
@@ -23,11 +27,19 @@ public class BookedHotelsProjector implements EventStreamConsumer {
 
     private final Map<HotelBookingId, BookedHotelView> viewsById = new ConcurrentHashMap<>();
     private final CityLabel cityLabel = new CityLabel();
+    // What each hotel email's handler read as the stay's total, and the total of the email most
+    // recently linked to each stay. Folded here from the events themselves (R12), and applied when
+    // the list is read so a HotelChanged, which replaces the row, cannot drop it.
+    private final Map<BookingEmailId, StayTotal> totalsByEmail = new ConcurrentHashMap<>();
+    private final Map<HotelBookingId, StayTotal> totalsByStay = new ConcurrentHashMap<>();
 
     @Override
     public void handle(Stream<StoredEvent> eventStream) {
         eventStream.forEach(storedEvent -> {
             switch (storedEvent.payload()) {
+                case HotelConfirmationRead e when e.total() != null -> totalsByEmail.put(e.bookingEmailId(), e.total());
+                case BookingEmailLinked e when totalsByEmail.containsKey(e.bookingEmailId()) ->
+                        totalsByStay.put(e.hotelBookingId(), totalsByEmail.get(e.bookingEmailId()));
                 case HotelBooked e -> put(e.hotelBookingId(), e.hotelName(), e.address(),
                         e.checkIn(), e.checkOut(), e.bookingIntent(), e.mapsUrl(), e.cancelBy());
                 case HotelChanged e -> put(e.hotelBookingId(), e.hotelName(), e.address(),
@@ -76,6 +88,7 @@ public class BookedHotelsProjector implements EventStreamConsumer {
                 .filter(view -> timeView.includes(view, now))
                 .filter(cancelledView::includes)
                 .map(view -> view.withDeadlineEvaluatedAt(now))
+                .map(view -> view.withTotal(totalsByStay.get(view.hotelBookingId())))
                 .sorted(Comparator.comparing((BookedHotelView view) -> view.checkIn().utc()))
                 .toList();
     }

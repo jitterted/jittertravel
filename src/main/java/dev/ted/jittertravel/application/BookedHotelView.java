@@ -2,6 +2,7 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.StayTotal;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
 import java.time.Instant;
@@ -25,6 +26,10 @@ import java.time.Instant;
  * one keeps a tombstone row rather than dropping the booking, so the list can show what happened;
  * {@code cancellationReason} is the free text from the cancellation ({@code ""} when none was
  * given).
+ * <p>
+ * {@code total} is what the stay costs according to the hotel email linked to it, {@code null}
+ * when no linked email stated one. It sits under the deadline because the two answer "which of
+ * these do I cancel, and by when" (mockup {@code docs/mockups/HotelBookingDetails.html}, D3).
  */
 public record BookedHotelView(
         HotelBookingId hotelBookingId,
@@ -39,13 +44,31 @@ public record BookedHotelView(
         ZonedTimestamp cancelBy,
         boolean cancelDeadlinePassed,
         boolean cancelled,
-        String cancellationReason
+        String cancellationReason,
+        StayTotal total
 ) implements TemporalView, CancellableView {
 
     public BookedHotelView {
         if (cancellationReason == null) {
             cancellationReason = "";
         }
+    }
+
+    /** No total known. */
+    public BookedHotelView(HotelBookingId hotelBookingId, String hotelName, String city,
+                           String locationForMatching, String qualifier, ZonedTimestamp checkIn,
+                           ZonedTimestamp checkOut, BookingIntent status, String mapsUrl,
+                           ZonedTimestamp cancelBy, boolean cancelDeadlinePassed, boolean cancelled,
+                           String cancellationReason) {
+        this(hotelBookingId, hotelName, city, locationForMatching, qualifier, checkIn, checkOut, status,
+                mapsUrl, cancelBy, cancelDeadlinePassed, cancelled, cancellationReason, null);
+    }
+
+    /** A copy carrying the total from the stay's linked email. */
+    public BookedHotelView withTotal(StayTotal newTotal) {
+        return new BookedHotelView(hotelBookingId, hotelName, city, locationForMatching, qualifier,
+                checkIn, checkOut, status, mapsUrl, cancelBy, cancelDeadlinePassed, cancelled,
+                cancellationReason, newTotal);
     }
 
     /**
@@ -66,7 +89,7 @@ public record BookedHotelView(
                 checkIn, checkOut,
                 status, mapsUrl, cancelBy,
                 cancelBy != null && !now.isBefore(cancelBy.utc()),
-                cancelled, cancellationReason);
+                cancelled, cancellationReason, total);
     }
 
     /** A copy marked cancelled, carrying the reason the cancellation recorded. */
@@ -74,6 +97,6 @@ public record BookedHotelView(
         return new BookedHotelView(hotelBookingId, hotelName, city, locationForMatching, qualifier,
                 checkIn, checkOut,
                 status, mapsUrl, cancelBy, cancelDeadlinePassed,
-                true, reason);
+                true, reason, total);
     }
 }

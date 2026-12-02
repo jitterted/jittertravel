@@ -9,6 +9,7 @@ import dev.ted.jittertravel.domain.CfpOpened;
 import dev.ted.jittertravel.domain.EmailMessageId;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.StayTotal;
 import dev.ted.jittertravel.domain.ConferenceDatesChanged;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
@@ -57,6 +58,7 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -1911,6 +1913,31 @@ class GoldenEventDeserializationTest {
                         LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
                         LocalTime.of(15, 0), LocalTime.of(12, 0),
                         "0X1234ABCD", LocalDateTime.of(2026, 12, 7, 17, 59)));
+    }
+
+    /** {@code total} arrived 2026-12-01, additive at version 1; the samples above predate it and still read. */
+    @Test
+    void hotelConfirmationReadWithATotalDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "sender": "IHG",
+                  "hotelName": "Holiday Inn Lindenfeld - Bayside",
+                  "address": "1200 Harbor View Road, Lindenfeld, CA 92000 United States",
+                  "checkIn": "2026-12-09",
+                  "checkOut": "2026-12-11",
+                  "checkInTime": "15:00:00",
+                  "checkOutTime": "11:00:00",
+                  "confirmationNumber": "61234567",
+                  "freeCancellationUntil": "2026-12-03T18:00:00",
+                  "total": {"amount": 334.92, "currency": "USD"}
+                }
+                """;
+
+        HotelConfirmationRead event = deserialize(json, HotelConfirmationRead.class);
+
+        assertThat(event.total())
+                .isEqualTo(new StayTotal(new BigDecimal("334.92"), "USD"));
     }
 
     @Test

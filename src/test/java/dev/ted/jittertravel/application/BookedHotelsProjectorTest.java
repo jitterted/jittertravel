@@ -4,6 +4,7 @@ import dev.ted.jittertravel.domain.*;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -38,6 +39,40 @@ class BookedHotelsProjectorTest {
         assertThat(view.checkIn().localDateTime()).isEqualTo(CHECK_IN);
         assertThat(view.checkOut().localDateTime()).isEqualTo(CHECK_OUT);
         assertThat(view.status()).isEqualTo(BookingIntent.TENTATIVE);
+    }
+
+    @Test
+    void aLinkedEmailsTotalIsOnTheStayAndSurvivesAChange() {
+        BookedHotelsProjector projector = new BookedHotelsProjector();
+        HotelBooked booked = sampleHotelBooked(BookingIntent.FINAL);
+        BookingEmailId email = BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        StayTotal total = new StayTotal(new BigDecimal("334.92"), "USD");
+
+        projector.handle(Stream.of(
+                stored(booked),
+                stored(new HotelConfirmationRead(email, HotelEmailSender.IHG, "Grand Hotel", "", CHECK_IN.toLocalDate(),
+                        CHECK_OUT.toLocalDate(), null, null, "61234567", null, total)),
+                stored(new BookingEmailLinked(email, booked.hotelBookingId(), NOW)),
+                stored(new HotelChanged(booked.hotelBookingId(), "Grand Hotel Renamed", booked.address(),
+                        booked.checkIn(), booked.checkOut(), BookingIntent.FINAL, "", null))));
+
+        assertThat(projector.views(TimeView.ALL, NOW))
+                .singleElement()
+                .extracting(BookedHotelView::total)
+                .as("From the linked email, still there after the stay was changed")
+                .isEqualTo(total);
+    }
+
+    @Test
+    void aStayWithNoLinkedEmailHasNoTotal() {
+        BookedHotelsProjector projector = new BookedHotelsProjector();
+
+        projector.handle(Stream.of(stored(sampleHotelBooked(BookingIntent.FINAL))));
+
+        assertThat(projector.views(TimeView.ALL, NOW))
+                .singleElement()
+                .extracting(BookedHotelView::total)
+                .isNull();
     }
 
     @Test

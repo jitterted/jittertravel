@@ -5,9 +5,11 @@ import dev.ted.jittertravel.application.CancelledView;
 import dev.ted.jittertravel.application.TimeView;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.StayTotal;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -69,6 +71,63 @@ class BookedHotelsRendererTest {
         assertThat(html)
                 .contains("href=\"/booked-hotels/" + id.id() + "\"")
                 .contains(">Edit</a>");
+    }
+
+    @Test
+    void theNameOpensTheDetailsPageAndTheLocationOpensTheMap() {
+        HotelBookingId id = HotelBookingId.random();
+        BookedHotelView view = new BookedHotelView(
+                id, "Grand Hotel", "Berlin", "Berlin", "Germany",
+                CHECK_IN, CHECK_OUT, BookingIntent.FINAL, "https://maps.google.com/grand",
+                null, false, false, "");
+
+        String html = BookedHotelsRenderer.render(List.of(view), TimeView.FUTURE);
+
+        assertThat(html)
+                .as("The name goes to the booking's details, in the app")
+                .contains("<td><a href=\"/booked-hotels/" + id.id() + "/details\" class=\"hotel-details-link\">Grand Hotel</a></td>")
+                .as("The location goes to Google Maps, in a new tab, marked as leaving the app")
+                .contains("<td><a href=\"https://maps.google.com/grand\" target=\"_blank\" rel=\"noopener\" class=\"hotel-map-link\">"
+                          + "<span class=\"nowrap\">Berlin</span>, <span class=\"nowrap\">Germany</span> &#8599;</a></td>");
+    }
+
+    @Test
+    void aCancelledStaysNameOpensItsDetailsButNothingElseIsALink() {
+        BookedHotelView view = cancelledView("Grand Hotel", "found cheaper");
+
+        String html = BookedHotelsRenderer.render(List.of(view), TimeView.FUTURE, CancelledView.SHOW, 1);
+
+        assertThat(html)
+                .contains("/details\" class=\"hotel-details-link\">Grand Hotel</a></td>")
+                .as("No map for a stay that is not happening")
+                .contains("<td><span class=\"nowrap\">Berlin</span>, <span class=\"nowrap\">Germany</span></td>")
+                .doesNotContain("https://maps.google.com/grand");
+    }
+
+    @Test
+    void theTotalSitsUnderTheCancelByDeadline() {
+        BookedHotelView withTotal = hotelView("Grand Hotel", "https://maps.google.com/", BookingIntent.FINAL,
+                CHECK_IN, false).withTotal(new StayTotal(new BigDecimal("334.92"), "USD"));
+
+        assertThat(BookedHotelsRenderer.render(List.of(withTotal), TimeView.FUTURE))
+                .as("Deadline, then the price, in one cell")
+                .contains("</time><br><span class=\"stay-total\">334.92 USD</span></td>");
+    }
+
+    @Test
+    void aTotalWithNoDeadlineStillShows() {
+        BookedHotelView withTotal = hotelView("Grand Hotel", "https://maps.google.com/", BookingIntent.FINAL,
+                null, false).withTotal(new StayTotal(new BigDecimal("1200"), "EUR"));
+
+        assertThat(BookedHotelsRenderer.render(List.of(withTotal), TimeView.FUTURE))
+                .contains("<td class=\"no-deadline\">&mdash;<br><span class=\"stay-total\">1200 EUR</span></td>");
+    }
+
+    @Test
+    void noTotalMeansNoTotalLine() {
+        assertThat(BookedHotelsRenderer.render(List.of(hotelView("Grand Hotel", "https://maps.google.com/",
+                BookingIntent.FINAL, CHECK_IN, false)), TimeView.FUTURE))
+                .doesNotContain("<span class=\"stay-total\">");
     }
 
     @Test

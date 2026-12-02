@@ -326,6 +326,11 @@ public class EventSourcingConfig {
     }
 
     @Bean
+    public HotelBookingDetailsProjector hotelBookingDetailsProjector(ProjectorBootstrapper bootstrapper) {
+        return bootstrapper.register(new HotelBookingDetailsProjector());
+    }
+
+    @Bean
     public HotelEmailsProjector hotelEmailsProjector(ProjectorBootstrapper bootstrapper) {
         return bootstrapper.register(new HotelEmailsProjector());
     }

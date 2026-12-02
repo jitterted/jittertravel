@@ -2,8 +2,10 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.StayTotal;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -30,7 +32,22 @@ class MarriottConfirmationHandlerTest {
                         LocalTime.of(15, 0),
                         LocalTime.of(12, 0),
                         "0X1234ABCD",
-                        LocalDateTime.of(2026, 12, 7, 17, 59)));
+                        LocalDateTime.of(2026, 12, 7, 17, 59),
+                        new StayTotal(new BigDecimal("397.40"), "USD")));
+    }
+
+    @Test
+    void aConfirmationWithoutATotalIsStillRead() {
+        OriginalEmail original = BookingEmailSamples.marriottHandForward().original();
+        OriginalEmail noTotal = new OriginalEmail(original.messageId(), original.senderName(),
+                original.senderAddress(), original.subject(), original.text().replace("Total for Stay", "Stay"));
+
+        assertThat(handler.read(noTotal))
+                .as("Recognised")
+                .isPresent()
+                .map(HotelConfirmation::total)
+                .as("No total read, and none invented")
+                .isEmpty();
     }
 
     @Test

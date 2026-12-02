@@ -2,7 +2,9 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.StayTotal;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -32,13 +34,14 @@ import java.util.regex.Pattern;
  *       ({@code 03:00 PM}) on the next two lines; the same for {@code Check-Out}.</li>
  *   <li>{@code FREE cancellation until 05:59 PM hotel time on Mon, 07 Dec, 2026.}</li>
  * </ul>
- * Hotel name, address, dates and confirmation number are required; the times and the deadline are
- * read when present.
+ * Hotel name, address, dates and confirmation number are required; the times, the deadline and the
+ * total ({@code Total for Stay 397.40 USD}) are read when present.
  */
 public class MarriottConfirmationHandler implements HotelEmailHandler {
 
     private static final Pattern SUBJECT = Pattern.compile("^Reservation Confirmation #\\s*([A-Za-z0-9]+) for (.+)$");
     private static final String ADDRESS_LABEL = "[image: Address]";
+    private static final Pattern TOTAL = Pattern.compile("Total for Stay\\s+(\\d[\\d,]*(?:\\.\\d+)?)\\s+([A-Z]{3})\\b");
     private static final Pattern FREE_CANCELLATION = Pattern.compile(
             "FREE cancellation until (\\d{1,2}:\\d{2} [AaPp][Mm]) hotel time on [A-Za-z]{3}, (\\d{1,2} [A-Za-z]{3}, \\d{4})");
 
@@ -72,7 +75,8 @@ public class MarriottConfirmationHandler implements HotelEmailHandler {
                     timeAfter(lines, checkIn + 1),
                     timeAfter(lines, checkOut + 1),
                     subject.group(1),
-                    freeCancellationUntil(email.flattened())));
+                    freeCancellationUntil(email.flattened()),
+                    total(email.flattened())));
         } catch (DateTimeParseException unreadable) {
             return Optional.empty();
         }
@@ -111,6 +115,15 @@ public class MarriottConfirmationHandler implements HotelEmailHandler {
         } catch (DateTimeParseException notATime) {
             return null;
         }
+    }
+
+    /** {@code Total for Stay 397.40 USD}; null when absent. */
+    private static StayTotal total(String text) {
+        Matcher total = TOTAL.matcher(text);
+        if (!total.find()) {
+            return null;
+        }
+        return new StayTotal(new BigDecimal(total.group(1).replace(",", "")), total.group(2));
     }
 
     private static LocalDateTime freeCancellationUntil(String text) {

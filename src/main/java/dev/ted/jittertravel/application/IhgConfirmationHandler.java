@@ -2,7 +2,9 @@ package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.StayTotal;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -33,8 +35,8 @@ import java.util.regex.Pattern;
  *       {@code Canceling your reservation before 6:00 PM (local hotel time) on Thursday,
  *       3 December, 2026 will result in no charge.}</li>
  * </ul>
- * Hotel name, address, dates and confirmation number are required; the times and the deadline are
- * read when present.
+ * Hotel name, address, dates and confirmation number are required; the times, the deadline and the
+ * total ({@code *Total charges} then {@code 334.92 USD}) are read when present.
  */
 public class IhgConfirmationHandler implements HotelEmailHandler {
 
@@ -44,6 +46,7 @@ public class IhgConfirmationHandler implements HotelEmailHandler {
             "(\\d{1,2} [A-Za-z]{3} \\d{4})\\s*\\*?\\s*-\\s*\\*?\\s*(\\d{1,2} [A-Za-z]{3} \\d{4})");
     private static final Pattern TIMES = Pattern.compile(
             "Check in\\s+(\\d{1,2}:\\d{2}\\s*[AaPp][Mm])\\s*/\\s*Check out\\s+(\\d{1,2}:\\d{2}\\s*[AaPp][Mm])");
+    private static final Pattern TOTAL = Pattern.compile("Total charges\\s+(\\d[\\d,]*(?:\\.\\d+)?)\\s+([A-Z]{3})\\b");
     private static final Pattern FREE_CANCELLATION = Pattern.compile(
             "Canceling your reservation before (\\d{1,2}:\\d{2} [AaPp][Mm]) \\(local hotel time\\) on "
             + "[A-Za-z]+, (\\d{1,2} [A-Za-z]+, \\d{4}) will result in no charge");
@@ -79,7 +82,8 @@ public class IhgConfirmationHandler implements HotelEmailHandler {
                     timesFound ? clock(times.group(1)) : null,
                     timesFound ? clock(times.group(2)) : null,
                     confirmation.group(1),
-                    freeCancellationUntil(text)));
+                    freeCancellationUntil(text),
+                    total(text)));
         } catch (DateTimeParseException unreadable) {
             return Optional.empty();
         }
@@ -104,6 +108,15 @@ public class IhgConfirmationHandler implements HotelEmailHandler {
             }
         }
         return ""; // no end marker: the template has changed, so do not guess where the address stops
+    }
+
+    /** {@code *Total charges} then {@code 334.92 USD}, the asterisk a bold marker; null when absent. */
+    private static StayTotal total(String text) {
+        Matcher total = TOTAL.matcher(text);
+        if (!total.find()) {
+            return null;
+        }
+        return new StayTotal(new BigDecimal(total.group(1).replace(",", "")), total.group(2));
     }
 
     private static LocalDateTime freeCancellationUntil(String text) {

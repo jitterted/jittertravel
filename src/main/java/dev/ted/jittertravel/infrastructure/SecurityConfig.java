@@ -87,6 +87,9 @@ public class SecurityConfig {
                                 "/booked-trains/*", "/booked-trains/*/cancel",
                                 "/booked-hotels/*",
                                 "/booked-hotels/*/cancel",
+                                // The read-only details page: address, times, the total and the
+                                // confirmation number, with links into Ted's Gmail.
+                                "/booked-hotels/*/details",
                                 "/ground-transfers/*/cancel",
                                 // The change page names the ride's hotels and times, and its
                                 // banner prints the problem report.

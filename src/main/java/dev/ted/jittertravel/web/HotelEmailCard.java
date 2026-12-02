@@ -96,7 +96,8 @@ public record HotelEmailCard(
         return details;
     }
 
-    private static String senderName(HotelEmailSender sender) {
+    /** The sender as every hotel-email surface names it: {@code IHG}, {@code Marriott}. */
+    static String senderName(HotelEmailSender sender) {
         return switch (sender) {
             case IHG -> "IHG";
             case MARRIOTT -> "Marriott";

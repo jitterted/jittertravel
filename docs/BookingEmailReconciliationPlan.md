@@ -311,6 +311,16 @@ through the mechanism the feature exists to provide, each tested against a redac
    "forwarded by hand" (nothing records it), and the `/book-hotel` banner names the email by
    sender and hotel rather than by arrival time. Redacted samples are in
    `src/test/resources/booking-emails/`.
+   **Added 2026-12-01 (Ted, mockup `docs/mockups/HotelBookingDetails.html`):** a read-only
+   `/booked-hotels/{id}/details` page, reached from the hotel's name on `/booked-hotels` (the
+   location now opens Google Maps instead). It shows what the linked emails read: the **total**
+   (a new optional `HotelConfirmationRead.total`, additive at version 1, read by both handlers; also
+   shown under the Cancel-by deadline on the list), **booked via** (the email's sender), and the
+   confirmation number with a **Copy** button and an **Open in Gmail** link (`?authuser=` from
+   `JITTERTRAVEL_GMAIL_ACCOUNT`, searching the original `Message-ID`). The emails' own "Manage"
+   links were not stored: each carries a per-reservation token that would sit in the event log and
+   every backup. No Gmail link opened the email on the iPad, so the iPad path is Copy, then the
+   Gmail app's search; the link serves the Mac, where booking management mostly happens.
 2. The two problems: an unhandled email (D7) and a cancellation for a stay still booked (D8).
 3. The reminder email to Ted (D7), its wording approved first.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving

@@ -1,5 +1,11 @@
 # Pre-Push Tasks
 
+## Open
+
+_nothing open_
+
+---
+
 **Manual setup that unpushed commits are waiting on.** Everything here happens *outside* the repo —
 in the Railway dashboard, on a device, or as a one-off admin run against the live app — so nothing
 in the build can check it and no test will go red. An open box means the code on `main` expects
@@ -7,7 +13,8 @@ an environment that does not exist yet.
 
 **Read this before every push, and empty it as you go.** `DEPLOYMENT.md` names it as the fourth
 pre-push gate, alongside the two automatic ones (both test tiers, docs freshness) and the manual
-boot-replay preflight.
+boot-replay preflight. The open boxes come first in this file so that question is answered without
+scrolling (Ted, 2026-12-01); everything below the line is how to write and clear them.
 
 ## The rule that keeps it filled in
 
@@ -46,7 +53,3 @@ dashboard is not enough by itself".
 **A pushed-but-open box is the dangerous state**, so prefer doing the manual step *first*: a
 variable set before the deploy is inert, while a deploy that arrives before its variable fails its
 health check at best and comes up misconfigured at worst.
-
-## Open
-
-_nothing open_

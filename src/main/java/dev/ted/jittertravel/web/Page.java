@@ -115,6 +115,9 @@ public final class Page {
                     new NavLink("Flights", "/booked-flights"),
                     new NavLink("Trains", "/booked-trains"),
                     new NavLink("Hotels", "/booked-hotels"),
+                    // Beside Hotels: Ted moves around by this bar and seldom opens the home page,
+                    // which was the only way in (2026-12-02). OWNER-only, like the page.
+                    new NavLink("Hotel Emails", "/hotel-emails"),
                     new NavLink("Gatherings", "/planned-gatherings"),
                     new NavLink("Private Events", "/planned-private-events"),
                     new NavLink("Conferences", "/conferences"),

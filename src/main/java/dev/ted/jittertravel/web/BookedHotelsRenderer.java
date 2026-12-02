@@ -74,6 +74,14 @@ public class BookedHotelsRenderer {
             .hotel-details-link { color: var(--accent-color); text-decoration: none; font-weight: 600; }
             .hotel-table tr.cancelled .hotel-details-link { color: var(--muted-text); font-weight: 400; text-decoration: underline; }
             .hotel-map-link { color: var(--accent-color); text-decoration: underline; }
+            /* A link to the hotel emails, visible at rest; the count beside it in problem amber. */
+            .hotel-emails-line { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center;
+                                 margin: -0.25rem 0 0.75rem; font-size: 0.95rem; }
+            .hotel-emails-link { color: var(--accent-color); text-decoration: underline; font-weight: 600; }
+            .hotel-emails-waiting {
+                padding: 1px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+                background: #fef3c7; color: #422006; border: 1px solid #d97706;
+            }
             """;
 
     /** The default view, canceled stays hidden and none to count. */
@@ -90,12 +98,22 @@ public class BookedHotelsRenderer {
      */
     public static String render(List<BookedHotelView> hotels, TimeView activeFilter,
                                 CancelledView activeCancelled, int cancelledCount) {
+        return render(hotels, activeFilter, activeCancelled, cancelledCount, 0);
+    }
+
+    /**
+     * @param hotelEmailsWaiting forwarded hotel emails not yet matched or dismissed, shown beside the
+     *                           link to them so a waiting one is noticed where stays are looked at
+     */
+    public static String render(List<BookedHotelView> hotels, TimeView activeFilter,
+                                CancelledView activeCancelled, int cancelledCount, int hotelEmailsWaiting) {
         return "<!DOCTYPE html>\n" + html(
                 Page.head("Booked Hotels", CSS + ListToolbar.CSS + CanceledSwitch.CSS),
                 body(
                         div().withClass("page").with(
                                 Page.viewNav(Page.NavAudience.OWNER, "/booked-hotels"),
                                 h1("Booked Hotels"),
+                                hotelEmailsLine(hotelEmailsWaiting),
                                 ListToolbar.render("Book another hotel", "/book-hotel",
                                         TimeFilterToggle.render("/booked-hotels", activeFilter,
                                                 CanceledSwitch.keptQuery(activeCancelled)),
@@ -107,6 +125,17 @@ public class BookedHotelsRenderer {
                         )
                 )
         ).withLang("en").render();
+    }
+
+    /**
+     * The way to /hotel-emails from the stays it reconciles (Ted, 2026-12-02), with how many wait.
+     * The count is in problem amber because a waiting email is the forgotten booking this exists to
+     * catch; with none waiting the link stays, plain.
+     */
+    private static DomContent hotelEmailsLine(int waiting) {
+        return p(a("Hotel Emails").withHref(HotelEmailsController.PAGE).withClass("hotel-emails-link"),
+                iff(waiting > 0, span(waiting + " waiting to be matched").withClass("hotel-emails-waiting")))
+                .withClass("hotel-emails-line");
     }
 
     private static DomContent renderEmptyState(TimeView activeFilter) {

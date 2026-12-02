@@ -1,8 +1,12 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.BookedHotelsProjector;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.BookingEmailId;
+import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.BookingIntent;
+import dev.ted.jittertravel.domain.EmailMessageId;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
@@ -31,8 +35,29 @@ class BookedHotelsControllerTest {
     private static final Instant NOW = Instant.parse("2026-06-01T00:00:00Z");
 
     private final BookedHotelsProjector projector = new BookedHotelsProjector();
+    private final HotelEmailsProjector hotelEmailsProjector = new HotelEmailsProjector();
     private final BookedHotelsController controller =
-            new BookedHotelsController(projector, Clock.fixed(NOW, ZoneOffset.UTC));
+            new BookedHotelsController(projector, hotelEmailsProjector, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void theLinkToHotelEmailsCountsTheOnesWaiting() {
+        BookingEmailId email = BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        hotelEmailsProjector.handle(Stream.of(new StoredEvent(1, BookingEmailReceived.class, UUID.randomUUID(), NOW,
+                new BookingEmailReceived(email, new EmailMessageId("<m@hotel.example>"), "Hotel",
+                        "booking@hotel.example", "Your booking", NOW), UUID.randomUUID())));
+
+        assertThat(controller.bookedHotels(null, null).getBody())
+                .contains("<p class=\"hotel-emails-line\"><a href=\"/hotel-emails\" class=\"hotel-emails-link\">"
+                          + "Hotel Emails</a><span class=\"hotel-emails-waiting\">1 waiting to be matched</span></p>");
+    }
+
+    @Test
+    void withNothingWaitingTheLinkStaysAndNoCountShows() {
+        assertThat(controller.bookedHotels(null, null).getBody())
+                .contains("<p class=\"hotel-emails-line\"><a href=\"/hotel-emails\" class=\"hotel-emails-link\">"
+                          + "Hotel Emails</a></p>")
+                .doesNotContain("<span class=\"hotel-emails-waiting\">");
+    }
 
     @Test
     void canceledStaysAreHiddenByDefaultAndTheSwitchCountsThem() {

@@ -84,6 +84,18 @@ class PageTest {
     }
 
     @Test
+    void ownerNavHasHotelEmailsBesideHotelsAndOthersDoNot() {
+        assertThat(Page.viewNav(NavAudience.OWNER, "/calendar").render())
+                .as("Ted's way in, since he seldom opens the home page")
+                .contains("<a href=\"/booked-hotels\">Hotels</a><a href=\"/hotel-emails\">Hotel Emails</a>");
+        assertThat(Page.viewNav(NavAudience.FAMILY, "/calendar").render())
+                .as("Booking emails are OWNER-only, so family never sees the link")
+                .doesNotContain("/hotel-emails");
+        assertThat(Page.viewNav(NavAudience.ANONYMOUS, "/calendar").render())
+                .doesNotContain("/hotel-emails");
+    }
+
+    @Test
     void navWithNoTrailingControlsEmitsNothingExtra() {
         // The slot is varargs, so the ten callers that pass no controls keep the call they had —
         // and must keep the markup they had. This is what stops the slot leaking onto other pages.

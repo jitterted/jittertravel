@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.BookedHotelsProjector;
 import dev.ted.jittertravel.application.CancelledView;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.TimeView;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,10 +18,13 @@ import java.time.Instant;
 public class BookedHotelsController {
 
     private final BookedHotelsProjector projector;
+    private final HotelEmailsProjector hotelEmailsProjector;
     private final Clock clock;
 
-    public BookedHotelsController(BookedHotelsProjector projector, Clock clock) {
+    public BookedHotelsController(BookedHotelsProjector projector, HotelEmailsProjector hotelEmailsProjector,
+                                  Clock clock) {
         this.projector = projector;
+        this.hotelEmailsProjector = hotelEmailsProjector;
         this.clock = clock;
     }
 
@@ -34,6 +38,7 @@ public class BookedHotelsController {
         return ResponseEntity.ok()
                 .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
                 .body(BookedHotelsRenderer.render(projector.views(timeView, cancelledView, now),
-                        timeView, cancelledView, projector.cancelledCount(timeView, now)));
+                        timeView, cancelledView, projector.cancelledCount(timeView, now),
+                        hotelEmailsProjector.waitingCount()));
     }
 }

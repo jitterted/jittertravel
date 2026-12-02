@@ -12,6 +12,7 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -126,9 +127,51 @@ class HotelEmailsProjectorTest {
         assertThat(projector.find(OLDER))
                 .as("Found")
                 .isPresent()
-                .flatMap(HotelEmailView::reading)
+                .flatMap(HotelEmailView::confirmationRead)
                 .as("The reading rides on the view")
                 .hasValue(read);
+    }
+
+    @Test
+    void aCancellationReadIsOnTheViewAndIsNotMatchedByPick() {
+        HotelCancellationRead read = new HotelCancellationRead(OLDER, HotelEmailSender.MARRIOTT,
+                "Fairfield Westbrook", "0X1234ABCD", "0C5678WXYZ",
+                LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11));
+        apply(received(OLDER, NOW), read);
+
+        assertThat(projector.find(OLDER))
+                .as("Found")
+                .isPresent()
+                .flatMap(HotelEmailView::cancellationRead)
+                .as("The cancellation rides on the view")
+                .hasValue(read);
+        assertThat(projector.find(OLDER))
+                .as("Found")
+                .isPresent()
+                .map(HotelEmailView::matchableByPick)
+                .as("Waiting, but matched by confirmation number, never by a pick")
+                .hasValue(false);
+        assertThat(projector.waitingCount())
+                .as("Still waiting to be accounted for")
+                .isEqualTo(1);
+    }
+
+    @Test
+    void aWaitingConfirmationIsMatchedByPickAndAHandledOneIsNot() {
+        apply(received(OLDER, NOW), received(NEWER, NOW), new BookingEmailDismissed(NEWER, NOW));
+
+        assertThat(projector.find(OLDER))
+                .as("Found")
+                .isPresent()
+                .map(HotelEmailView::matchableByPick)
+                .as("Waiting and not a cancellation")
+                .hasValue(true);
+        assertThat(projector.find(NEWER))
+                .as("Found")
+                .isPresent()
+                .map(HotelEmailView::matchableByPick)
+                .as("Dismissed already")
+                .hasValue(false);
     }
 
     @Test

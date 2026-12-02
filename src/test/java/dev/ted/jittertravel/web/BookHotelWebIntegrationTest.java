@@ -459,6 +459,19 @@ class BookHotelWebIntegrationTest {
                 .contains(">1200 Harbor View Road, Lindenfeld, CA 92000 United States</textarea>");
     }
 
+    @Test
+    void aCancellationIsNeverRecordedAsANewStay() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+
+        assertThat(mockMvc.get().uri("/book-hotel?email=" + HotelEmailFixtures.CANCELLATION_EMAIL.id()))
+                .hasStatusOk()
+                .bodyText()
+                .as("A plain form: saving it would match the cancellation with a stay Ted picked")
+                .doesNotContain("name=\"bookingEmailId\" value=\"" + HotelEmailFixtures.CANCELLATION_EMAIL.id() + "\"")
+                .doesNotContain("Fairfield by Marriott Inn &amp; Suites Westbrook");
+    }
+
     /**
      * A refusal must not lose the email: without the banner and the hidden id, the corrected
      * resubmit would book the stay and silently leave the email unlinked.

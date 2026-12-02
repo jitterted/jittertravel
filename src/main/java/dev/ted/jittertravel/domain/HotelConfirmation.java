@@ -20,7 +20,7 @@ public record HotelConfirmation(
         String confirmationNumber,
         LocalDateTime freeCancellationUntil,
         StayTotal total
-) {
+) implements HotelEmailReading {
     public HotelConfirmation {
         if (sender == null || checkIn == null || checkOut == null) {
             throw new IllegalArgumentException("A confirmation needs its sender and its dates");
@@ -38,7 +38,8 @@ public record HotelConfirmation(
                 freeCancellationUntil, null);
     }
 
-    HotelConfirmationRead readFrom(BookingEmailId bookingEmailId) {
+    @Override
+    public HotelConfirmationRead readFrom(BookingEmailId bookingEmailId) {
         return new HotelConfirmationRead(bookingEmailId, sender, hotelName, address, checkIn, checkOut,
                 checkInTime, checkOutTime, confirmationNumber, freeCancellationUntil, total);
     }

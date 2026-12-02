@@ -9,6 +9,7 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.EventStreamConsumer;
@@ -47,6 +48,8 @@ public class HotelEmailsProjector implements EventStreamConsumer {
                         e.bookingEmailId(), e.senderName(), e.senderAddress(), e.subject(), e.receivedAt(),
                         null, new HotelEmailView.Waiting()));
                 case HotelConfirmationRead e -> emails.computeIfPresent(e.bookingEmailId(),
+                        (id, view) -> view.read(e));
+                case HotelCancellationRead e -> emails.computeIfPresent(e.bookingEmailId(),
                         (id, view) -> view.read(e));
                 case BookingEmailLinked e -> links.put(e.bookingEmailId(), e);
                 case BookingEmailDismissed e -> emails.computeIfPresent(e.bookingEmailId(),

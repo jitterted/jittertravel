@@ -15,12 +15,15 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
+import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -44,7 +47,8 @@ class HotelEmailsTest {
     private final SpyCommandExecutor commandExecutor = new SpyCommandExecutor();
     private final SourcesSpy sources = new SourcesSpy();
     private final HotelEmails hotelEmails = new HotelEmails(commandExecutor, sources,
-            List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler()));
+            List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler(),
+                    new MarriottCancellationHandler()));
 
     @Test
     void aRecognisedEmailIsReadAndItsTextIsNotKept() {
@@ -63,6 +67,25 @@ class HotelEmailsTest {
                 .isInstanceOf(HotelConfirmationRead.class);
         assertThat(sources.kept)
                 .as("A recognised email's body is read once and discarded (D6)")
+                .isEmpty();
+    }
+
+    @Test
+    void aCancellationIsReadAsOneAndItsTextIsNotKept() {
+        hotelEmails.receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "<html/>", NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Received, then read as a cancellation")
+                .containsExactly(
+                        new BookingEmailReceived(FIRST, new EmailMessageId("<original-cancellation@res-marriott.com>"),
+                                "Fairfield Inn By Marriott Reservations", "reservations@res-marriott.com",
+                                "Reservation Cancellation #0C5678WXYZ for Fairfield by Marriott Inn & Suites Westbrook",
+                                NOW),
+                        new HotelCancellationRead(FIRST, HotelEmailSender.MARRIOTT,
+                                "Fairfield by Marriott Inn & Suites Westbrook", "0X1234ABCD", "0C5678WXYZ",
+                                LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
+        assertThat(sources.kept)
+                .as("Recognised, so its body is not kept")
                 .isEmpty();
     }
 

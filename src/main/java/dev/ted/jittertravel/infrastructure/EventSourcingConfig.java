@@ -336,13 +336,14 @@ public class EventSourcingConfig {
     }
 
     /**
-     * One handler per sender whose emails the app can read
-     * ({@code docs/BookingEmailReconciliationPlan.md} D11). A new sender's handler is added here.
+     * One handler per sender and kind of email the app can read
+     * ({@code docs/BookingEmailReconciliationPlan.md} D11). A new one is added here.
      */
     @Bean
     public HotelEmails hotelEmails(CommandExecutor commandExecutor, BookingEmailSources bookingEmailSources) {
         return new HotelEmails(commandExecutor, bookingEmailSources,
-                List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler()));
+                List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler(),
+                        new MarriottCancellationHandler()));
     }
 
     @Bean

@@ -11,7 +11,8 @@ import java.util.stream.Stream;
  * original {@code Message-ID}. Throwing would mark the command FAILED and send the webhook a 500
  * for a delivery that is perfectly fine, so the duplicate is answered with no events.
  *
- * @param confirmation what a handler read, or {@code null} when no handler recognised the email
+ * @param reading what a handler read, a confirmation or a cancellation, or {@code null} when no
+ *                handler recognised the email
  */
 public record ReceiveBookingEmailCommand(
         BookingEmailId bookingEmailId,
@@ -20,7 +21,7 @@ public record ReceiveBookingEmailCommand(
         String senderAddress,
         String subject,
         Instant receivedAt,
-        HotelConfirmation confirmation
+        HotelEmailReading reading
 ) implements DomainCommand<ReceiveBookingEmailContext> {
 
     public ReceiveBookingEmailCommand {
@@ -36,9 +37,9 @@ public record ReceiveBookingEmailCommand(
         }
         BookingEmailReceived received = new BookingEmailReceived(
                 bookingEmailId, messageId, senderName, senderAddress, subject, receivedAt);
-        if (confirmation == null) {
+        if (reading == null) {
             return Stream.of(received);
         }
-        return Stream.of(received, confirmation.readFrom(bookingEmailId));
+        return Stream.of(received, reading.readFrom(bookingEmailId));
     }
 }

@@ -138,6 +138,21 @@ class HotelEmailsWebIntegrationTest {
     }
 
     @Test
+    void aCancellationHasNoMatchPageAndCannotBeMatchedByAHandMadePost() {
+        given(projector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        String id = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + id + "/link"))
+                .as("Matched by confirmation number, never by a pick")
+                .hasRedirectedUrl("/hotel-emails?show=all");
+        assertThat(mockMvc.post().uri("/hotel-emails/" + id + "/link").with(csrf())
+                .param("hotelBookingId", HotelEmailFixtures.STAY.id().toString()))
+                .hasRedirectedUrl("/hotel-emails?show=all");
+        then(hotelEmails).shouldHaveNoInteractions();
+    }
+
+    @Test
     void theDismissPageSaysWhatDismissingDoes() {
         given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
 

@@ -104,7 +104,7 @@ public class BookHotelController {
         BookHotelRequest request = new BookHotelRequest(
                 UUID.randomUUID().toString(), null, null, null, null, null, null, null, null, null,
                 arrival.atTime(15, 0), arrival.plusDays(1).atTime(11, 0), null, null);
-        Optional<HotelConfirmationRead> read = email.reading();
+        Optional<HotelConfirmationRead> read = email.confirmationRead();
         if (read.isPresent()) {
             HotelConfirmationRead confirmation = read.get();
             request = new BookHotelRequest(
@@ -138,7 +138,7 @@ public class BookHotelController {
         }
         try {
             return hotelEmailsProjector.find(BookingEmailId.of(UUID.fromString(id)))
-                    .filter(HotelEmailView::waiting);
+                    .filter(HotelEmailView::matchableByPick);
         } catch (IllegalArgumentException notAnId) {
             return Optional.empty();
         }

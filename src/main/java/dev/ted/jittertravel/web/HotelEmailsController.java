@@ -98,7 +98,7 @@ public class HotelEmailsController {
 
     @GetMapping(PAGE + "/{id}/link")
     public String linkPage(@PathVariable String id, HttpServletRequest request, Model model) {
-        Optional<HotelEmailView> email = waiting(id);
+        Optional<HotelEmailView> email = find(id).filter(HotelEmailView::matchableByPick);
         if (email.isEmpty()) {
             return "redirect:" + PAGE + "?show=all";
         }
@@ -111,7 +111,8 @@ public class HotelEmailsController {
                        HttpServletRequest request, Model model, RedirectAttributes redirectAttributes) {
         Optional<HotelEmailView> email = find(id);
         Optional<HotelBookingId> stay = parse(hotelBookingId).map(HotelBookingId::of);
-        if (email.isEmpty() || stay.isEmpty()) {
+        // A cancellation is never matched by a pick; only a hand-made POST gets here with one.
+        if (email.isEmpty() || stay.isEmpty() || email.get().cancellationRead().isPresent()) {
             return "redirect:" + PAGE + "?show=all";
         }
         try {

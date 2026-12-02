@@ -51,6 +51,28 @@ class HotelEmailsRendererTest {
     }
 
     @Test
+    void aCancellationShowsItsNumbersAndOffersOnlyDismissInDismisssOwnSlot() {
+        String html = HotelEmailsRenderer.render(List.of(HotelEmailFixtures.marriottCancellationWaiting()), false, 1, "",
+                PACIFIC, Set.of());
+
+        assertThat(html)
+                .as("Chipped as a cancellation, titled by the hotel")
+                .contains("<span class=\"hotel-email-chip\">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook")
+                .as("Which stay in words, the match key, and the number to quote")
+                .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>")
+                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55</div>")
+                .as("Never matched by a pick and never recorded as new: Dismiss alone, the other two slots held")
+                .contains("<div class=\"hotel-email-actions\">"
+                          + "<span class=\"held-slot\" aria-hidden=\"true\">Match with stay</span>"
+                          + "<span class=\"held-slot\" aria-hidden=\"true\">Record as new</span>"
+                          + "<a href=\"/hotel-emails/44444444-4444-4444-4444-444444444444/dismiss\">Dismiss</a></div>")
+                .doesNotContain("44444444-4444-4444-4444-444444444444/link")
+                .doesNotContain("/book-hotel?email=44444444-4444-4444-4444-444444444444")
+                .as("Recognised, so no prompt")
+                .doesNotContain("Get the prompt to write one");
+    }
+
+    @Test
     void anAccountedForEmailShowsItsOutcomeAndNoActions() {
         String html = HotelEmailsRenderer.render(
                 List.of(HotelEmailFixtures.ihgLinked(), HotelEmailFixtures.unknownDismissed()), true, 2, "", PACIFIC, Set.of());

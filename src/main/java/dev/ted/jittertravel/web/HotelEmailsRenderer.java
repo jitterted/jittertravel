@@ -61,6 +61,8 @@ public class HotelEmailsRenderer {
             .hotel-email-download { color: var(--accent-color); text-decoration: none; }
             .hotel-email-actions { display: flex; gap: 0.9rem; align-items: baseline; font-size: 0.9rem; padding-top: 0.1rem; }
             .hotel-email-actions a { color: var(--accent-color); text-decoration: none; }
+            /* Holds an absent action's width, so the ones after it do not move. */
+            .hotel-email-actions .held-slot { visibility: hidden; }
             .hotel-email.handled .hotel-email-title { color: var(--muted-text); }
             .hotel-email-outcome { font-size: 0.85rem; }
             .hotel-email-outcome .done { color: #166534; font-weight: 600; }
@@ -145,11 +147,33 @@ public class HotelEmailsRenderer {
                                 a("Get the prompt to write one").withHref(base + "/prompt")
                                         .withClass("hotel-email-prompt-link")).withClass("hotel-email-line")),
                         outcome(email.outcome(), zone)),
-                email.waiting()
-                        ? div(a("Match with stay").withHref(base + "/link"),
-                              a("Record as new").withHref("/book-hotel?email=" + card.bookingEmailId()),
-                              a("Dismiss").withHref(base + "/dismiss")).withClass("hotel-email-actions")
-                        : div());
+                actions(email, card, base));
+    }
+
+    /**
+     * Match with stay, Record as new and Dismiss on a waiting confirmation or unrecognised email.
+     * <p>
+     * <strong>A cancellation offers Dismiss alone, for now</strong>: it is matched with its stay by
+     * confirmation number, never by Ted's pick, and recording one "as new" means nothing (slice 2
+     * decisions, 2026-12-02). Its own actions arrive with D8. The two empty slots are held by
+     * invisible copies of their words, so Dismiss stays where it is on every other row (the
+     * action-affordance rules).
+     */
+    private static DomContent actions(HotelEmailView email, HotelEmailCard card, String base) {
+        if (!email.waiting()) {
+            return div();
+        }
+        if (email.cancellationRead().isPresent()) {
+            return div(heldSlot("Match with stay"), heldSlot("Record as new"),
+                    a("Dismiss").withHref(base + "/dismiss")).withClass("hotel-email-actions");
+        }
+        return div(a("Match with stay").withHref(base + "/link"),
+                a("Record as new").withHref("/book-hotel?email=" + card.bookingEmailId()),
+                a("Dismiss").withHref(base + "/dismiss")).withClass("hotel-email-actions");
+    }
+
+    private static DomContent heldSlot(String words) {
+        return span(words).withClass("held-slot").attr("aria-hidden", "true");
     }
 
     private static DomContent outcome(HotelEmailView.Outcome outcome, ZoneId zone) {

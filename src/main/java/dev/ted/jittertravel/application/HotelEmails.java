@@ -11,7 +11,7 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelChanged;
-import dev.ted.jittertravel.domain.HotelConfirmation;
+import dev.ted.jittertravel.domain.HotelEmailReading;
 import dev.ted.jittertravel.domain.LinkBookingEmailCommand;
 import dev.ted.jittertravel.domain.LinkBookingEmailContext;
 import dev.ted.jittertravel.domain.ReceiveBookingEmailCommand;
@@ -50,20 +50,19 @@ public class HotelEmails {
      */
     public void receive(BookingEmailId bookingEmailId, InboundEmail delivered, String htmlBody, Instant receivedAt) {
         OriginalEmail original = delivered.original();
-        HotelConfirmation confirmation = handlers.stream()
-                .map(handler -> handler.read(original))
-                .flatMap(Optional::stream)
+        HotelEmailReading reading = handlers.stream()
+                .<HotelEmailReading>flatMap(handler -> handler.read(original).stream())
                 .findFirst()
                 .orElse(null);
         EmailMessageId messageId = messageIdOf(original, bookingEmailId);
         ReceiveBookingEmailContext context = new ReceiveBookingEmailContext(alreadyReceived(messageId));
         ReceiveBookingEmailCommand command = new ReceiveBookingEmailCommand(bookingEmailId, messageId,
-                original.senderName(), original.senderAddress(), original.subject(), receivedAt, confirmation);
+                original.senderName(), original.senderAddress(), original.subject(), receivedAt, reading);
 
         commandExecutor.execute(bookingEmailId.id(), command, context, command);
 
         // After the event, so a refused or failed write keeps no text that nothing lists.
-        if (!context.alreadyReceived() && confirmation == null) {
+        if (!context.alreadyReceived() && reading == null) {
             sources.keep(bookingEmailId, new BookingEmailSources.Source(receivedAt, delivered.textBody(), htmlBody));
         }
     }

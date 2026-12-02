@@ -7,6 +7,7 @@ import dev.ted.jittertravel.domain.BookingEmailLinked;
 import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.CfpOpened;
 import dev.ted.jittertravel.domain.EmailMessageId;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.StayTotal;
@@ -1963,6 +1964,33 @@ class GoldenEventDeserializationTest {
                 .isNull();
         assertThat(event.freeCancellationUntil())
                 .isNull();
+    }
+
+    /** Born 2026-12-02 with Marriott's cancellation handler; the two numbers are not the same thing. */
+    @Test
+    void hotelCancellationReadDeserializes() {
+        String json = """
+                {
+                  "bookingEmailId": {"id": "11111111-1111-1111-1111-111111111111"},
+                  "sender": "MARRIOTT",
+                  "hotelName": "Fairfield by Marriott Inn & Suites Westbrook",
+                  "confirmationNumber": "0X1234ABCD",
+                  "cancellationNumber": "0C5678WXYZ",
+                  "checkIn": "2026-12-09",
+                  "checkOut": "2026-12-11"
+                }
+                """;
+
+        HotelCancellationRead event = deserialize(json, HotelCancellationRead.class);
+
+        assertThat(event)
+                .isEqualTo(new HotelCancellationRead(
+                        BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+                        HotelEmailSender.MARRIOTT,
+                        "Fairfield by Marriott Inn & Suites Westbrook",
+                        "0X1234ABCD",
+                        "0C5678WXYZ",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
     }
 
     @Test

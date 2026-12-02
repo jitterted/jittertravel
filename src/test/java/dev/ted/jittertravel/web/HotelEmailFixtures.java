@@ -4,6 +4,7 @@ import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.StayChoice;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
 
@@ -39,6 +40,19 @@ final class HotelEmailFixtures {
     static HotelEmailView unknownWaiting() {
         return new HotelEmailView(UNKNOWN_EMAIL, "Strandhotel Möwe", "booking@strandhotel-moewe.example",
                 "Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027", RECEIVED, null,
+                new HotelEmailView.Waiting());
+    }
+
+    static final BookingEmailId CANCELLATION_EMAIL = BookingEmailId.of(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+
+    static HotelEmailView marriottCancellationWaiting() {
+        return new HotelEmailView(CANCELLATION_EMAIL, "Fairfield Inn By Marriott Reservations",
+                "reservations@res-marriott.com",
+                "Reservation Cancellation #0C5678WXYZ for Fairfield by Marriott Inn & Suites Westbrook", RECEIVED,
+                null,
+                new HotelCancellationRead(CANCELLATION_EMAIL, HotelEmailSender.MARRIOTT,
+                        "Fairfield by Marriott Inn & Suites Westbrook", "0X1234ABCD", "0C5678WXYZ",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)),
                 new HotelEmailView.Waiting());
     }
 

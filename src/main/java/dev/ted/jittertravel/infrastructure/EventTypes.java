@@ -4,6 +4,7 @@ import dev.ted.jittertravel.domain.BookingEmailDismissed;
 import dev.ted.jittertravel.domain.BookingEmailLinked;
 import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.CfpOpened;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.ConferenceAttendanceConfirmed;
 import dev.ted.jittertravel.domain.ConferenceAttendanceDeclined;
@@ -172,6 +173,7 @@ public final class EventTypes {
         // their timestamps in the payload, so version 1.
         register("BookingEmailReceived", BookingEmailReceived.class);
         register("HotelConfirmationRead", HotelConfirmationRead.class);
+        register("HotelCancellationRead", HotelCancellationRead.class);
         register("BookingEmailLinked", BookingEmailLinked.class);
         register("BookingEmailDismissed", BookingEmailDismissed.class);
 

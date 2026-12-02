@@ -327,11 +327,23 @@ through the mechanism the feature exists to provide, each tested against a redac
      `/hotel-emails`, the page title "Match with which stay?", its per-stay **Match** button, and
      "matched" in place of "linked" in the words. Code and events keep their names for now
      (`BookingEmailLinked` is stored, so renaming it is a migration and not worth one).
+     **Built 2026-12-02.**
    - **D8 needs a cancellation handler first, built from a real email.** No handler reads a
      cancellation today, so one would arrive Not recognised. Ted is cancelling a Marriott stay;
      its cancellation email is the sample. A cancellation is its own event beside
      `HotelConfirmationRead` (name to settle when the email is seen), carrying the confirmation
      number.
+     **Built 2026-12-02** as `MarriottCancellationHandler` and `HotelCancellationRead` (Ted chose
+     the name and fields): email id, sender, hotel name, confirmation number, cancellation number,
+     check-in and check-out dates. No address (matched by number, not place) and no timestamp
+     (arrival is on `BookingEmailReceived`). Sample:
+     `src/test/resources/booking-emails/marriott-cancellation-filter-forwarded.txt`. Two things the
+     real email showed: **the subject's `#number` is the cancellation number**, so the match key is
+     read from the body's `Confirmation Number:`; and it does equal the number the confirmation's
+     subject carried. On `/hotel-emails` a cancellation row is chipped **Cancellation** and, until
+     D8 is built, offers **Dismiss** alone (the other two slots held so Dismiss does not move): it
+     cannot be matched by a pick or recorded as new, and the Match page and `/book-hotel?email=`
+     refuse one.
    - **Read again.** A Not recognised email's stored text (D13) is re-read by today's handlers
      when Ted clicks **Read again** on its row (on the sub-line beside "Get the prompt", so the row
      keeps three actions). Recognised, it gains its reading; still not, nothing is recorded. Not

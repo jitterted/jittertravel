@@ -27,6 +27,7 @@ import dev.ted.jittertravel.domain.GroundTransferPlanned;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.InvitedToSpeak;
 import dev.ted.jittertravel.domain.OneOffTaskCompleted;
@@ -156,7 +157,7 @@ class FamilyNotificationTriggerCompletenessTest {
         because("Ted's own bookkeeping of forwarded hotel emails; no trip changes until he records "
                 + "the stay itself, which is the event family hear about, and the emails name "
                 + "hotels and confirmation numbers",
-                silent, BookingEmailReceived.class, HotelConfirmationRead.class,
+                silent, BookingEmailReceived.class, HotelConfirmationRead.class, HotelCancellationRead.class,
                 BookingEmailLinked.class, BookingEmailDismissed.class);
         return Map.copyOf(silent);
     }

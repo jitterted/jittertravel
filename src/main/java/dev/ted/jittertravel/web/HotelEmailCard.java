@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.StayChoice;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
 
@@ -21,7 +22,7 @@ import java.util.Locale;
  * from it. One place, so the four cannot describe the same email differently.
  *
  * @param recognised  whether a handler read it
- * @param chip        {@code Confirmation} or {@code Not recognised}
+ * @param chip        {@code Confirmation}, {@code Cancellation} or {@code Not recognised}
  * @param title       the hotel's name, or the subject when nothing was read
  * @param details     the address, then the dates line; empty when nothing was read
  * @param origin      who it came from and when it arrived
@@ -49,7 +50,12 @@ public record HotelEmailCard(
     public static HotelEmailCard of(HotelEmailView view, ZoneId zone) {
         String id = view.bookingEmailId().id().toString();
         String received = "received " + RECEIVED.format(view.receivedAt().atZone(zone));
-        return view.reading()
+        if (view.cancellationRead().isPresent()) {
+            HotelCancellationRead read = view.cancellationRead().get();
+            return new HotelEmailCard(id, true, "Cancellation", read.hotelName(), List.of(cancellationLine(read)),
+                    "via " + senderName(read.sender()) + " · " + received, senderName(read.sender()));
+        }
+        return view.confirmationRead()
                 .map(read -> new HotelEmailCard(id, true, "Confirmation", read.hotelName(), details(read),
                         "via " + senderName(read.sender()) + " · " + received, senderName(read.sender())))
                 .orElseGet(() -> new HotelEmailCard(id, false, "Not recognised",
@@ -74,6 +80,22 @@ public record HotelEmailCard(
 
     static String when(Instant instant, ZoneId zone) {
         return RECEIVED.format(instant.atZone(zone));
+    }
+
+    /**
+     * {@code 9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ}: the dates say
+     * which stay in words, the confirmation number is what it is matched by, the cancellation number
+     * what to quote to the hotel. No address: a cancellation is matched by number, not place.
+     */
+    private static String cancellationLine(HotelCancellationRead read) {
+        StringBuilder line = new StringBuilder(dates(read.checkIn(), read.checkOut()));
+        if (!read.confirmationNumber().isBlank()) {
+            line.append(" · Confirmation ").append(read.confirmationNumber());
+        }
+        if (!read.cancellationNumber().isBlank()) {
+            line.append(" · Cancellation ").append(read.cancellationNumber());
+        }
+        return line.toString();
     }
 
     private static List<String> details(HotelConfirmationRead read) {

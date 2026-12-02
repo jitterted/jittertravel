@@ -37,6 +37,20 @@ final class BookingEmailSamples {
                 text("ihg-confirmation-hand-forwarded.txt"));
     }
 
+    /**
+     * The Marriott cancellation of the same stay, as the Gmail filter forward Brevo delivered: the
+     * original sender and {@code Message-ID}, and no forwarded-message block.
+     */
+    static InboundEmail marriottCancellationFilterForward() {
+        return new InboundEmail(
+                "<original-cancellation@res-marriott.com>",
+                "",
+                "",
+                "Fairfield Inn By Marriott Reservations", "reservations@res-marriott.com",
+                "Reservation Cancellation #0C5678WXYZ for Fairfield by Marriott Inn & Suites Westbrook",
+                text("marriott-cancellation-filter-forwarded.txt"));
+    }
+
     /** The Marriott confirmation, as the hand forward Brevo delivered. */
     static InboundEmail marriottHandForward() {
         return new InboundEmail(

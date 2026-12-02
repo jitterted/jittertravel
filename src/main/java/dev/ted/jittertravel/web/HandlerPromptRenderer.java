@@ -29,10 +29,15 @@ public class HandlerPromptRenderer {
                 padding: 0.45rem 1.2rem; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
             }
             .prompt-actions a { color: var(--accent-color); text-decoration: none; }
+            /* The live region stays in the page, empty until a copy (an element revealed from `hidden`
+               with its text at once is not reliably announced). Empty, it collapses to nothing rather
+               than leave a bare green bar; display: none would take it out of the accessibility tree. */
             .prompt-copied {
                 margin-top: 0.75rem; padding: 0.6rem 0.9rem; border-radius: 6px;
                 background: #dcfce7; border-left: 4px solid #16a34a; color: #14532d; font-size: 0.92rem;
             }
+            .prompt-copied[data-failed] { background: #fef2f2; border-left-color: #b91c1c; color: #7f1d1d; }
+            .prompt-copied:empty { margin: 0; padding: 0; border: 0; }
             .prompt-missing {
                 padding: 0.75rem 1rem; border-radius: 6px; background: #fef3c7;
                 border-left: 4px solid #d97706; color: #422006;
@@ -44,19 +49,34 @@ public class HandlerPromptRenderer {
      * insecure origin, or a browser that says no), and says so rather than claiming success.
      */
     static final String COPY_SCRIPT = """
-            document.getElementById('prompt-copy').addEventListener('click', async () => {
+            {
                 const box = document.getElementById('prompt-text');
-                const done = document.getElementById('prompt-copied');
-                try {
-                    await navigator.clipboard.writeText(box.value);
-                    done.textContent = 'Copied. Paste it into Claude Code.';
-                } catch (refused) {
-                    box.focus();
-                    box.select();
-                    done.textContent = 'Could not copy. The text is selected: copy it from the menu.';
-                }
-                done.hidden = false;
-            });
+                const said = document.getElementById('prompt-copied');
+                let clearing;
+                let lastMessage = '';
+                // As on a hotel's details page (Modern Web Guidance, copy button): emptied and refilled on
+                // the next frame so a repeat is announced, a repeat made to differ for VoiceOver, and
+                // cleared afterwards. Four seconds rather than two: this message is a sentence to read.
+                const report = (message, failed) => {
+                    clearTimeout(clearing);
+                    said.textContent = '';
+                    said.toggleAttribute('data-failed', failed);
+                    if (message === lastMessage) message += '\\u00A0';
+                    lastMessage = message;
+                    requestAnimationFrame(() => { said.textContent = message; });
+                    clearing = setTimeout(() => { said.textContent = ''; said.removeAttribute('data-failed'); }, 4000);
+                };
+                document.getElementById('prompt-copy').addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(box.value);
+                        report('Copied. Paste it into Claude Code.', false);
+                    } catch (refused) {
+                        box.focus();
+                        box.select();
+                        report('Could not copy. The text is selected: copy it from the menu.', true);
+                    }
+                });
+            }
             """;
 
     static String render(String senderAddress, String prompt) {
@@ -67,7 +87,7 @@ public class HandlerPromptRenderer {
                         .attr("aria-label", "Prompt"),
                 div(button("Copy prompt").withId("prompt-copy").withType("button").withClass("prompt-copy"),
                         back()).withClass("prompt-actions"),
-                div().withId("prompt-copied").withClass("prompt-copied").attr("role", "status").isHidden(),
+                div().withId("prompt-copied").withClass("prompt-copied").attr("role", "status"),
                 script(rawHtml(COPY_SCRIPT)));
     }
 

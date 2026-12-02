@@ -44,7 +44,4 @@ health check at best and comes up misconfigured at worst.
 
 ## Open
 
-- [ ] **Before the push: set `JITTERTRAVEL_GMAIL_ACCOUNT` on the app service in Railway** to the
-  Gmail address the forwarded hotel confirmations live in (the one the IHG and Marriott emails
-  were sent to). Skipped, nothing breaks: the details page simply has no "Open in Gmail" links
-  until it is set. Created by the hotel booking details commit (`docs/mockups/HotelBookingDetails.html`).
+_nothing open_

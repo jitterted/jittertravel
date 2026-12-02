@@ -38,7 +38,12 @@ class HotelBookingDetailsRendererTest {
                 .contains("<p class=\"details-sub\">2 nights · Wed, Dec 9 – Fri, Dec 11, 2026</p>")
                 .as("The address, and the map leaving the app")
                 .contains("<dd>1200 Harbor View Road<br>Lindenfeld, CA 92000, US<br><a href=\"https://maps.example/x\" "
-                          + "target=\"_blank\" rel=\"noopener\" class=\"details-link\">Open in Google Maps &#8599;</a></dd>")
+                          + "target=\"_blank\" rel=\"noopener\" class=\"details-link\">Open in Google Maps "
+                          + "<span aria-hidden=\"true\">&#8599;</span></a></dd>")
+                .as("The reading width is on the content, so the nav bar spans the window like every page's")
+                .contains("<div class=\"page\"><nav class=\"view-nav\">")
+                .contains("<div class=\"details-body\"><h1>")
+                .doesNotContain(".page { max-width")
                 .as("Times in the hotel's zone, which is named")
                 .contains("<dd>Wed, Dec 9, 2026, 3:00 PM <span class=\"details-zone\">PST</span></dd>")
                 .contains("<dd>until Thu, Dec 3, 6:00 PM</dd>")
@@ -65,10 +70,12 @@ class HotelBookingDetailsRendererTest {
                 .as("The number with its Copy button, for the Gmail app's search on the iPad")
                 .contains("<span id=\"details-confirmation\">61234567</span>"
                           + "<button id=\"details-copy\" type=\"button\" class=\"details-copy\">Copy</button>")
+                .as("Its live region is in the page from the start, empty, never `hidden`")
+                .contains("<span id=\"details-copied\" class=\"details-copied\" role=\"status\"></span>")
                 .as("And the email itself, for the Mac")
                 .contains("<a href=\"https://mail.google.com/mail/?authuser=pat%40example.com#search/rfc822msgid%3A"
                           + "6f8b-original%40mta.example\" target=\"_blank\" rel=\"noopener\" class=\"details-link\">"
-                          + "Open the IHG email in Gmail &#8599;</a>")
+                          + "Open the IHG email in Gmail <span aria-hidden=\"true\">&#8599;</span></a>")
                 .contains("<h2 class=\"details-emails-title\">Hotel emails</h2>")
                 .contains("<span class=\"details-chip\">Confirmation</span>via IHG · received 1 Dec, 11:55")
                 .contains("document.getElementById('details-copy')");

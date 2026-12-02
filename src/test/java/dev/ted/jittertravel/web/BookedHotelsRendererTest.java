@@ -88,7 +88,8 @@ class BookedHotelsRendererTest {
                 .contains("<td><a href=\"/booked-hotels/" + id.id() + "/details\" class=\"hotel-details-link\">Grand Hotel</a></td>")
                 .as("The location goes to Google Maps, in a new tab, marked as leaving the app")
                 .contains("<td><a href=\"https://maps.google.com/grand\" target=\"_blank\" rel=\"noopener\" class=\"hotel-map-link\">"
-                          + "<span class=\"nowrap\">Berlin</span>, <span class=\"nowrap\">Germany</span> &#8599;</a></td>");
+                          + "<span class=\"nowrap\">Berlin</span>, <span class=\"nowrap\">Germany</span> "
+                          + "<span aria-hidden=\"true\">&#8599;</span></a></td>");
     }
 
     @Test

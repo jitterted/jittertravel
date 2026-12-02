@@ -42,7 +42,9 @@ public class HotelBookingDetailsRenderer {
     private static final DateTimeFormatter RECEIVED = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH);
 
     private static final String CSS = """
-            .page { max-width: 760px; }
+            /* The reading width is set on the content, never on .page: the nav bar inside .page has to
+               span the window like every other page's, and a capped .page wrapped it (Ted, 2026-12-01). */
+            .details-body { max-width: 760px; }
             .details-sub { color: var(--muted-text); margin: -0.5rem 0 1rem; }
             .details-badge {
                 display: inline-block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
@@ -61,14 +63,25 @@ public class HotelBookingDetailsRenderer {
             .details-zone { color: var(--muted-text); font-size: 0.85rem; }
             /* Visible at rest, never by hover alone: accent colour, and an arrow on links that leave the app. */
             .details-link { color: var(--accent-color); text-decoration: underline; }
+            /* Targets at least 24px (WCAG 2.5.8), more on a touch screen such as the iPad. min-block-size,
+               not height, so the content can grow a target but never shrink it. */
             .details-copy {
                 background: var(--accent-color); color: #fff; border: none; border-radius: 6px;
                 padding: 0.15rem 0.7rem; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer;
-                margin-left: 0.4rem;
+                margin-left: 0.4rem; min-block-size: 24px; min-inline-size: 24px;
             }
+            /* The live region stays in the page, empty until a copy: one hidden with `hidden` and shown
+               with its text at once is not reliably announced. The failure wording is red, so the two
+               outcomes differ in words first and colour second. */
             .details-copied { color: #166534; font-size: 0.85rem; margin-left: 0.4rem; }
+            .details-copied[data-failed] { color: #b91c1c; }
+            .details-copied:empty { margin-left: 0; }
             .details-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; margin-bottom: 1.25rem; }
-            .details-actions a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-weight: 600; }
+            .details-actions a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-weight: 600;
+                                 min-block-size: 24px; }
+            @media (pointer: coarse) {
+                .details-copy, .details-actions a { min-block-size: 2.25rem; }
+            }
             .details-actions svg { width: 1.1em; height: 1.1em; flex: none; }
             .details-edit { color: var(--accent-color); }
             .details-cancel { color: #b00; }
@@ -83,24 +96,43 @@ public class HotelBookingDetailsRenderer {
             .details-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
             """;
 
-    /** Copies the confirmation number, and says so; on a refusal, selects it and says that instead. */
+    /**
+     * Copies the confirmation number and says so in the live region beside the button; on a refusal,
+     * selects the number and says that instead. Follows Modern Web Guidance's copy-button pattern:
+     * the region is emptied and refilled on the next frame so a repeat is announced, cleared after two
+     * seconds so no stale "Copied" lingers, and a message identical to the last gets a no-break space,
+     * because VoiceOver skips an exact repeat from the same region.
+     */
     static final String COPY_SCRIPT = """
-            document.getElementById('details-copy').addEventListener('click', async () => {
+            {
+                const button = document.getElementById('details-copy');
                 const number = document.getElementById('details-confirmation');
                 const said = document.getElementById('details-copied');
-                try {
-                    await navigator.clipboard.writeText(number.textContent);
-                    said.textContent = 'Copied';
-                } catch (refused) {
-                    const range = document.createRange();
-                    range.selectNodeContents(number);
-                    const selection = window.getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                    said.textContent = 'Selected: copy it from the menu';
-                }
-                said.hidden = false;
-            });
+                let clearing;
+                let lastMessage = '';
+                const report = (message, failed) => {
+                    clearTimeout(clearing);
+                    said.textContent = '';
+                    said.toggleAttribute('data-failed', failed);
+                    if (message === lastMessage) message += '\\u00A0';
+                    lastMessage = message;
+                    requestAnimationFrame(() => { said.textContent = message; });
+                    clearing = setTimeout(() => { said.textContent = ''; said.removeAttribute('data-failed'); }, 2000);
+                };
+                button.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(number.innerText.trim());
+                        report('Copied', false);
+                    } catch (refused) {
+                        const range = document.createRange();
+                        range.selectNodeContents(number);
+                        const selection = window.getSelection();
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                        report('Copy failed: the number is selected', true);
+                    }
+                });
+            }
             """;
 
     /**
@@ -113,11 +145,12 @@ public class HotelBookingDetailsRenderer {
                 Page.head(stay.hotelName(), CSS),
                 body(div().withClass("page").with(
                         Page.viewNav(Page.NavAudience.OWNER, ""),
-                        h1(text(stay.hotelName()), badge(stay)),
-                        p(nights(stay)).withClass("details-sub"),
-                        facts(stay, gmailAccount),
-                        iff(!stay.cancelled(), actions(stay)),
-                        iff(!stay.emails().isEmpty(), emails(stay, gmailAccount, viewerZone)),
+                        div().withClass("details-body").with(
+                                h1(text(stay.hotelName()), badge(stay)),
+                                p(nights(stay)).withClass("details-sub"),
+                                facts(stay, gmailAccount),
+                                iff(!stay.cancelled(), actions(stay)),
+                                iff(!stay.emails().isEmpty(), emails(stay, gmailAccount, viewerZone))),
                         iff(stay.confirmation().isPresent(), script(rawHtml(COPY_SCRIPT)))))
         ).withLang("en").render();
     }
@@ -169,7 +202,7 @@ public class HotelBookingDetailsRenderer {
             rows.add(dd(
                     span(email.confirmationNumber()).withId("details-confirmation"),
                     button("Copy").withId("details-copy").withType("button").withClass("details-copy"),
-                    span().withId("details-copied").withClass("details-copied").attr("role", "status").isHidden(),
+                    span().withId("details-copied").withClass("details-copied").attr("role", "status"),
                     iff(!gmailAccount.isBlank(), each(text(" · "),
                             gmailLink("Open the " + label(email) + " email in Gmail", email.messageId(), gmailAccount)))));
         });
@@ -189,7 +222,7 @@ public class HotelBookingDetailsRenderer {
         return each(
                 iff(!address.street().isBlank(), each(text(address.street()), br())),
                 text(cityLine),
-                iff(!stay.cancelled(), each(br(), a(text("Open in Google Maps"), rawHtml(" &#8599;"))
+                iff(!stay.cancelled(), each(br(), a(text("Open in Google Maps"), externalArrow())
                         .withHref(stay.mapsUrl()).withTarget("_blank").withRel("noopener")
                         .withClass("details-link"))));
     }
@@ -238,8 +271,16 @@ public class HotelBookingDetailsRenderer {
     }
 
     private static DomContent gmailLink(String text, EmailMessageId messageId, String gmailAccount) {
-        return a(text(text), rawHtml(" &#8599;")).withHref(gmailUrl(messageId, gmailAccount))
+        return a(text(text), externalArrow()).withHref(gmailUrl(messageId, gmailAccount))
                 .withTarget("_blank").withRel("noopener").withClass("details-link");
+    }
+
+    /**
+     * The ↗ that says a link leaves the app, decorative: a screen reader would otherwise read "north
+     * east arrow" after every such link (Modern Web Guidance, decorative content).
+     */
+    private static DomContent externalArrow() {
+        return each(text(" "), span(rawHtml("&#8599;")).attr("aria-hidden", "true"));
     }
 
     private static String label(HotelBookingDetailsView.LinkedEmail email) {

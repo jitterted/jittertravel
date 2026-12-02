@@ -149,7 +149,9 @@ public class BookedHotelsRenderer {
         String base = "/booked-hotels/" + hotel.hotelBookingId().id();
         return tr(
                 td(a(hotel.hotelName()).withHref(base + "/details").withClass("hotel-details-link")),
-                td(a(locationText(hotel), rawHtml(" &#8599;")).withHref(hotel.mapsUrl())
+                // The arrow is decorative: without aria-hidden a screen reader says "north east arrow".
+                td(a(locationText(hotel), text(" "), span(rawHtml("&#8599;")).attr("aria-hidden", "true"))
+                        .withHref(hotel.mapsUrl())
                         .withTarget("_blank").withRel("noopener").withClass("hotel-map-link")),
                 td(dateTime(hotel.checkIn())),
                 td(dateTime(hotel.checkOut())),

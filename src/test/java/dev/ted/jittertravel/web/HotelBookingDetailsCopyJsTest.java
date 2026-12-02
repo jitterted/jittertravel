@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import com.microsoft.playwright.Page;
 import dev.ted.jittertravel.application.HotelBookingDetailsView;
 import dev.ted.jittertravel.domain.Address;
 import dev.ted.jittertravel.domain.BookingIntent;
@@ -20,9 +21,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The confirmation number's Copy button ({@link HotelBookingDetailsRenderer#COPY_SCRIPT}). The
  * clipboard is stubbed after the page loads: init scripts do not run for {@code setContent}, and
- * the script reaches for the clipboard only when tapped.
+ * the script reaches for the clipboard only when tapped. The message is written on the next frame
+ * (so a repeat is announced), hence the waits.
  */
 class HotelBookingDetailsCopyJsTest extends JsBehaviorTest {
+
+    private static final String SAID = "document.getElementById('details-copied').textContent";
 
     @Test
     void copyingWritesTheNumberAndSaysSo() {
@@ -30,30 +34,59 @@ class HotelBookingDetailsCopyJsTest extends JsBehaviorTest {
         clipboard("text => { window.copied = text; return Promise.resolve(); }");
 
         page.locator("#details-copy").click();
+        waitUntilSaid("Copied");
 
         assertThat(page.evaluate("window.copied"))
                 .isEqualTo("61234567");
-        assertThat(page.locator("#details-copied").textContent())
-                .isEqualTo("Copied");
-        assertThat(page.locator("#details-copied").isVisible())
-                .isTrue();
+        assertThat(page.locator("#details-copied").getAttribute("data-failed"))
+                .as("A success is not styled as a failure")
+                .isNull();
     }
 
     @Test
-    void aRefusedCopySelectsTheNumberAndSaysSo() {
+    void aRefusedCopySelectsTheNumberAndSaysItFailed() {
         loadRendered(page());
         clipboard("text => { window.refused = text; return Promise.reject(new Error('denied')); }");
 
         page.locator("#details-copy").click();
+        waitUntilSaid("Copy failed: the number is selected");
 
         assertThat(page.evaluate("window.refused"))
                 .as("The stub was the clipboard the script met")
                 .isEqualTo("61234567");
-        assertThat(page.locator("#details-copied").textContent())
-                .isEqualTo("Selected: copy it from the menu");
         assertThat(page.evaluate("window.getSelection().toString()"))
                 .as("Ready to copy by hand")
                 .isEqualTo("61234567");
+        assertThat(page.locator("#details-copied").getAttribute("data-failed"))
+                .as("Styled as a failure as well as worded as one")
+                .isNotNull();
+    }
+
+    @Test
+    void aSecondCopyIsWordedDifferentlySoVoiceOverAnnouncesIt() {
+        loadRendered(page());
+        clipboard("text => Promise.resolve()");
+
+        page.locator("#details-copy").click();
+        waitUntilSaid("Copied");
+        page.locator("#details-copy").click();
+
+        page.waitForFunction(SAID + " === 'Copied\\u00A0'");
+    }
+
+    @Test
+    void theMessageClearsItself() {
+        loadRendered(page());
+        clipboard("text => Promise.resolve()");
+
+        page.locator("#details-copy").click();
+        waitUntilSaid("Copied");
+
+        page.waitForFunction(SAID + " === ''", null, new Page.WaitForFunctionOptions().setTimeout(4000));
+    }
+
+    private void waitUntilSaid(String message) {
+        page.waitForFunction(SAID + " === '" + message + "'");
     }
 
     private void clipboard(String writeText) {

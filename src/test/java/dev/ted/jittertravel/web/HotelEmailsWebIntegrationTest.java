@@ -5,6 +5,7 @@ import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ViewerTodayZone;
+import dev.ted.jittertravel.domain.BookingEmailAlreadyRead;
 import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import org.junit.jupiter.api.Tag;
@@ -112,7 +113,75 @@ class HotelEmailsWebIntegrationTest {
                 .bodyText()
                 .contains("<span class=\"hotel-email-chip unrecognised\">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027")
                 .contains("<div class=\"hotel-email-line\">No handler reads this sender yet. "
-                          + "<a href=\"/hotel-emails/" + UNKNOWN + "/prompt\" class=\"hotel-email-prompt-link\">Get the prompt to write one</a></div>");
+                          + "<a href=\"/hotel-emails/" + UNKNOWN + "/prompt\" class=\"hotel-email-prompt-link\">Get the prompt to write one</a>")
+                .as("Read again beside it: a one-button form, with its CSRF token")
+                .contains("<form class=\"read-again\" method=\"post\" action=\"/hotel-emails/" + UNKNOWN + "/read-again\">"
+                          + "<input type=\"hidden\" name=\"_csrf\"")
+                .contains("<button type=\"submit\">Read again</button></form></div>");
+    }
+
+    @Test
+    void aRecognisedRowIsNotOfferedReadAgain() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting(),
+                HotelEmailFixtures.marriottCancellationWaiting()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .doesNotContain("class=\"read-again\"");
+    }
+
+    @Test
+    void readingAgainReturnsToTheListSayingWhatItIsNow() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(
+                Optional.of(HotelEmailFixtures.unknownWaiting()),
+                Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        given(hotelEmails.readAgain(any(), eq(HotelEmailFixtures.UNKNOWN_EMAIL))).willReturn(HotelEmails.ReadAgain.RECOGNISED);
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash()
+                .as("The projector now has its reading")
+                .containsEntry(HotelEmailsController.DONE, "Read again: it is a Marriott cancellation.");
+    }
+
+    @Test
+    void readingAgainSaysSoWhenItIsStillNotRecognised() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
+        given(hotelEmails.readAgain(any(), any())).willReturn(HotelEmails.ReadAgain.STILL_NOT_RECOGNISED);
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
+                .flash()
+                .containsEntry(HotelEmailsController.DONE,
+                        "Read again: still not recognised. No handler reads booking@strandhotel-moewe.example yet.");
+    }
+
+    @Test
+    void readingAgainWithTheTextGoneSaysToForwardItAgain() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
+        given(hotelEmails.readAgain(any(), any())).willReturn(HotelEmails.ReadAgain.TEXT_GONE);
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
+                .flash()
+                .containsEntry(HotelEmailsController.DONE,
+                        "The text of this email is no longer kept, so it cannot be read again. Forward it again instead.");
+    }
+
+    @Test
+    void aRefusedReadAgainSaysWhyOnTheList() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
+        willThrow(new BookingEmailAlreadyRead("read")).given(hotelEmails).readAgain(any(), any());
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash()
+                .containsEntry(HotelEmailsController.DONE, "This email has already been read, matched or dismissed.");
+    }
+
+    @Test
+    void readingAgainAnEmailThatDoesNotExistGoesToAll() {
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
+                .hasRedirectedUrl("/hotel-emails?show=all");
+        then(hotelEmails).shouldHaveNoInteractions();
     }
 
     @Test
@@ -193,16 +262,19 @@ class HotelEmailsWebIntegrationTest {
 
     @Test
     void aDeliveryStillHeldOffersItsJsonOnTheReceivedLine() {
+        // Held under the cancellation's id: RecentDeliveries is one bean for the whole class and has
+        // no way to forget a delivery (docs/Cleanup_Tasks.md), so the IHG row is left to the others.
         given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting(),
                 HotelEmailFixtures.marriottCancellationWaiting()));
-        recentDeliveries.keep(HotelEmailFixtures.IHG_EMAIL, "{}");
+        recentDeliveries.keep(HotelEmailFixtures.CANCELLATION_EMAIL, "{}");
+        String cancellation = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
 
         assertThat(mockMvc.get().uri("/hotel-emails"))
                 .bodyText()
-                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55 · "
-                          + "<a href=\"/hotel-emails/" + IHG + ".json\" class=\"hotel-email-download\">Download JSON</a></div>")
+                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55 · "
+                          + "<a href=\"/hotel-emails/" + cancellation + ".json\" class=\"hotel-email-download\">Download JSON</a></div>")
                 .as("Not held: no link to a 404")
-                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55</div>");
+                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>");
     }
 
     @Test

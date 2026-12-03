@@ -348,6 +348,13 @@ through the mechanism the feature exists to provide, each tested against a redac
      when Ted clicks **Read again** on its row (on the sub-line beside "Get the prompt", so the row
      keeps three actions). Recognised, it gains its reading; still not, nothing is recorded. Not
      automatic at boot: that would write to the log during startup for little gain.
+     **Built 2026-12-02**, a small solid button posting to `/hotel-emails/{id}/read-again`
+     (`ReadBookingEmailAgainCommand`). It records the same `HotelConfirmationRead` or
+     `HotelCancellationRead` that arrival would have, deletes the stored text once recognised, and
+     refuses an email already read, matched or dismissed. The email is rebuilt from the stored
+     text plus the sender, subject and `Message-ID` on `BookingEmailReceived`, so a hand forward is
+     found inside its forwarded block as on arrival. To make the list hold a form, `/hotel-emails`
+     became a Thymeleaf page first (each row's actions decided in `HotelEmailRow`, plain-tested).
    - **D8's shape: the problem, with a one-click fix that cancels and matches together.** A
      cancellation is matched with its stay **by confirmation number**, never by Ted's pick, which
      removes the Potsdam/Mannheim risk. While that stay is still booked, `/schedule-problems` shows

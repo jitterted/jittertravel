@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.BookingEmailAlreadyRead;
 import dev.ted.jittertravel.domain.BookingEmailDismissed;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingEmailLinked;
@@ -16,6 +17,7 @@ import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import dev.ted.jittertravel.domain.HotelCancellationRead;
+import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -197,6 +199,109 @@ class HotelEmailsTest {
         assertThatThrownBy(() -> hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW))
                 .as("Nothing to dismiss")
                 .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    /** The service as it was before Marriott's handlers existed, sharing the same log and store. */
+    private HotelEmails beforeMarriottHandlers() {
+        return new HotelEmails(commandExecutor, sources, List.of(new IhgConfirmationHandler()));
+    }
+
+    @Test
+    void aCancellationThatArrivedBeforeItsHandlerIsReadAgainAndItsTextGoes() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "<html/>", NOW);
+
+        assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .isEqualTo(HotelEmails.ReadAgain.RECOGNISED);
+        assertThat(commandExecutor.emitted)
+                .as("Received on arrival; read now, exactly as it would have been then")
+                .hasSize(2)
+                .last()
+                .isEqualTo(new HotelCancellationRead(FIRST, HotelEmailSender.MARRIOTT,
+                        "Fairfield by Marriott Inn & Suites Westbrook", "0X1234ABCD", "0C5678WXYZ",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
+        assertThat(sources.kept)
+                .as("Recognised now, so its text goes, as a recognised email's never stays")
+                .isEmpty();
+    }
+
+    @Test
+    void aHandForwardIsReadAgainFromInsideItsForwardedBlock() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottHandForward(), "", NOW);
+
+        assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .isEqualTo(HotelEmails.ReadAgain.RECOGNISED);
+        assertThat(commandExecutor.emitted.getLast())
+                .as("The hotel, found in the forwarded block of the kept text, not Ted as the sender")
+                .isInstanceOf(HotelConfirmationRead.class);
+        HotelConfirmationRead read = (HotelConfirmationRead) commandExecutor.emitted.getLast();
+        assertThat(read.sender())
+                .isEqualTo(HotelEmailSender.MARRIOTT);
+        assertThat(read.confirmationNumber())
+                .as("The same reading the handler gives the delivery itself")
+                .isEqualTo(new MarriottConfirmationHandler()
+                        .read(BookingEmailSamples.marriottHandForward().original())
+                        .map(HotelConfirmation::confirmationNumber)
+                        .orElse("not read"));
+    }
+
+    @Test
+    void anEmailStillNotRecognisedRecordsNothingAndKeepsItsText() {
+        receiveUnrecognised(FIRST);
+
+        assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .isEqualTo(HotelEmails.ReadAgain.STILL_NOT_RECOGNISED);
+        assertThat(commandExecutor.emitted)
+                .as("Only its arrival")
+                .hasSize(1);
+        assertThat(sources.kept)
+                .as("Still waiting for its handler, so the prompt still needs it")
+                .containsOnlyKeys(FIRST);
+    }
+
+    @Test
+    void withItsTextGoneThereIsNothingToReadAgain() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "", NOW);
+        sources.delete(FIRST);
+
+        assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .as("A restore loses the store; Ted forwards it again")
+                .isEqualTo(HotelEmails.ReadAgain.TEXT_GONE);
+        assertThat(commandExecutor.emitted)
+                .hasSize(1);
+    }
+
+    @Test
+    void anEmailNeverReceivedHasNothingToReadAgain() {
+        sources.keep(FIRST, new BookingEmailSources.Source(NOW, "text", ""));
+
+        assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .isEqualTo(HotelEmails.ReadAgain.TEXT_GONE);
+        assertThat(commandExecutor.emitted)
+                .isEmpty();
+    }
+
+    @Test
+    void anEmailAccountedForIsNotReadAgainEvenWithItsTextStillThere() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "", NOW);
+        BookingEmailSources.Source text = sources.kept.get(FIRST);
+        hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
+        sources.keep(FIRST, text);
+
+        assertThatThrownBy(() -> hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .as("Dismissed in another tab")
+                .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    @Test
+    void anEmailAlreadyReadIsNotReadTwice() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "", NOW);
+        BookingEmailSources.Source text = sources.kept.get(FIRST);
+        hotelEmails.readAgain(UUID.randomUUID(), FIRST);
+        sources.keep(FIRST, text);
+
+        assertThatThrownBy(() -> hotelEmails.readAgain(UUID.randomUUID(), FIRST))
+                .as("A second click from a page left open")
+                .isInstanceOf(BookingEmailAlreadyRead.class);
     }
 
     private void receiveUnrecognised(BookingEmailId id) {

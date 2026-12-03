@@ -10,10 +10,14 @@ import dev.ted.jittertravel.domain.EmailMessageId;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailReading;
 import dev.ted.jittertravel.domain.LinkBookingEmailCommand;
 import dev.ted.jittertravel.domain.LinkBookingEmailContext;
+import dev.ted.jittertravel.domain.ReadBookingEmailAgainCommand;
+import dev.ted.jittertravel.domain.ReadBookingEmailAgainContext;
 import dev.ted.jittertravel.domain.ReceiveBookingEmailCommand;
 import dev.ted.jittertravel.domain.ReceiveBookingEmailContext;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -22,6 +26,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Forwarded hotel emails: receiving one, and accounting for it by linking it to a stay or
@@ -50,10 +55,7 @@ public class HotelEmails {
      */
     public void receive(BookingEmailId bookingEmailId, InboundEmail delivered, String htmlBody, Instant receivedAt) {
         OriginalEmail original = delivered.original();
-        HotelEmailReading reading = handlers.stream()
-                .<HotelEmailReading>flatMap(handler -> handler.read(original).stream())
-                .findFirst()
-                .orElse(null);
+        HotelEmailReading reading = read(original).orElse(null);
         EmailMessageId messageId = messageIdOf(original, bookingEmailId);
         ReceiveBookingEmailContext context = new ReceiveBookingEmailContext(alreadyReceived(messageId));
         ReceiveBookingEmailCommand command = new ReceiveBookingEmailCommand(bookingEmailId, messageId,
@@ -82,6 +84,60 @@ public class HotelEmails {
         DismissBookingEmailContext context = new DismissBookingEmailContext(emailWaiting(bookingEmailId));
         commandExecutor.execute(commandId, command, context, command);
         sources.delete(bookingEmailId);
+    }
+
+    /** What clicking Read again came to. */
+    public enum ReadAgain {
+        /** A handler read it now, and that is recorded; its stored text is deleted. */
+        RECOGNISED,
+        /** Still no handler reads it; nothing is recorded and the text is kept. */
+        STILL_NOT_RECOGNISED,
+        /** Its text is no longer kept (a restore, or it was already read), so there is nothing to read. */
+        TEXT_GONE
+    }
+
+    /**
+     * Reads a waiting email's stored text again with today's handlers (slice 2: Read again), for an
+     * email that arrived before the handler that reads it existed. Recognised, it gains the reading
+     * receiving it would have recorded, and its text goes, as a recognised email's never stays.
+     * Still not recognised, nothing is recorded.
+     * <p>
+     * Ted's click, never automatic at boot: that would write to the log during startup.
+     */
+    public ReadAgain readAgain(UUID commandId, BookingEmailId bookingEmailId) {
+        Optional<BookingEmailSources.Source> source = sources.find(bookingEmailId);
+        Optional<BookingEmailReceived> received = received(bookingEmailId);
+        if (source.isEmpty() || received.isEmpty()) {
+            return ReadAgain.TEXT_GONE;
+        }
+        Optional<HotelEmailReading> reading = read(storedOriginal(received.get(), source.get()));
+        if (reading.isEmpty()) {
+            return ReadAgain.STILL_NOT_RECOGNISED;
+        }
+        ReadBookingEmailAgainCommand command = new ReadBookingEmailAgainCommand(bookingEmailId, reading.get());
+        ReadBookingEmailAgainContext context = new ReadBookingEmailAgainContext(
+                emailWaiting(bookingEmailId), alreadyRead(bookingEmailId));
+        commandExecutor.execute(commandId, command, context, command);
+        sources.delete(bookingEmailId);
+        return ReadAgain.RECOGNISED;
+    }
+
+    /**
+     * The email as the handlers saw it on arrival, rebuilt from what was kept: the sender, subject
+     * and {@code Message-ID} recorded on {@link BookingEmailReceived}, which already describe the
+     * original, and the delivered text. A hand forward's text still holds its forwarded block, so
+     * {@link InboundEmail#original()} finds the hotel inside it exactly as it did then; with no
+     * reply headers it falls back to the id given here, which is the original's.
+     */
+    private static OriginalEmail storedOriginal(BookingEmailReceived received, BookingEmailSources.Source source) {
+        return new InboundEmail(received.messageId().value(), "", "", received.senderName(),
+                received.senderAddress(), received.subject(), source.textBody()).original();
+    }
+
+    private Optional<HotelEmailReading> read(OriginalEmail original) {
+        return handlers.stream()
+                .<HotelEmailReading>flatMap(handler -> handler.read(original).stream())
+                .findFirst();
     }
 
     /** The stored text of an email no handler recognised, while it waits. */
@@ -115,6 +171,25 @@ public class HotelEmails {
                     case BookingEmailDismissed e when e.bookingEmailId().equals(wanted) -> false;
                     default -> waiting;
                 }, (first, second) -> second);
+    }
+
+    private Optional<BookingEmailReceived> received(BookingEmailId wanted) {
+        return commandExecutor.eventsForDecision()
+                .map(StoredEvent::payload)
+                .flatMap(event -> event instanceof BookingEmailReceived received
+                                  && received.bookingEmailId().equals(wanted)
+                        ? Stream.of(received) : Stream.empty())
+                .findFirst();
+    }
+
+    private boolean alreadyRead(BookingEmailId wanted) {
+        return commandExecutor.eventsForDecision()
+                .map(StoredEvent::payload)
+                .anyMatch(event -> switch (event) {
+                    case HotelConfirmationRead read -> read.bookingEmailId().equals(wanted);
+                    case HotelCancellationRead read -> read.bookingEmailId().equals(wanted);
+                    default -> false;
+                });
     }
 
     private boolean stayBooked(HotelBookingId wanted) {

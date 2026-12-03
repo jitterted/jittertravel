@@ -22,7 +22,8 @@ import java.util.List;
  * @param card         the email in the words every hotel-emails surface uses
  * @param handled      matched or dismissed, which mutes the row
  * @param downloadable whether its delivery is still held in memory, for the Download JSON link
- * @param offersPrompt whether to offer the prompt for writing a handler: a waiting email no handler read
+ * @param offersPrompt whether to offer the prompt for writing a handler, and Read again beside it: a
+ *                     waiting email no handler read
  * @param actions      the three slots, in order; empty on a handled row
  * @param outcome      what was done with it, or {@code null} while it waits
  */

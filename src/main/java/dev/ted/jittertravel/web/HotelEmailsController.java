@@ -6,6 +6,7 @@ import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.StayChoice;
 import dev.ted.jittertravel.application.ViewerTodayZone;
+import dev.ted.jittertravel.domain.BookingEmailAlreadyRead;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.HotelBookingId;
@@ -33,6 +34,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -182,6 +184,42 @@ public class HotelEmailsController {
         }
         redirectAttributes.addFlashAttribute(DONE, "Dismissed the " + card.senderLabel() + " email: "
                 + card.title() + ".");
+        return "redirect:" + PAGE;
+    }
+
+    /**
+     * Reads a waiting, unrecognised email again with today's handlers, then returns to the list,
+     * where it now shows as what it was read as, or still as Not recognised. Every outcome,
+     * refusals included, is a sentence on the list: there is no page of its own to re-render.
+     */
+    @PostMapping(PAGE + "/{id}/read-again")
+    public String readAgain(@PathVariable String id, HttpServletRequest request,
+                            RedirectAttributes redirectAttributes) {
+        Optional<HotelEmailView> email = find(id);
+        if (email.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        BookingEmailId bookingEmailId = email.get().bookingEmailId();
+        String outcome;
+        try {
+            outcome = switch (hotelEmails.readAgain(UUID.randomUUID(), bookingEmailId)) {
+                case RECOGNISED -> projector.find(bookingEmailId)
+                        .map(read -> HotelEmailCard.of(read, viewerZone(request)))
+                        .filter(HotelEmailCard::recognised)
+                        .map(card -> "Read again: it is a " + card.senderLabel() + " "
+                                     + card.chip().toLowerCase(Locale.ENGLISH) + ".")
+                        .orElse("Read again: it is now recognised.");
+                case STILL_NOT_RECOGNISED -> "Read again: still not recognised. No handler reads "
+                        + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " yet.";
+                case TEXT_GONE -> "The text of this email is no longer kept, so it cannot be read again. "
+                        + "Forward it again instead.";
+            };
+        } catch (BookingEmailNotWaiting | BookingEmailAlreadyRead refused) {
+            outcome = "This email has already been read, matched or dismissed.";
+        } catch (ReadOnlyModeException readOnly) {
+            outcome = readOnlyMessage();
+        }
+        redirectAttributes.addFlashAttribute(DONE, outcome);
         return "redirect:" + PAGE;
     }
 

@@ -118,6 +118,8 @@ class AuthorizationMatrixTest {
                 arguments("/hotel-emails/abc.json",   Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // The prompt carries the email's whole text.
                 arguments("/hotel-emails/abc/prompt", Outcome.OK,    Outcome.DENIED_HOME,  Outcome.LOGIN),
+                // POST-only, and it writes what a handler read into the log.
+                arguments("/hotel-emails/abc/read-again", Outcome.OK, Outcome.DENIED_HOME, Outcome.LOGIN),
                 // The admin card that surfaces the token stays OWNER-only under /admin/**.
                 arguments("/admin/calendar-feed",  Outcome.OK,       Outcome.DENIED_HOME,  Outcome.LOGIN),
                 // A POST-only route, and it sends real mail: the matcher is by path, so this row

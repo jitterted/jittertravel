@@ -133,4 +133,39 @@ class BookingEmailCommandsTest {
                 .as("A second tap, or a page left open")
                 .isInstanceOf(BookingEmailNotWaiting.class);
     }
+
+    @Test
+    void aWaitingEmailReadAgainRecordsWhatWasRead() {
+        assertThat(new ReadBookingEmailAgainCommand(EMAIL, CONFIRMATION)
+                .execute(new ReadBookingEmailAgainContext(true, false)))
+                .as("The same event receiving it would have recorded, and nothing else")
+                .containsExactly(new HotelConfirmationRead(EMAIL, HotelEmailSender.IHG, "Holiday Inn Lindenfeld - Bayside",
+                        "1200 Harbor View Road, Lindenfeld, CA 92000 United States",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11), null, null, "61234567", null));
+    }
+
+    @Test
+    void anEmailAccountedForIsNotReadAgain() {
+        assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(EMAIL, CONFIRMATION)
+                .execute(new ReadBookingEmailAgainContext(false, false)))
+                .as("Matched or dismissed in another tab")
+                .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    @Test
+    void anEmailAlreadyReadIsNotReadTwice() {
+        assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(EMAIL, CONFIRMATION)
+                .execute(new ReadBookingEmailAgainContext(true, true)))
+                .as("A second click: recording it twice would be two readings of one email")
+                .isInstanceOf(BookingEmailAlreadyRead.class);
+    }
+
+    @Test
+    void readingAgainNeedsTheEmailAndWhatWasRead() {
+        assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(null, CONFIRMATION))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(EMAIL, null))
+                .as("Still not recognised records nothing, so there is no command to build")
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

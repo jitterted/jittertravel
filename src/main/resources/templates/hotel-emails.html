@@ -51,6 +51,11 @@
         .hotel-email-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
         .hotel-email-prompt-link { color: var(--accent-color); text-decoration: underline; }
         .hotel-email-download { color: var(--accent-color); text-decoration: none; }
+        .read-again { display: inline; margin: 0 0 0 0.6rem; }
+        .read-again button {
+            background: var(--accent-color); color: #fff; border: none; border-radius: 6px;
+            padding: 0.1rem 0.6rem; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+        }
         .hotel-email-actions { display: flex; gap: 0.9rem; align-items: baseline; font-size: 0.9rem; padding-top: 0.1rem; }
         .hotel-email-actions a { color: var(--accent-color); text-decoration: none; }
         .hotel-email-actions .held-slot { visibility: hidden; }
@@ -91,7 +96,8 @@
                 <div class="hotel-email-title"><span class="hotel-email-chip" th:classappend="${row.card().recognised()} ? '' : 'unrecognised'" th:text="${row.card().chip()}">Confirmation</span><th:block th:text="${row.card().title()}">Hotel name</th:block></div>
                 <div class="hotel-email-line" th:each="detail : ${row.card().details()}" th:text="${detail}">9 Dec – 11 Dec 2026</div>
                 <div class="hotel-email-line"><th:block th:text="${row.card().origin()}">via IHG · received 1 Dec, 11:55</th:block><th:block th:if="${row.downloadable()}"> · <a th:href="|${row.base()}.json|" class="hotel-email-download">Download JSON</a></th:block></div>
-                <div class="hotel-email-line" th:if="${row.offersPrompt()}">No handler reads this sender yet. <a th:href="|${row.base()}/prompt|" class="hotel-email-prompt-link">Get the prompt to write one</a></div>
+                <!--/* Read again sits beside the prompt rather than among the actions, so the row keeps three (slice 2 decisions). */-->
+                <div class="hotel-email-line" th:if="${row.offersPrompt()}">No handler reads this sender yet. <a th:href="|${row.base()}/prompt|" class="hotel-email-prompt-link">Get the prompt to write one</a><form class="read-again" method="post" th:action="|${row.base()}/read-again|"><button type="submit">Read again</button></form></div>
                 <div class="hotel-email-outcome" th:if="${row.outcome()}"><span class="done" th:text="${row.outcome().done()}">Matched</span><th:block th:unless="${#strings.isEmpty(row.outcome().stay())}"> with <a th:unless="${#strings.isEmpty(row.outcome().stayHref())}" th:href="${row.outcome().stayHref()}" th:text="${row.outcome().stay()}">Fairfield Westbrook</a><th:block th:if="${#strings.isEmpty(row.outcome().stayHref())}" th:text="${row.outcome().stay()}">a stay</th:block></th:block> · <th:block th:text="${row.outcome().when()}">1 Dec, 12:10</th:block></div>
             </div>
             <div class="hotel-email-actions" th:unless="${#lists.isEmpty(row.actions())}"><th:block th:each="action : ${row.actions()}"><span th:if="${action.held()}" class="held-slot" aria-hidden="true" th:text="${action.label()}">Record as new</span><a th:unless="${action.held()}" th:href="${action.href()}" th:text="${action.label()}">Dismiss</a></th:block></div>

@@ -136,6 +136,30 @@ class CancelHotelControllerTest {
                 eq(HotelBookingId.of(bookingId)), eq(WebTodayTestConfig.FIXED_INSTANT));
     }
 
+    /** Matched by nights alone, an email can offer more than one stay: the message names the one cancelled. */
+    @Test
+    void ofTwoStaysOfferedTheMessageNamesTheOneCancelled() {
+        UUID cancelledId = UUID.randomUUID();
+        StayChoice westbrook = HotelEmailFixtures.westbrook();
+        StayChoice otherStay = new StayChoice(HotelBookingId.of(UUID.randomUUID()), "Harbourside Inn",
+                westbrook.city(), westbrook.country(), westbrook.checkIn(), westbrook.checkOut(),
+                westbrook.checkOutAt(), false);
+        StayChoice cancelledStay = new StayChoice(HotelBookingId.of(cancelledId), "Fairfield Westbrook",
+                westbrook.city(), westbrook.country(), westbrook.checkIn(), westbrook.checkOut(),
+                westbrook.checkOutAt(), false);
+        given(hotelEmailsProjector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        given(hotelEmailsProjector.cancellationOffer(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(new CancellationOffer(false, List.of(otherStay, cancelledStay))));
+
+        assertThat(mockMvc.post().uri("/booked-hotels/" + cancelledId + "/cancel")
+                .param("reason", "Cancelled by email from Marriott")
+                .param("email", EMAIL)
+                .with(csrf()))
+                .flash().containsEntry(HotelEmailsController.DONE,
+                        "Cancelled Fairfield Westbrook and matched the Marriott email with it.");
+    }
+
     /** The "cancelled by email" problem's fix link (D8) names its origin, and the page goes back there. */
     @Test
     void reachedFromTheProblemBothWaysOutLeadBackToScheduleProblems() {

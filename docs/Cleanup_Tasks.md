@@ -43,15 +43,6 @@ down when it is created does not get written down later.
 
 ## Open
 
-- [ ] **`RecentDeliveries` cannot forget a delivery, so it leaks between tests.** Found 2026-12-02.
-      It is one in-memory bean per Spring context, and `HotelEmailsWebIntegrationTest` shares it
-      across every method: a delivery one test keeps shows a Download JSON link in the next test's
-      rows. Two tests keep one today and were given different emails so they stop colliding, which
-      is the workaround CLAUDE.md's isolation rule warns against; that is why this is written down.
-      The production question it raises: **should Dismiss (and Match) forget the held delivery?**
-      Dismissing deletes the stored text at once (D16 in `docs/BookingEmailReconciliationPlan.md`),
-      but the whole delivery stays in memory, downloadable, until ten newer arrive or a restart. A
-      `forget` called from those two would answer both. Ted to decide.
 - [ ] **Delete `PostgresPersister.existingCommandIds` — it has no callers.** Its javadoc says it lets
       import skip commands already written; that was the command-replay import, retired with
       event-oriented backup (`docs/archived/EventOrientedBackupRestorePlan.md`). Dead code, not a

@@ -4,10 +4,12 @@ import dev.ted.jittertravel.application.BookingEmailSources;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
+import dev.ted.jittertravel.application.RecentDeliveries;
 import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.domain.BookingEmailAlreadyRead;
 import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +74,12 @@ class HotelEmailsWebIntegrationTest {
 
     @Autowired
     RecentDeliveries recentDeliveries;
+
+    /** One bean for the whole class: whatever a test held is forgotten, as matching it would. */
+    @AfterEach
+    void forgetHeldDeliveries() {
+        recentDeliveries.held().forEach(recentDeliveries::forget);
+    }
 
     @Test
     void theListRendersUnderTheSharedNavBar() {
@@ -262,19 +270,16 @@ class HotelEmailsWebIntegrationTest {
 
     @Test
     void aDeliveryStillHeldOffersItsJsonOnTheReceivedLine() {
-        // Held under the cancellation's id: RecentDeliveries is one bean for the whole class and has
-        // no way to forget a delivery (docs/Cleanup_Tasks.md), so the IHG row is left to the others.
         given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting(),
                 HotelEmailFixtures.marriottCancellationWaiting()));
-        recentDeliveries.keep(HotelEmailFixtures.CANCELLATION_EMAIL, "{}");
-        String cancellation = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
+        recentDeliveries.keep(HotelEmailFixtures.IHG_EMAIL, "{}");
 
         assertThat(mockMvc.get().uri("/hotel-emails"))
                 .bodyText()
-                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55 · "
-                          + "<a href=\"/hotel-emails/" + cancellation + ".json\" class=\"hotel-email-download\">Download JSON</a></div>")
+                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55 · "
+                          + "<a href=\"/hotel-emails/" + IHG + ".json\" class=\"hotel-email-download\">Download JSON</a></div>")
                 .as("Not held: no link to a 404")
-                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>");
+                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55</div>");
     }
 
     @Test

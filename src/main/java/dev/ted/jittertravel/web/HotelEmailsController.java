@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.RecentDeliveries;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.StayChoice;

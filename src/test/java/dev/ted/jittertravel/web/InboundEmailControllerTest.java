@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.InboundEmail;
+import dev.ted.jittertravel.application.RecentDeliveries;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import org.junit.jupiter.api.Test;
@@ -145,7 +146,7 @@ class InboundEmailControllerTest {
         private boolean refuseAsReadOnly;
 
         ReceivedSpy() {
-            super(null, null, List.of());
+            super(null, null, null, List.of());
         }
 
         @Override

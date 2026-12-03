@@ -48,7 +48,8 @@ class HotelEmailsTest {
 
     private final SpyCommandExecutor commandExecutor = new SpyCommandExecutor();
     private final SourcesSpy sources = new SourcesSpy();
-    private final HotelEmails hotelEmails = new HotelEmails(commandExecutor, sources,
+    private final RecentDeliveries deliveries = new RecentDeliveries();
+    private final HotelEmails hotelEmails = new HotelEmails(commandExecutor, sources, deliveries,
             List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler(),
                     new MarriottCancellationHandler()));
 
@@ -139,8 +140,10 @@ class HotelEmailsTest {
     }
 
     @Test
-    void linkingAWaitingEmailToABookedStayDeletesItsText() {
+    void linkingAWaitingEmailToABookedStayDeletesItsTextAndForgetsItsDelivery() {
         receiveUnrecognised(FIRST);
+        deliveries.keep(FIRST, "{}");
+        deliveries.keep(SECOND, "{}");
         commandExecutor.emitted.add(hotelBooked(STAY));
 
         hotelEmails.link(UUID.randomUUID(), FIRST, STAY, NOW);
@@ -152,11 +155,15 @@ class HotelEmailsTest {
         assertThat(sources.kept)
                 .as("Accounted for, so the text has served its purpose")
                 .isEmpty();
+        assertThat(deliveries.held())
+                .as("And so has its delivery; another email's stays")
+                .containsExactly(SECOND);
     }
 
     @Test
     void aCancelledStayIsNotLinked() {
         receiveUnrecognised(FIRST);
+        deliveries.keep(FIRST, "{}");
         commandExecutor.emitted.add(hotelBooked(STAY));
         commandExecutor.emitted.add(new HotelBookingCancelled(STAY, "plans changed"));
 
@@ -166,6 +173,9 @@ class HotelEmailsTest {
         assertThat(sources.kept)
                 .as("A refused link keeps the text")
                 .containsOnlyKeys(FIRST);
+        assertThat(deliveries.held())
+                .as("And the delivery")
+                .containsExactly(FIRST);
     }
 
     @Test
@@ -180,8 +190,9 @@ class HotelEmailsTest {
     }
 
     @Test
-    void dismissingDeletesTheTextAtOnce() {
+    void dismissingDeletesTheTextAndForgetsTheDeliveryAtOnce() {
         receiveUnrecognised(FIRST);
+        deliveries.keep(FIRST, "{}");
 
         hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
 
@@ -192,6 +203,21 @@ class HotelEmailsTest {
         assertThat(sources.kept)
                 .as("D16: deleted at once")
                 .isEmpty();
+        assertThat(deliveries.held())
+                .as("Dealt with, so no longer downloadable")
+                .isEmpty();
+    }
+
+    @Test
+    void anEmailReadAgainButStillWaitingKeepsItsDelivery() {
+        beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "", NOW);
+        deliveries.keep(FIRST, "{}");
+
+        hotelEmails.readAgain(UUID.randomUUID(), FIRST);
+
+        assertThat(deliveries.held())
+                .as("Recognised now, but not yet matched or dismissed")
+                .containsExactly(FIRST);
     }
 
     @Test
@@ -203,7 +229,7 @@ class HotelEmailsTest {
 
     /** The service as it was before Marriott's handlers existed, sharing the same log and store. */
     private HotelEmails beforeMarriottHandlers() {
-        return new HotelEmails(commandExecutor, sources, List.of(new IhgConfirmationHandler()));
+        return new HotelEmails(commandExecutor, sources, deliveries, List.of(new IhgConfirmationHandler()));
     }
 
     @Test

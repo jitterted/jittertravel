@@ -180,6 +180,12 @@ data is destructive only when it deletes the **source of truth**. The stored tex
 email that is still in Ted's Gmail (D13), so deleting it needs no red and no typed word. The fact
 that the email was received and dismissed stays in the event log either way.
 
+**Dismiss and Match also forget the held delivery** (Ted, 2026-12-02): the in-memory copy behind
+Download JSON (`RecentDeliveries`). Once an email is dealt with, nothing needs its template, and
+holding Ted's name and reservation links longer buys nothing. Both happen in `HotelEmails`, beside
+deleting the stored text, so every path that matches an email (Record as new, and later D8's) does
+it too. Read again does not: a recognised email still waits.
+
 ### D17 — The senders (O6, Ted 2026-11-24)
 
 Two booking sites, **Booking.com** and **Expedia.com**, and eight chains: **Motel One**, **IHG**,

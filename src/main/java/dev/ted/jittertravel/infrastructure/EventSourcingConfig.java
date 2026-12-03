@@ -335,13 +335,20 @@ public class EventSourcingConfig {
         return bootstrapper.register(new HotelEmailsProjector());
     }
 
+    /** The last few deliveries as Brevo sent them, in memory only. */
+    @Bean
+    public RecentDeliveries recentDeliveries() {
+        return new RecentDeliveries();
+    }
+
     /**
      * One handler per sender and kind of email the app can read
      * ({@code docs/BookingEmailReconciliationPlan.md} D11). A new one is added here.
      */
     @Bean
-    public HotelEmails hotelEmails(CommandExecutor commandExecutor, BookingEmailSources bookingEmailSources) {
-        return new HotelEmails(commandExecutor, bookingEmailSources,
+    public HotelEmails hotelEmails(CommandExecutor commandExecutor, BookingEmailSources bookingEmailSources,
+                                   RecentDeliveries recentDeliveries) {
+        return new HotelEmails(commandExecutor, bookingEmailSources, recentDeliveries,
                 List.of(new IhgConfirmationHandler(), new MarriottConfirmationHandler(),
                         new MarriottCancellationHandler()));
     }

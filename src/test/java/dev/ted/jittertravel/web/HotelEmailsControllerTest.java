@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.RecentDeliveries;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ReadOnlyModeException;
 import dev.ted.jittertravel.application.ViewerTodayZone;
@@ -199,7 +200,7 @@ class HotelEmailsControllerTest {
 
     /** A stub: throws what it was given, and does nothing else. */
     private static HotelEmails refusing(RuntimeException refusal) {
-        return new HotelEmails(null, null, List.of()) {
+        return new HotelEmails(null, null, null, List.of()) {
             @Override
             public void link(UUID commandId, BookingEmailId bookingEmailId, HotelBookingId hotelBookingId, Instant now) {
                 throw refusal;

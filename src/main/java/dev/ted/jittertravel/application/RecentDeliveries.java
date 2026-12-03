@@ -1,7 +1,6 @@
-package dev.ted.jittertravel.web;
+package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.BookingEmailId;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -18,8 +17,10 @@ import java.util.stream.Collectors;
  * forgotten on restart: a delivery holds Ted's name, reservation numbers and links that log
  * straight in, and the event log keeps none of that (D6, D13). Only the newest {@link #CAPACITY}
  * are kept. Reachable only from OWNER pages.
+ * <p>
+ * In {@code application} since 2026-12-02 (web before), so that {@link HotelEmails}, where every
+ * email is matched or dismissed, forgets the delivery in the same place it deletes the stored text.
  */
-@Component
 public class RecentDeliveries {
 
     static final int CAPACITY = 10;
@@ -42,6 +43,16 @@ public class RecentDeliveries {
                 .filter(delivery -> delivery.bookingEmailId().equals(bookingEmailId))
                 .map(Delivery::json)
                 .findFirst();
+    }
+
+    /**
+     * Drops an email's delivery once it is matched or dismissed (Ted, 2026-12-02): it has been dealt
+     * with, so nothing needs its template any more, and holding Ted's name and reservation links
+     * longer buys nothing. An email read again but still waiting keeps its delivery. Forgetting
+     * one that is not held is not an error.
+     */
+    public synchronized void forget(BookingEmailId bookingEmailId) {
+        deliveries.removeIf(delivery -> delivery.bookingEmailId().equals(bookingEmailId));
     }
 
     /** Which emails can still be downloaded, so the list offers the link only for those. */

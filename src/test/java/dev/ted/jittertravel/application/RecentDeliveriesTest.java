@@ -1,4 +1,4 @@
-package dev.ted.jittertravel.web;
+package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.BookingEmailId;
 import org.junit.jupiter.api.Test;
@@ -29,5 +29,24 @@ class RecentDeliveriesTest {
         assertThat(deliveries.held())
                 .hasSize(RecentDeliveries.CAPACITY)
                 .doesNotContain(oldest);
+    }
+
+    @Test
+    void aForgottenDeliveryIsGoneAndTheOthersStay() {
+        RecentDeliveries deliveries = new RecentDeliveries();
+        BookingEmailId dealtWith = BookingEmailId.of(UUID.randomUUID());
+        BookingEmailId waiting = BookingEmailId.of(UUID.randomUUID());
+        deliveries.keep(dealtWith, "{\"n\": 1}");
+        deliveries.keep(waiting, "{\"n\": 2}");
+
+        deliveries.forget(dealtWith);
+        deliveries.forget(BookingEmailId.of(UUID.randomUUID()));
+
+        assertThat(deliveries.find(dealtWith))
+                .as("Matched or dismissed: no longer downloadable")
+                .isEmpty();
+        assertThat(deliveries.held())
+                .as("Forgetting one never held changes nothing")
+                .containsExactly(waiting);
     }
 }

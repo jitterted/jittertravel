@@ -39,12 +39,14 @@ public class HotelEmails {
 
     private final CommandExecutor commandExecutor;
     private final BookingEmailSources sources;
+    private final RecentDeliveries recentDeliveries;
     private final List<HotelEmailHandler> handlers;
 
     public HotelEmails(CommandExecutor commandExecutor, BookingEmailSources sources,
-                       List<HotelEmailHandler> handlers) {
+                       RecentDeliveries recentDeliveries, List<HotelEmailHandler> handlers) {
         this.commandExecutor = commandExecutor;
         this.sources = sources;
+        this.recentDeliveries = recentDeliveries;
         this.handlers = List.copyOf(handlers);
     }
 
@@ -74,16 +76,26 @@ public class HotelEmails {
         LinkBookingEmailContext context = new LinkBookingEmailContext(
                 emailWaiting(bookingEmailId), stayBooked(hotelBookingId));
         commandExecutor.execute(commandId, command, context, command);
-        // A linked email has been accounted for, so its text has served its purpose (D13).
-        sources.delete(bookingEmailId);
+        // A linked email has been accounted for, so its text has served its purpose (D13), and so
+        // has its held delivery (Ted, 2026-12-02).
+        forget(bookingEmailId);
     }
 
-    /** Deletes the stored text at once (D16): not destructive, since the email is still in Gmail. */
+    /**
+     * Deletes the stored text and the held delivery at once (D16): not destructive, since the email
+     * is still in Gmail.
+     */
     public void dismiss(UUID commandId, BookingEmailId bookingEmailId, Instant now) {
         DismissBookingEmailCommand command = new DismissBookingEmailCommand(bookingEmailId, now);
         DismissBookingEmailContext context = new DismissBookingEmailContext(emailWaiting(bookingEmailId));
         commandExecutor.execute(commandId, command, context, command);
+        forget(bookingEmailId);
+    }
+
+    /** Everything kept of an email that has been dealt with: its stored text and its held delivery. */
+    private void forget(BookingEmailId bookingEmailId) {
         sources.delete(bookingEmailId);
+        recentDeliveries.forget(bookingEmailId);
     }
 
     /** What clicking Read again came to. */

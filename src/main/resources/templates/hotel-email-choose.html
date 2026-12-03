@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!--/*
+  D8 in docs/BookingEmailReconciliationPlan.md: a cancellation email whose nights two or more stays
+  share, and none carries its confirmation number. The double booking this feature exists to catch,
+  so Ted chooses. Laid out like the Match page; each stay offers only what its row would have: a
+  booked one is cancelled on its Cancel page (red, no undo in the app), a cancelled one is matched in
+  one click.
+*/-->
+<head>
+    <meta charset="UTF-8"/>
+    <title>Which stay does this cancel?</title>
+    <link rel="stylesheet" href="../static/site.css" th:href="@{/site.css}">
+    <style>
+        .page { max-width: 720px; margin: 0 auto; padding: 1rem; }
+
+        nav { margin-bottom: 1rem; font-size: 0.9rem; }
+        nav a { color: var(--accent-color); text-decoration: none; }
+        nav .sep { color: var(--muted-text); margin: 0 0.4em; }
+
+        h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+
+        .email-card {
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 0.8rem 1rem;
+            background: var(--header-bg); margin-bottom: 1rem; display: grid; gap: 0.2rem;
+        }
+        .email-card-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
+        .email-card-line { font-size: 0.88rem; color: var(--muted-text); overflow-wrap: anywhere; }
+        .email-card-line.email-card-number { font-size: 0.8rem; padding-left: 1rem; }
+        .email-card-chip {
+            display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3;
+        }
+        .email-card-chip.confirmation { background: #dcfce7; color: #166534; }
+        .email-card-chip.cancellation { background: #ffe4e6; color: #9f1239; }
+
+        .intro { font-size: 0.92rem; color: var(--muted-text); margin: 0 0 0.9rem; }
+
+        .stays { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .stay {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center;
+            padding: 0.7rem 1rem; border-bottom: 1px solid var(--border-color);
+        }
+        .stay:last-child { border-bottom: none; }
+        .stay-name { font-weight: 600; overflow-wrap: anywhere; }
+        .stay-line { font-size: 0.88rem; color: var(--muted-text); }
+        .stay form { margin: 0; }
+        a.cancel-button {
+            display: inline-block; background: #b00; color: #fff; border-radius: 6px;
+            padding: 0.3rem 0.9rem; font-size: 0.88rem; font-weight: 600; text-decoration: none;
+        }
+        button.match-button {
+            background: var(--accent-color); color: #fff; border: none; border-radius: 6px;
+            padding: 0.3rem 0.9rem; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+        }
+        .after { margin-top: 0.9rem; font-size: 0.92rem; color: var(--muted-text); }
+        .after a { color: var(--accent-color); text-decoration: none; }
+    </style>
+    <link rel="stylesheet" href="/environment.css">
+</head>
+<body>
+<div class="page">
+
+    <nav>
+        <a href="/">JitterTravel</a>
+        <span class="sep">·</span>
+        <a href="/hotel-emails">Hotel Emails</a>
+    </nav>
+
+    <h1>Which stay does this cancel?</h1>
+
+    <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
+
+    <p class="intro">These stays match the nights in the cancellation email, but don't match any of their confirmation numbers.</p>
+
+    <div class="stays">
+        <div class="stay" th:each="choice : ${stays}">
+            <div>
+                <div class="stay-name" th:text="${choice.stay().hotelName()}">Fairfield Westbrook</div>
+                <div class="stay-line" th:text="${choice.stay().place()} + ' · ' + ${choice.stay().dates()} + (${choice.cancelled()} ? ' · already marked as cancelled' : '')">Westbrook, US · 9 Dec – 11 Dec 2026</div>
+            </div>
+            <a th:unless="${choice.cancelled()}" class="cancel-button" th:href="${choice.href()}">Match and Cancel this stay</a>
+            <form th:if="${choice.cancelled()}" method="post" th:action="${choice.href()}">
+                <button type="submit" class="match-button">Match with this cancelled stay</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="after">Neither? Go <a href="/hotel-emails">back to Hotel Emails</a>.</p>
+
+</div>
+</body>
+</html>

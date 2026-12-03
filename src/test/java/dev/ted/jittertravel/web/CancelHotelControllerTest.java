@@ -1,16 +1,22 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.CancelHotel;
+import dev.ted.jittertravel.application.CancellationOffer;
 import dev.ted.jittertravel.application.HotelDetailsView;
 import dev.ted.jittertravel.application.HotelDetailsViewProjector;
+import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailsProjector;
+import dev.ted.jittertravel.application.StayChoice;
 import dev.ted.jittertravel.application.TransfersByEndpointProjector;
 import dev.ted.jittertravel.domain.Address;
+import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -20,6 +26,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -30,6 +37,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @Tag("spring")
@@ -49,6 +57,113 @@ class CancelHotelControllerTest {
 
     @MockitoBean
     TransfersByEndpointProjector transfersByEndpoint;
+
+    @MockitoBean
+    HotelEmailsProjector hotelEmailsProjector;
+
+    @MockitoBean
+    HotelEmails hotelEmails;
+
+    private static final String EMAIL = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
+
+    /** The cancellation email names this stay (D8): its row's Cancel link lands here. */
+    private void cancellationNames(UUID bookingId, boolean byNumber) {
+        HotelBookingId stay = HotelBookingId.of(bookingId);
+        given(hotelEmailsProjector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        StayChoice westbrook = HotelEmailFixtures.westbrook();
+        given(hotelEmailsProjector.cancellationOffer(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(new CancellationOffer(byNumber, List.of(new StayChoice(stay,
+                        westbrook.hotelName(), westbrook.city(), westbrook.country(), westbrook.checkIn(),
+                        westbrook.checkOut(), westbrook.checkOutAt(), false)))));
+    }
+
+    @Test
+    void reachedFromACancellationEmailTheEmailSitsAboveTheStayAndTheReasonIsFilledIn() throws Exception {
+        UUID bookingId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(bookingId)));
+        cancellationNames(bookingId, false);
+
+        String body = mockMvc.get().uri("/booked-hotels/" + bookingId + "/cancel?email=" + EMAIL).exchange()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body)
+                .as("The email's card, in the list's words")
+                .contains("<span>Fairfield by Marriott Inn &amp; Suites Westbrook</span>")
+                .contains("<div class=\"label\">The email</div>")
+                .contains("<div class=\"label\">The stay it cancels</div>")
+                .as("The reason names the sender")
+                .contains("value=\"Cancelled by email from Marriott\"")
+                .as("The form carries the email, and says what the submit also does")
+                .contains("<input type=\"hidden\" name=\"email\" value=\"" + EMAIL + "\"/>")
+                .contains("<p class=\"consequence\">Cancelling also matches the email with this stay.</p>")
+                .as("Both ways out lead back to Hotel Emails")
+                .contains("href=\"/hotel-emails\">Keep it — back to Hotel Emails</a>");
+        assertThat(body.indexOf("The email</div>"))
+                .as("Option A: the email above the stay")
+                .isLessThan(body.indexOf("<div class=\"name\">Grand Hotel</div>"));
+    }
+
+    @Test
+    void anEmailThatDoesNotNameThisStayLeavesThePageAsItIs() {
+        UUID bookingId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(bookingId)));
+        cancellationNames(UUID.randomUUID(), true);
+
+        assertThat(mockMvc.get().uri("/booked-hotels/" + bookingId + "/cancel?email=" + EMAIL))
+                .bodyText()
+                .doesNotContain("<div class=\"label\">The email</div>")
+                .doesNotContain("name=\"email\"")
+                .doesNotContain("Cancelled by email from")
+                .contains("Keep it — back to the list");
+    }
+
+    @Test
+    void cancellingFromAnEmailCancelsThenMatchesAndGoesBackToHotelEmails() {
+        UUID bookingId = UUID.randomUUID();
+        cancellationNames(bookingId, true);
+
+        assertThat(mockMvc.post().uri("/booked-hotels/" + bookingId + "/cancel")
+                .param("reason", "Cancelled by email from Marriott")
+                .param("email", EMAIL)
+                .with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash().containsEntry(HotelEmailsController.DONE,
+                        "Cancelled Fairfield Westbrook and matched the Marriott email with it.");
+        InOrder order = inOrder(cancelHotel, hotelEmails);
+        order.verify(cancelHotel).cancelHotel(any(), eq(new CancelHotelRequest(bookingId, "Cancelled by email from Marriott")));
+        order.verify(hotelEmails).matchCancellation(any(), eq(HotelEmailFixtures.CANCELLATION_EMAIL),
+                eq(HotelBookingId.of(bookingId)), eq(WebTodayTestConfig.FIXED_INSTANT));
+    }
+
+    @Test
+    void aRefusedMatchAfterCancellingSaysTheStayIsCancelledAndTheEmailNotMatched() {
+        UUID bookingId = UUID.randomUUID();
+        cancellationNames(bookingId, true);
+        willThrow(new BookingEmailNotWaiting("already matched"))
+                .given(hotelEmails).matchCancellation(any(), any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/booked-hotels/" + bookingId + "/cancel")
+                .param("email", EMAIL)
+                .with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash().containsEntry(HotelEmailsController.DONE,
+                        "Cancelled Fairfield Westbrook. The Marriott email was not matched with it: already matched");
+    }
+
+    @Test
+    void aStayAlreadyCancelledFromAnEmailSaysNothingChanged() {
+        UUID bookingId = UUID.randomUUID();
+        cancellationNames(bookingId, true);
+        willThrow(new HotelBookingNotFound("gone")).given(cancelHotel).cancelHotel(any(), any());
+
+        assertThat(mockMvc.post().uri("/booked-hotels/" + bookingId + "/cancel")
+                .param("email", EMAIL)
+                .with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash().containsEntry(HotelEmailsController.DONE, "That stay was already cancelled. Nothing was changed.");
+        then(hotelEmails).shouldHaveNoInteractions();
+    }
 
     /** M2: the rides planned to or from this hotel, above the reason field. */
     @Test

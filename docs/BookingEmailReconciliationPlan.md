@@ -390,6 +390,41 @@ through the mechanism the feature exists to provide, each tested against a redac
      **Watch the slot widths when building:** the first slot's labels are longer than "Match with
      stay", so Dismiss must be held in place by fixed slot widths, checked in a screenshot at
      820px.
+     **The row's actions and the Cancel page built 2026-12-02** (the `/schedule-problems` half is
+     not). One rule decides which stay a cancellation names, `CancellationMatch` (domain): the stay
+     carrying its confirmation number, which a stay gets when a confirmation email carrying it is
+     matched with it; else every stay with exactly its nights and no number; else none. It is
+     folded once, in `CancellationStays`, for both the list (`HotelEmailsProjector.cancellationOffer`)
+     and the decision (`HotelEmails.matchCancellation`, R1), so the list cannot offer a match the
+     decision refuses. The match is `MatchCancellationEmailCommand`, recording the same
+     `BookingEmailLinked` a confirmation's match does; unlike that one it accepts a cancelled stay
+     and refuses any stay the rule does not name (`NotThisCancellationsStay`). The Cancel page,
+     reached with `?email=`, is mockup `docs/mockups/CancelHotelFromEmail.html` option A (Ted,
+     2026-12-02): the email's card above the stay. Its one submit **cancels first, then matches**,
+     so a refused match leaves the stay cancelled and the email waiting, where its row then offers
+     Match with cancelled stay. The first action slot is a fixed 11.5rem, checked at 820px.
+     **Built differently from the decision, for Ted to confirm:** two stays with the same nights
+     open a page of their own, "Which stay does this cancel?" (`/hotel-emails/{id}/choose`), not
+     the Match page limited to them. The Match page matches a booked stay and nothing else, while
+     here each stay needs its own action: a booked one is cancelled on its Cancel page (red), a
+     cancelled one matched in one click. The page is laid out like the Match page. On the row
+     (Ted, 2026-12-02, from the screenshot): "2 stays here have these nights" sits as text above
+     the link, in the first action slot, and the link reads **Choose the matching stay**.
+     **Ted kept the page (2026-12-02)**, with its words changed: "These stays match the nights in
+     the cancellation email, but don't match any of their confirmation numbers", a cancelled stay
+     reads "already marked as cancelled" ("here" confused), and its button **Match with this
+     cancelled stay**.
+     **The `/schedule-problems` problem is raised only for a stay found by its confirmation
+     number** (Ted, 2026-12-02): a stay suggested by its nights is a guess, and a guess is not a
+     problem.
+     **Layout of every hotel-email card, same day (Ted, from the screenshots):** each confirmation
+     and cancellation number on a line of its own, smaller and indented, since the page holds few
+     emails and clarity is worth the height; a row's actions stacked one per line rather than side
+     by side, where they spaced unevenly; and the Confirmation and Cancellation pills must look
+     different: **green Confirmation, rose Cancellation** (option A of three, shown side by side).
+     The rows lost "here" the same way the choose page did: "Still booked:", "Already marked as
+     cancelled:", "2 stays have these nights", "No stay has these nights or this confirmation
+     number", and the one-click button reads **Match with this cancelled stay** everywhere.
    - Still to decide, one at a time: when a waiting email becomes a D7 problem; whether a
      recognised one is also drawn on the problem calendar; whether a waiting email for a stay that
      is over stays a problem. Mockup: `docs/mockups/BookingEmailProblems.html`.

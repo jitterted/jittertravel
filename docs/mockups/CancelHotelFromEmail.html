@@ -1,0 +1,128 @@
+<!-- Mockup for BookingEmailReconciliationPlan D8: the Cancel Hotel page reached from a cancellation
+     email's row ("Cancel this matched stay", or "Match and Cancel this stay" for a stay suggested by
+     its nights). One decision: how the page shows the email beside the stay.
+     Stand-in names, numbers and dates, the same as the redacted test sample.
+     Decided 2026-12-02 (Ted): option A, the email above the stay. Built the same day. -->
+
+<title>Cancel Hotel From Email</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE a design review, one decision
+   IDEA the real Cancel Hotel page, each option at the iPad's 820px
+   COLOUR mockup chrome neutral; the app previews keep the app's fixed light palette
+   TYPE Space Grotesk headings + Inter text; previews in the app's system font */
+:root {
+  --bg: #f5f6f9; --fg: #1b2130; --muted: #5a6376; --rule: #dce0e8; --panel: #ffffff; --rec: #1f7a4d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-text: #212529; --app-muted: #495057; --app-border: #dee2e6; --app-header-bg: #f8f9fa; --app-accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --rec: #5fd09a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --rec: #5fd09a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5;
+       padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 4rem; }
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 2.2rem; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.8rem; }
+h3 { font-size: 1.05rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+p { margin: 0; max-width: 72ch; }
+.intro { display: grid; gap: 0.7rem; }
+section { display: grid; gap: 0.6rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.muted { color: var(--muted); }
+.note { font-size: 0.9rem; color: var(--muted); max-width: 72ch; }
+.rec { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rec); border: 1px solid var(--rec); border-radius: 4px; padding: 0 6px; }
+.frame { overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule); background: #fff; }
+
+/* ---- The app page, light only, at the iPad's width ---- */
+.app { width: 820px; color: var(--app-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; padding: 16px; }
+.page { max-width: 560px; margin: 0 auto; }
+.page.wide { max-width: 760px; }
+.nav { font-size: 0.9rem; margin-bottom: 1rem; color: var(--app-muted); }
+.nav a { color: var(--app-accent); }
+.app h1 { font-family: inherit; font-size: 1.4rem; margin: 0 0 1rem; }
+.label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--app-muted); margin-bottom: 0.3rem; }
+.summary { border: 1px solid var(--app-border); border-radius: 8px; padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; }
+.summary .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
+.summary .line { font-size: 0.9rem; color: var(--app-muted); margin-top: 0.15rem; }
+.email-card { border: 1px solid var(--app-border); border-radius: 8px; padding: 0.8rem 1rem; background: var(--app-header-bg); margin-bottom: 1rem; display: grid; gap: 0.2rem; }
+.email-card-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
+.email-card-line { font-size: 0.88rem; color: var(--app-muted); }
+.chip { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+.pair .summary, .pair .email-card { margin-bottom: 0; height: 100%; }
+.field { margin-bottom: 1rem; }
+.field label { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; color: var(--app-muted); }
+.input { padding: 0.35rem 0.5rem; border: 1px solid var(--app-border); border-radius: 5px; font-size: 0.9rem; background: #fff; color: var(--app-text); }
+.actions { display: flex; align-items: center; gap: 1.25rem; }
+.danger { background: #b00; color: #fff; border: 1px solid #b00; border-radius: 6px; padding: 0.45rem 1.4rem; font-size: 0.95rem; }
+.keep { color: var(--app-accent); font-size: 0.9rem; }
+.consequence { font-size: 0.88rem; color: var(--app-muted); margin: -0.4rem 0 1rem; }
+</style>
+
+<div class="wrap">
+<header class="intro">
+  <h1>Cancel Hotel, reached from a cancellation email</h1>
+  <p>From a cancellation row on <code>/hotel-emails</code>, <strong>Cancel this matched stay</strong> (found by confirmation number) or <strong>Match and Cancel this stay</strong> (suggested by its nights) opens the stay's usual Cancel page. The reason is filled in, and the red button cancels the stay and matches the email with it in one submit (D8 in <code>docs/BookingEmailReconciliationPlan.md</code>).</p>
+  <p><strong>One decision: how the page shows the email next to the stay.</strong> For a stay suggested by its nights, this is where you check that the email's hotel really is this stay. Both options show the same things and say the same words; only the layout differs.</p>
+</header>
+
+<section>
+  <h3>A · The email above the stay <span class="rec">Recommended</span></h3>
+  <div class="frame"><div class="app"><div class="page">
+    <div class="nav"><a>JitterTravel</a> · <a>Booked Hotels</a></div>
+    <h1>Cancel Hotel Booking</h1>
+    <div class="label">The email</div>
+    <div class="email-card">
+      <div class="email-card-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+      <div class="email-card-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+      <div class="email-card-line">via Marriott · received 2 Dec, 14:59</div>
+    </div>
+    <div class="label">The stay it cancels</div>
+    <div class="summary">
+      <div class="name">Fairfield Westbrook</div>
+      <div class="line">Westbrook, US</div>
+      <div class="line">Check-in: Wed, Dec 9, 2026, 3:00 PM</div>
+      <div class="line">Check-out: Fri, Dec 11, 2026, 12:00 PM</div>
+    </div>
+    <div class="field"><label>Reason (optional)<span class="input">Cancelled by email from Marriott</span></label></div>
+    <p class="consequence">Cancelling also matches the email with this stay.</p>
+    <div class="actions"><span class="danger">Cancel this booking</span><a class="keep">Keep it — back to Hotel Emails</a></div>
+  </div></div></div>
+  <p class="note">The page as it is today with one card added above, in the same words as the list row, so there is nothing new to learn. The narrow page keeps the two names close, one above the other. The "Keep it" link goes back to Hotel Emails, where you came from.</p>
+</section>
+
+<section>
+  <h3>B · The email and the stay side by side</h3>
+  <div class="frame"><div class="app"><div class="page wide">
+    <div class="nav"><a>JitterTravel</a> · <a>Booked Hotels</a></div>
+    <h1>Cancel Hotel Booking</h1>
+    <div class="pair">
+      <div>
+        <div class="label">The email</div>
+        <div class="email-card">
+          <div class="email-card-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+          <div class="email-card-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+          <div class="email-card-line">via Marriott · received 2 Dec, 14:59</div>
+        </div>
+      </div>
+      <div>
+        <div class="label">The stay it cancels</div>
+        <div class="summary">
+          <div class="name">Fairfield Westbrook</div>
+          <div class="line">Westbrook, US</div>
+          <div class="line">Check-in: Wed, Dec 9, 2026, 3:00 PM</div>
+          <div class="line">Check-out: Fri, Dec 11, 2026, 12:00 PM</div>
+        </div>
+      </div>
+    </div>
+    <div class="field"><label>Reason (optional)<span class="input">Cancelled by email from Marriott</span></label></div>
+    <p class="consequence">Cancelling also matches the email with this stay.</p>
+    <div class="actions"><span class="danger">Cancel this booking</span><a class="keep">Keep it — back to Hotel Emails</a></div>
+  </div></div></div>
+  <p class="note">The names sit level with each other, the easiest to compare. But the page has to grow wider than every other Cancel page, and the long hotel name wraps more in a half-width card.</p>
+</section>
+</div>

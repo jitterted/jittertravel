@@ -25,6 +25,9 @@ import java.util.Locale;
  * @param chip        {@code Confirmation}, {@code Cancellation} or {@code Not recognised}
  * @param title       the hotel's name, or the subject when nothing was read
  * @param details     the address, then the dates line; empty when nothing was read
+ * @param numbers     {@code Confirmation 61234567}, and a cancellation's {@code Cancellation 0C5678WXYZ}:
+ *                    each a line of its own, smaller and indented, because a number is what Ted reads
+ *                    off and compares (Ted, 2026-12-02: clarity over the vertical space it costs)
  * @param origin      who it came from and when it arrived
  * @param senderLabel short name for sentences: {@code the IHG email}
  */
@@ -34,6 +37,7 @@ public record HotelEmailCard(
         String chip,
         String title,
         List<String> details,
+        List<String> numbers,
         String origin,
         String senderLabel
 ) {
@@ -44,6 +48,19 @@ public record HotelEmailCard(
 
     public HotelEmailCard {
         details = List.copyOf(details);
+        numbers = List.copyOf(numbers);
+    }
+
+    /**
+     * The pill's class, one per kind, so a confirmation and a cancellation never look alike (Ted,
+     * 2026-12-02).
+     */
+    public String chipClass() {
+        return switch (chip) {
+            case "Confirmation" -> "confirmation";
+            case "Cancellation" -> "cancellation";
+            default -> "unrecognised";
+        };
     }
 
     /** {@code zone} is the viewer's, for when the email arrived; the stay's dates are the hotel's own. */
@@ -52,17 +69,36 @@ public record HotelEmailCard(
         String received = "received " + RECEIVED.format(view.receivedAt().atZone(zone));
         if (view.cancellationRead().isPresent()) {
             HotelCancellationRead read = view.cancellationRead().get();
-            return new HotelEmailCard(id, true, "Cancellation", read.hotelName(), List.of(cancellationLine(read)),
+            return new HotelEmailCard(id, true, "Cancellation", read.hotelName(),
+                    List.of(dates(read.checkIn(), read.checkOut())),
+                    numbers(read.confirmationNumber(), read.cancellationNumber()),
                     "via " + senderName(read.sender()) + " · " + received, senderName(read.sender()));
         }
         return view.confirmationRead()
                 .map(read -> new HotelEmailCard(id, true, "Confirmation", read.hotelName(), details(read),
+                        numbers(read.confirmationNumber(), ""),
                         "via " + senderName(read.sender()) + " · " + received, senderName(read.sender())))
                 .orElseGet(() -> new HotelEmailCard(id, false, "Not recognised",
                         view.subject().isBlank() ? "(no subject)" : view.subject(),
                         List.of(),
+                        List.of(),
                         "from " + sender(view) + " · " + received,
                         sender(view)));
+    }
+
+    /**
+     * The confirmation number is what an email is matched by, the cancellation number what to quote
+     * to the hotel. A blank one is left out.
+     */
+    private static List<String> numbers(String confirmationNumber, String cancellationNumber) {
+        List<String> numbers = new ArrayList<>();
+        if (!confirmationNumber.isBlank()) {
+            numbers.add("Confirmation " + confirmationNumber);
+        }
+        if (!cancellationNumber.isBlank()) {
+            numbers.add("Cancellation " + cancellationNumber);
+        }
+        return numbers;
     }
 
     /** {@code 9 Dec – 11 Dec 2026}, or both years when the stay crosses one. */
@@ -82,22 +118,6 @@ public record HotelEmailCard(
         return RECEIVED.format(instant.atZone(zone));
     }
 
-    /**
-     * {@code 9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ}: the dates say
-     * which stay in words, the confirmation number is what it is matched by, the cancellation number
-     * what to quote to the hotel. No address: a cancellation is matched by number, not place.
-     */
-    private static String cancellationLine(HotelCancellationRead read) {
-        StringBuilder line = new StringBuilder(dates(read.checkIn(), read.checkOut()));
-        if (!read.confirmationNumber().isBlank()) {
-            line.append(" · Confirmation ").append(read.confirmationNumber());
-        }
-        if (!read.cancellationNumber().isBlank()) {
-            line.append(" · Cancellation ").append(read.cancellationNumber());
-        }
-        return line.toString();
-    }
-
     private static List<String> details(HotelConfirmationRead read) {
         List<String> details = new ArrayList<>();
         if (!read.address().isBlank()) {
@@ -106,9 +126,6 @@ public record HotelEmailCard(
         long nights = ChronoUnit.DAYS.between(read.checkIn(), read.checkOut());
         StringBuilder line = new StringBuilder(dates(read.checkIn(), read.checkOut()))
                 .append(" · ").append(nights).append(nights == 1 ? " night" : " nights");
-        if (!read.confirmationNumber().isBlank()) {
-            line.append(" · Confirmation ").append(read.confirmationNumber());
-        }
         LocalDateTime freeUntil = read.freeCancellationUntil();
         if (freeUntil != null) {
             line.append(" · Free cancellation until ")

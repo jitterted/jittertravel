@@ -16,6 +16,8 @@ import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import dev.ted.jittertravel.domain.HotelChanged;
+import dev.ted.jittertravel.domain.NotThisCancellationsStay;
 import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmation;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
@@ -176,6 +178,87 @@ class HotelEmailsTest {
         assertThat(deliveries.held())
                 .as("And the delivery")
                 .containsExactly(FIRST);
+    }
+
+    private static final HotelBookingId OTHER_STAY = HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555"));
+
+    private void cancellationRead(BookingEmailId id, String confirmationNumber) {
+        receiveUnrecognised(id);
+        commandExecutor.emitted.add(new HotelCancellationRead(id, HotelEmailSender.MARRIOTT,
+                "Fairfield by Marriott Inn & Suites Westbrook", confirmationNumber, "0C5678WXYZ",
+                LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
+    }
+
+    @Test
+    void aCancellationIsMatchedWithAStayAlreadyCancelledAndForgotten() {
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        commandExecutor.emitted.add(new HotelBookingCancelled(STAY, "plans changed"));
+        cancellationRead(FIRST, "0X1234ABCD");
+        deliveries.keep(FIRST, "{}");
+
+        hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Matched by its nights, cancelled or not")
+                .last()
+                .isEqualTo(new BookingEmailLinked(FIRST, STAY, NOW));
+        assertThat(sources.kept)
+                .isEmpty();
+        assertThat(deliveries.held())
+                .isEmpty();
+    }
+
+    @Test
+    void aCancellationIsMatchedByTheNumberAConfirmationCarriedToTheStay() {
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        commandExecutor.emitted.add(new HotelChanged(STAY, "Fairfield Westbrook",
+                new Address("400 West Example Boulevard", "Westbrook", "CA", "92001", "US", "Westbrook"),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 1, 5, 15, 0), ZoneId.of("America/Los_Angeles")),
+                ZonedTimestamp.fromLocal(LocalDateTime.of(2027, 1, 7, 12, 0), ZoneId.of("America/Los_Angeles")),
+                BookingIntent.FINAL, "", null));
+        commandExecutor.emitted.add(new HotelConfirmationRead(SECOND, HotelEmailSender.MARRIOTT,
+                "Fairfield", "", LocalDate.of(2027, 1, 5), LocalDate.of(2027, 1, 7), null, null,
+                "0X1234ABCD", null, null));
+        commandExecutor.emitted.add(new BookingEmailLinked(SECOND, STAY, NOW));
+        cancellationRead(FIRST, "0X1234ABCD");
+
+        hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW);
+
+        assertThat(commandExecutor.emitted)
+                .as("Its nights moved, but it carries the number")
+                .last()
+                .isEqualTo(new BookingEmailLinked(FIRST, STAY, NOW));
+    }
+
+    @Test
+    void aCancellationIsNotMatchedWithAStayItDoesNotNameAndKeepsItsDelivery() {
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        cancellationRead(FIRST, "0X1234ABCD");
+        deliveries.keep(FIRST, "{}");
+
+        assertThatThrownBy(() -> hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, OTHER_STAY, NOW))
+                .isInstanceOf(NotThisCancellationsStay.class);
+        assertThat(deliveries.held())
+                .containsExactly(FIRST);
+    }
+
+    @Test
+    void anEmailThatIsNotACancellationIsNotMatchedAsOne() {
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        receiveUnrecognised(FIRST);
+
+        assertThatThrownBy(() -> hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW))
+                .isInstanceOf(NotThisCancellationsStay.class);
+    }
+
+    @Test
+    void aCancellationAlreadyMatchedIsNotMatchedAgain() {
+        commandExecutor.emitted.add(hotelBooked(STAY));
+        cancellationRead(FIRST, "0X1234ABCD");
+        hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW);
+
+        assertThatThrownBy(() -> hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW))
+                .isInstanceOf(BookingEmailNotWaiting.class);
     }
 
     @Test

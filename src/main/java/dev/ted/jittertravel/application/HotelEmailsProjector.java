@@ -5,6 +5,7 @@ import dev.ted.jittertravel.domain.BookingEmailDismissed;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingEmailLinked;
 import dev.ted.jittertravel.domain.BookingEmailReceived;
+import dev.ted.jittertravel.domain.CancellationMatch;
 import dev.ted.jittertravel.domain.HotelBooked;
 import dev.ted.jittertravel.domain.HotelBookingCancelled;
 import dev.ted.jittertravel.domain.HotelBookingId;
@@ -40,9 +41,12 @@ public class HotelEmailsProjector implements EventStreamConsumer {
     private final Map<BookingEmailId, BookingEmailLinked> links = new ConcurrentHashMap<>();
     private final Map<HotelBookingId, StayChoice> stays = new ConcurrentHashMap<>();
 
+    private final CancellationStays cancellationStays = new CancellationStays();
+
     @Override
     public void handle(Stream<StoredEvent> eventStream) {
         eventStream.forEach(storedEvent -> {
+            cancellationStays.apply(storedEvent.payload());
             switch (storedEvent.payload()) {
                 case BookingEmailReceived e -> emails.put(e.bookingEmailId(), new HotelEmailView(
                         e.bookingEmailId(), e.senderName(), e.senderAddress(), e.subject(), e.receivedAt(),
@@ -86,6 +90,18 @@ public class HotelEmailsProjector implements EventStreamConsumer {
 
     public Optional<HotelEmailView> find(BookingEmailId bookingEmailId) {
         return Optional.ofNullable(emails.get(bookingEmailId)).map(this::withLink);
+    }
+
+    /**
+     * The stays a cancellation email names (D8), for its row to offer; nothing when the email is not
+     * a cancellation. The same rule {@link HotelEmails#matchCancellation} decides by.
+     */
+    public Optional<CancellationOffer> cancellationOffer(BookingEmailId bookingEmailId) {
+        return cancellationStays.matchFor(bookingEmailId).map(match -> new CancellationOffer(
+                match instanceof CancellationMatch.ByNumber,
+                match.candidates().stream()
+                        .flatMap(candidate -> Optional.ofNullable(stays.get(candidate.hotelBookingId())).stream())
+                        .toList()));
     }
 
     /** Stays an email can be linked to: booked, not cancelled, not yet over, by check-in date (D3). */

@@ -16,6 +16,8 @@ import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailReading;
 import dev.ted.jittertravel.domain.LinkBookingEmailCommand;
 import dev.ted.jittertravel.domain.LinkBookingEmailContext;
+import dev.ted.jittertravel.domain.MatchCancellationEmailCommand;
+import dev.ted.jittertravel.domain.MatchCancellationEmailContext;
 import dev.ted.jittertravel.domain.ReadBookingEmailAgainCommand;
 import dev.ted.jittertravel.domain.ReadBookingEmailAgainContext;
 import dev.ted.jittertravel.domain.ReceiveBookingEmailCommand;
@@ -78,6 +80,23 @@ public class HotelEmails {
         commandExecutor.execute(commandId, command, context, command);
         // A linked email has been accounted for, so its text has served its purpose (D13), and so
         // has its held delivery (Ted, 2026-12-02).
+        forget(bookingEmailId);
+    }
+
+    /**
+     * Matches a cancellation email with the stay it names (D8): by its confirmation number, or a stay
+     * with exactly its nights that Ted confirmed. The stay may already be cancelled; cancelling a
+     * still-booked one is {@code CancelHotel}'s, run first by the page that does both.
+     */
+    public void matchCancellation(UUID commandId, BookingEmailId bookingEmailId, HotelBookingId hotelBookingId,
+                                  Instant now) {
+        CancellationStays facts = new CancellationStays();
+        commandExecutor.eventsForDecision().map(StoredEvent::payload).forEach(facts::apply);
+        MatchCancellationEmailCommand command = new MatchCancellationEmailCommand(bookingEmailId, hotelBookingId, now);
+        MatchCancellationEmailContext context = new MatchCancellationEmailContext(
+                emailWaiting(bookingEmailId),
+                facts.matchFor(bookingEmailId).map(match -> match.allows(hotelBookingId)).orElse(false));
+        commandExecutor.execute(commandId, command, context, command);
         forget(bookingEmailId);
     }
 

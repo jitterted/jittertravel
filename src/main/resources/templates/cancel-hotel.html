@@ -27,6 +27,25 @@
         .summary .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
         .summary .line { font-size: 0.9rem; color: var(--muted-text); margin-top: 0.15rem; }
 
+        .label {
+            font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+            color: var(--muted-text); margin-bottom: 0.3rem;
+        }
+        .email-card {
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 0.8rem 1rem;
+            background: var(--header-bg); margin-bottom: 1rem; display: grid; gap: 0.2rem;
+        }
+        .email-card-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
+        .email-card-line { font-size: 0.88rem; color: var(--muted-text); overflow-wrap: anywhere; }
+        .email-card-line.email-card-number { font-size: 0.8rem; padding-left: 1rem; }
+        .email-card-chip {
+            display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3;
+        }
+        .email-card-chip.confirmation { background: #dcfce7; color: #166534; }
+        .email-card-chip.cancellation { background: #ffe4e6; color: #9f1239; }
+        .consequence { font-size: 0.88rem; color: var(--muted-text); margin: -0.4rem 0 1rem; }
+
         .field { margin-bottom: 1rem; }
         .field label {
             display: flex;
@@ -82,6 +101,14 @@
 
     <div th:replace="~{fragments/problem-context :: problemContext}"></div>
 
+    <!--/* Reached from a cancellation email (D8, docs/mockups/CancelHotelFromEmail.html option A):
+         the email above the stay, in the list's own words, so the two hotel names can be compared. */-->
+    <th:block th:if="${emailCard != null}">
+        <div class="label">The email</div>
+        <div th:replace="~{fragments/hotel-email-card :: card(${emailCard})}"></div>
+        <div class="label">The stay it cancels</div>
+    </th:block>
+
     <div class="summary">
         <div class="name" th:text="${booking.hotelName()}">Hotel Name</div>
         <div class="line" th:text="${booking.cityLine()}">City, Country</div>
@@ -99,6 +126,7 @@
 
         <!--/* A successful cancel lands where "Keep it" does. */-->
         <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
+        <input type="hidden" name="email" th:if="${emailCard != null}" th:value="${emailCard.bookingEmailId()}"/>
         <div class="field">
             <label>
                 Reason (optional)
@@ -106,6 +134,8 @@
                        placeholder="Trip canceled, found somewhere better…"/>
             </label>
         </div>
+
+        <p class="consequence" th:if="${emailCard != null}">Cancelling also matches the email with this stay.</p>
 
         <div class="actions">
             <button type="submit" class="danger">Cancel this booking</button>

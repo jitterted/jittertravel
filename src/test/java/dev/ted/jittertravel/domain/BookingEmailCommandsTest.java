@@ -161,6 +161,39 @@ class BookingEmailCommandsTest {
     }
 
     @Test
+    void aWaitingCancellationIsMatchedWithItsStay() {
+        assertThat(new MatchCancellationEmailCommand(EMAIL, STAY, NOW)
+                .execute(new MatchCancellationEmailContext(true, true)))
+                .as("The same fact a confirmation's match records")
+                .containsExactly(new BookingEmailLinked(EMAIL, STAY, NOW));
+    }
+
+    @Test
+    void aCancellationAccountedForIsNotMatchedAgain() {
+        assertThatThrownBy(() -> new MatchCancellationEmailCommand(EMAIL, STAY, NOW)
+                .execute(new MatchCancellationEmailContext(false, true)))
+                .isInstanceOf(BookingEmailNotWaiting.class);
+    }
+
+    @Test
+    void aCancellationIsNotMatchedWithAStayItDoesNotName() {
+        assertThatThrownBy(() -> new MatchCancellationEmailCommand(EMAIL, STAY, NOW)
+                .execute(new MatchCancellationEmailContext(true, false)))
+                .as("Never by a pick")
+                .isInstanceOf(NotThisCancellationsStay.class);
+    }
+
+    @Test
+    void aCancellationMatchNeedsItsEmailStayAndTime() {
+        assertThatThrownBy(() -> new MatchCancellationEmailCommand(null, STAY, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new MatchCancellationEmailCommand(EMAIL, null, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new MatchCancellationEmailCommand(EMAIL, STAY, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void readingAgainNeedsTheEmailAndWhatWasRead() {
         assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(null, CONFIRMATION))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -189,6 +190,58 @@ class HotelEmailsProjectorTest {
                 .as("By check-in date; past and cancelled stays are not offered (D3)")
                 .extracting(StayChoice::hotelName)
                 .containsExactly("Fairfield Westbrook", "Later Hotel");
+    }
+
+    private static HotelCancellationRead cancellation(BookingEmailId id, String confirmationNumber) {
+        return new HotelCancellationRead(id, HotelEmailSender.MARRIOTT, "Fairfield by Marriott Inn & Suites Westbrook",
+                confirmationNumber, "0C5678WXYZ", LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11));
+    }
+
+    @Test
+    void aCancellationIsOfferedTheStayItsConfirmationWasMatchedWith() {
+        HotelBookingId sameNights = HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555"));
+        apply(booked(STAY, "Fairfield Westbrook", 20, 22),
+                booked(sameNights, "Same Nights Hotel", 9, 11),
+                received(OLDER, NOW),
+                new HotelConfirmationRead(OLDER, HotelEmailSender.MARRIOTT, "Fairfield", "",
+                        LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22), null, null, "0X1234ABCD", null, null),
+                new BookingEmailLinked(OLDER, STAY, NOW),
+                received(NEWER, NOW),
+                cancellation(NEWER, "0X1234ABCD"));
+
+        assertThat(projector.cancellationOffer(NEWER))
+                .as("By number, over a stay that only shares the nights")
+                .isPresent()
+                .map(CancellationOffer::byNumber)
+                .as("Certain")
+                .hasValue(true);
+        assertThat(projector.cancellationOffer(NEWER))
+                .isPresent()
+                .map(offer -> offer.stays().stream().map(StayChoice::hotelName).toList())
+                .as("The stay as the list shows it")
+                .hasValue(List.of("Fairfield Westbrook"));
+    }
+
+    @Test
+    void aCancellationWithoutItsNumberIsOfferedStaysByNightsCancelledOnesIncluded() {
+        apply(booked(STAY, "Fairfield Westbrook", 9, 11),
+                new HotelBookingCancelled(STAY, "by phone"),
+                received(NEWER, NOW),
+                cancellation(NEWER, "0X1234ABCD"));
+
+        assertThat(projector.cancellationOffer(NEWER))
+                .isPresent()
+                .hasValue(new CancellationOffer(false, List.of(new StayChoice(STAY, "Fairfield Westbrook",
+                        "Westbrook", "US", LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
+                        at(11, 12).utc(), true))));
+    }
+
+    @Test
+    void anEmailThatIsNotACancellationIsOfferedNothing() {
+        apply(received(OLDER, NOW));
+
+        assertThat(projector.cancellationOffer(OLDER))
+                .isEmpty();
     }
 
     private void apply(Event... events) {

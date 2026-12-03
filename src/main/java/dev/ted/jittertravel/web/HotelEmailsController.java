@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.CancellationOffer;
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.RecentDeliveries;
@@ -12,6 +13,7 @@ import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelBookingNotFound;
+import dev.ted.jittertravel.domain.NotThisCancellationsStay;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ContentDisposition;
@@ -102,7 +104,8 @@ public class HotelEmailsController {
         ZoneId zone = viewerZone(request);
         Set<BookingEmailId> held = recentDeliveries.held();
         List<HotelEmailRow> rows = (showAll ? projector.all() : projector.waiting()).stream()
-                .map(email -> HotelEmailRow.of(email, zone, held.contains(email.bookingEmailId())))
+                .map(email -> HotelEmailRow.of(email, projector.cancellationOffer(email.bookingEmailId()), zone,
+                        held.contains(email.bookingEmailId())))
                 .toList();
         model.addAttribute("viewNav", Page.viewNav(Page.NavAudience.OWNER, PAGE).render());
         model.addAttribute("forwardTo", FORWARD_TO);
@@ -142,13 +145,7 @@ public class HotelEmailsController {
         } catch (ReadOnlyModeException readOnly) {
             return refusedLink(model, email.get(), request, readOnlyMessage());
         }
-        String linkedTo = projector.find(email.get().bookingEmailId())
-                .map(HotelEmailView::outcome)
-                .filter(HotelEmailView.Linked.class::isInstance)
-                .map(HotelEmailView.Linked.class::cast)
-                .flatMap(HotelEmailView.Linked::stay)
-                .map(HotelEmailCard::stay)
-                .orElse("the stay");
+        String linkedTo = matchedStay(email.get());
         redirectAttributes.addFlashAttribute(DONE, "Matched the "
                 + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " email with " + linkedTo + ".");
         return "redirect:" + PAGE;
@@ -186,6 +183,72 @@ public class HotelEmailsController {
         redirectAttributes.addFlashAttribute(DONE, "Dismissed the " + card.senderLabel() + " email: "
                 + card.title() + ".");
         return "redirect:" + PAGE;
+    }
+
+    /**
+     * Match with cancelled stay (D8): one click from a cancellation's row, or from the choose page,
+     * matching it with a stay already cancelled here. Every outcome is a sentence on the list.
+     */
+    @PostMapping(PAGE + "/{id}/match-cancelled")
+    public String matchCancelled(@PathVariable String id, @RequestParam(required = false) String stay,
+                                 HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        Optional<HotelEmailView> email = find(id).filter(found -> found.cancellationRead().isPresent());
+        Optional<HotelBookingId> stayId = parse(stay == null ? "" : stay).map(HotelBookingId::of);
+        if (email.isEmpty() || stayId.isEmpty()) {
+            return "redirect:" + PAGE + "?show=all";
+        }
+        String outcome;
+        try {
+            hotelEmails.matchCancellation(UUID.randomUUID(), email.get().bookingEmailId(), stayId.get(),
+                    Instant.now(clock));
+            outcome = "Matched the " + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel()
+                      + " cancellation with " + matchedStay(email.get()) + ".";
+        } catch (BookingEmailNotWaiting refused) {
+            outcome = "This email has already been matched or dismissed.";
+        } catch (NotThisCancellationsStay refused) {
+            outcome = "That stay is not the one this cancellation names any more. Nothing was matched.";
+        } catch (ReadOnlyModeException readOnly) {
+            outcome = readOnlyMessage();
+        }
+        redirectAttributes.addFlashAttribute(DONE, outcome);
+        return "redirect:" + PAGE;
+    }
+
+    /**
+     * Choose the stay (D8): a cancellation whose nights two or more stays share, the double booking
+     * this feature exists to catch. Each stay offers what its row would have: cancel it, or match
+     * with it once cancelled.
+     */
+    @GetMapping(PAGE + "/{id}/choose")
+    public String choosePage(@PathVariable String id, HttpServletRequest request, Model model) {
+        Optional<HotelEmailView> email = waiting(id);
+        Optional<CancellationOffer> offer = email.flatMap(found -> projector.cancellationOffer(found.bookingEmailId()));
+        if (email.isEmpty() || offer.isEmpty() || offer.get().stays().size() < 2) {
+            return "redirect:" + PAGE;
+        }
+        HotelEmailCard card = HotelEmailCard.of(email.get(), viewerZone(request));
+        String base = PAGE + "/" + card.bookingEmailId();
+        model.addAttribute("card", card);
+        model.addAttribute("stays", offer.get().stays().stream()
+                .map(stay -> new ChoosableStay(StayRow.of(stay), stay.cancelled(),
+                        stay.cancelled() ? HotelEmailRow.matchCancelledHref(base, stay)
+                                         : HotelEmailRow.cancelHref(stay, card)))
+                .toList());
+        return "hotel-email-choose";
+    }
+
+    /** A stay on the choose page, with the one thing its button does. */
+    public record ChoosableStay(StayRow stay, boolean cancelled, String href) {
+    }
+
+    private String matchedStay(HotelEmailView email) {
+        return projector.find(email.bookingEmailId())
+                .map(HotelEmailView::outcome)
+                .filter(HotelEmailView.Linked.class::isInstance)
+                .map(HotelEmailView.Linked.class::cast)
+                .flatMap(HotelEmailView.Linked::stay)
+                .map(HotelEmailCard::stay)
+                .orElse("the stay");
     }
 
     /**

@@ -1,6 +1,10 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.BookingEmailSources;
+import dev.ted.jittertravel.application.CancellationOffer;
+import dev.ted.jittertravel.application.StayChoice;
+import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.NotThisCancellationsStay;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
@@ -28,6 +32,7 @@ import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -100,10 +105,11 @@ class HotelEmailsWebIntegrationTest {
         assertThat(mockMvc.get().uri("/hotel-emails"))
                 .bodyText()
                 .as("Chip and hotel name")
-                .contains("<div class=\"hotel-email-title\"><span class=\"hotel-email-chip\">Confirmation</span>Holiday Inn Lindenfeld - Bayside</div>")
-                .as("Each detail line, then the origin")
+                .contains("<div class=\"hotel-email-title\"><span class=\"hotel-email-chip confirmation\">Confirmation</span>Holiday Inn Lindenfeld - Bayside</div>")
+                .as("Each detail line, the number on a line of its own, then the origin")
                 .contains("<div class=\"hotel-email-line\">1200 Harbor View Road, Lindenfeld, CA 92000 United States</div>")
-                .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>")
+                .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · 2 nights · Free cancellation until 3 Dec, 18:00</div>")
+                .contains("<div class=\"hotel-email-line hotel-email-number\">Confirmation 61234567</div>")
                 .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>")
                 .as("Match with stay, Record as new, Dismiss, in that order")
                 .contains("<div class=\"hotel-email-actions\">"
@@ -190,6 +196,127 @@ class HotelEmailsWebIntegrationTest {
         assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
                 .hasRedirectedUrl("/hotel-emails?show=all");
         then(hotelEmails).shouldHaveNoInteractions();
+    }
+
+    private static final String CANCELLATION = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
+    private static final String STAY = HotelEmailFixtures.STAY.id().toString();
+
+    private static StayChoice cancelled(StayChoice stay) {
+        return new StayChoice(stay.hotelBookingId(), stay.hotelName(), stay.city(), stay.country(),
+                stay.checkIn(), stay.checkOut(), stay.checkOutAt(), true);
+    }
+
+    private void cancellationWaitingWith(CancellationOffer offer) {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        given(projector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        given(projector.cancellationOffer(HotelEmailFixtures.CANCELLATION_EMAIL)).willReturn(Optional.of(offer));
+    }
+
+    @Test
+    void aCancellationWhoseStayIsStillBookedShowsItAndARedCancelLink() {
+        cancellationWaitingWith(new CancellationOffer(true, List.of(HotelEmailFixtures.westbrook())));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-line hotel-email-stay\"><strong>Still booked:</strong> Fairfield Westbrook, 9 Dec – 11 Dec 2026</div>")
+                .contains("<div class=\"hotel-email-actions\">"
+                          + "<a href=\"/booked-hotels/" + STAY + "/cancel?email=" + CANCELLATION + "\" class=\"danger\">Cancel this matched stay</a>"
+                          + "<span class=\"held-slot\" aria-hidden=\"true\">Record as new</span>"
+                          + "<a href=\"/hotel-emails/" + CANCELLATION + "/dismiss\">Dismiss</a></div>");
+    }
+
+    @Test
+    void aCancellationWhoseStayIsAlreadyCancelledIsMatchedByAOneClickForm() {
+        cancellationWaitingWith(new CancellationOffer(true, List.of(cancelled(HotelEmailFixtures.westbrook()))));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<form class=\"row-action\" method=\"post\" action=\"/hotel-emails/" + CANCELLATION
+                          + "/match-cancelled?stay=" + STAY + "\"><input type=\"hidden\" name=\"_csrf\"")
+                .contains("<button type=\"submit\">Match with this cancelled stay</button></form>");
+    }
+
+    @Test
+    void matchingWithACancelledStaySaysWhichStayOnTheList() {
+        given(projector.find(HotelEmailFixtures.CANCELLATION_EMAIL)).willReturn(
+                Optional.of(HotelEmailFixtures.marriottCancellationWaiting()),
+                Optional.of(new HotelEmailView(HotelEmailFixtures.CANCELLATION_EMAIL, "", "", "",
+                        HotelEmailFixtures.RECEIVED, null,
+                        HotelEmailFixtures.marriottCancellationWaiting().cancellationRead().orElseThrow(),
+                        new HotelEmailView.Linked(Optional.of(HotelEmailFixtures.westbrook()), HotelEmailFixtures.RECEIVED))));
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + CANCELLATION + "/match-cancelled?stay=" + STAY).with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash()
+                .containsEntry(HotelEmailsController.DONE,
+                        "Matched the Marriott cancellation with Fairfield Westbrook, 9 Dec – 11 Dec 2026.");
+        then(hotelEmails).should().matchCancellation(any(), eq(HotelEmailFixtures.CANCELLATION_EMAIL),
+                eq(HotelEmailFixtures.STAY), eq(Instant.parse("2026-12-01T20:00:00Z")));
+    }
+
+    @Test
+    void aRefusedMatchWithACancelledStaySaysNothingWasMatched() {
+        given(projector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        willThrow(new NotThisCancellationsStay("no")).given(hotelEmails).matchCancellation(any(), any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + CANCELLATION + "/match-cancelled?stay=" + STAY).with(csrf()))
+                .flash()
+                .containsEntry(HotelEmailsController.DONE,
+                        "That stay is not the one this cancellation names any more. Nothing was matched.");
+    }
+
+    @Test
+    void matchingAnEmailThatIsNotACancellationGoesToAll() {
+        given(projector.find(HotelEmailFixtures.IHG_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + IHG + "/match-cancelled?stay=" + STAY).with(csrf()))
+                .hasRedirectedUrl("/hotel-emails?show=all");
+        then(hotelEmails).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void twoStaysWithTheNightsAreChosenBetweenOnTheirOwnPage() {
+        StayChoice other = new StayChoice(HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555")),
+                "Westbrook Harbor Inn", "Westbrook", "US", HotelEmailFixtures.westbrook().checkIn(),
+                HotelEmailFixtures.westbrook().checkOut(), HotelEmailFixtures.westbrook().checkOutAt(), true);
+        cancellationWaitingWith(new CancellationOffer(false, List.of(HotelEmailFixtures.westbrook(), other)));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .as("The why above the link, in the first slot")
+                .contains("<div class=\"hotel-email-actions\"><span class=\"explained-action\">"
+                          + "<span class=\"action-context\">2 stays have these nights</span>"
+                          + "<a href=\"/hotel-emails/" + CANCELLATION + "/choose\">Choose the matching stay</a></span>")
+                .as("And not said again on a line of the email")
+                .doesNotContain("<div class=\"hotel-email-line hotel-email-stay\">");
+        assertThat(mockMvc.get().uri("/hotel-emails/" + CANCELLATION + "/choose"))
+                .hasStatusOk()
+                .bodyText()
+                .contains("<h1>Which stay does this cancel?</h1>")
+                .contains("<span>Fairfield by Marriott Inn &amp; Suites Westbrook</span>")
+                .as("Each number on a line of its own")
+                .contains("<div class=\"email-card-line email-card-number\">Confirmation 0X1234ABCD</div>")
+                .contains("<div class=\"email-card-line email-card-number\">Cancellation 0C5678WXYZ</div>")
+                .contains("<p class=\"intro\">These stays match the nights in the cancellation email, "
+                          + "but don't match any of their confirmation numbers.</p>")
+                .as("A booked one is cancelled on its Cancel page, in red")
+                .contains("<a class=\"cancel-button\" href=\"/booked-hotels/" + STAY + "/cancel?email=" + CANCELLATION
+                          + "\">Match and Cancel this stay</a>")
+                .as("A cancelled one is matched in one click")
+                .contains("<div class=\"stay-line\">Westbrook, US · 9 Dec – 11 Dec 2026 · already marked as cancelled</div>")
+                .contains("<form method=\"post\" action=\"/hotel-emails/" + CANCELLATION
+                          + "/match-cancelled?stay=55555555-5555-5555-5555-555555555555\">")
+                .contains("<button type=\"submit\" class=\"match-button\">Match with this cancelled stay</button>");
+    }
+
+    @Test
+    void theChoosePageWithOneStayGoesBackToTheList() {
+        cancellationWaitingWith(new CancellationOffer(true, List.of(HotelEmailFixtures.westbrook())));
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + CANCELLATION + "/choose"))
+                .hasRedirectedUrl("/hotel-emails");
     }
 
     @Test

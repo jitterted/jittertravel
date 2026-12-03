@@ -2,6 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.BookingEmailSources;
 import dev.ted.jittertravel.application.HotelEmails;
+import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
 import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
@@ -21,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,14 +73,147 @@ class HotelEmailsWebIntegrationTest {
     RecentDeliveries recentDeliveries;
 
     @Test
-    void theListRenders() {
-        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting()));
-
+    void theListRendersUnderTheSharedNavBar() {
         assertThat(mockMvc.get().uri("/hotel-emails"))
                 .hasStatusOk()
                 .bodyText()
+                .contains("<title>Hotel Emails</title>")
                 .contains("<h1>Hotel Emails</h1>")
-                .contains("<a href=\"/hotel-emails/" + IHG + "/link\">Match with stay</a>");
+                .as("The same bar as every view page, with this page current")
+                .contains("<nav class=\"view-nav\">")
+                .contains("<span class=\"active\" aria-current=\"page\">Hotel Emails</span>");
+    }
+
+    @Test
+    void aRecognisedRowShowsWhatWasReadAndItsThreeActions() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .as("Chip and hotel name")
+                .contains("<div class=\"hotel-email-title\"><span class=\"hotel-email-chip\">Confirmation</span>Holiday Inn Lindenfeld - Bayside</div>")
+                .as("Each detail line, then the origin")
+                .contains("<div class=\"hotel-email-line\">1200 Harbor View Road, Lindenfeld, CA 92000 United States</div>")
+                .contains("<div class=\"hotel-email-line\">9 Dec – 11 Dec 2026 · 2 nights · Confirmation 61234567 · Free cancellation until 3 Dec, 18:00</div>")
+                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55</div>")
+                .as("Match with stay, Record as new, Dismiss, in that order")
+                .contains("<div class=\"hotel-email-actions\">"
+                          + "<a href=\"/hotel-emails/" + IHG + "/link\">Match with stay</a>"
+                          + "<a href=\"/book-hotel?email=" + IHG + "\">Record as new</a>"
+                          + "<a href=\"/hotel-emails/" + IHG + "/dismiss\">Dismiss</a></div>")
+                .doesNotContain("Get the prompt to write one");
+    }
+
+    @Test
+    void anUnrecognisedRowOffersThePromptOnItsSubLine() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.unknownWaiting()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<span class=\"hotel-email-chip unrecognised\">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027")
+                .contains("<div class=\"hotel-email-line\">No handler reads this sender yet. "
+                          + "<a href=\"/hotel-emails/" + UNKNOWN + "/prompt\" class=\"hotel-email-prompt-link\">Get the prompt to write one</a></div>");
+    }
+
+    @Test
+    void aHeldSlotIsDrawnInvisibleWithItsWords() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.marriottCancellationWaiting()));
+        String id = HotelEmailFixtures.CANCELLATION_EMAIL.id().toString();
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-actions\">"
+                          + "<span class=\"held-slot\" aria-hidden=\"true\">Match with stay</span>"
+                          + "<span class=\"held-slot\" aria-hidden=\"true\">Record as new</span>"
+                          + "<a href=\"/hotel-emails/" + id + "/dismiss\">Dismiss</a></div>");
+    }
+
+    @Test
+    void aHandledRowShowsItsOutcomeAndNoActions() {
+        given(projector.all()).willReturn(List.of(HotelEmailFixtures.ihgLinked(), HotelEmailFixtures.unknownDismissed()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails?show=all"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Matched</span> with "
+                          + "<a href=\"/booked-hotels?filter=all\">Fairfield Westbrook, 9 Dec – 11 Dec 2026</a> · 1 Dec, 12:10</div>")
+                .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Dismissed</span> · 1 Dec, 12:12</div>")
+                .as("Marked, so its title mutes")
+                .contains("<div class=\"hotel-email handled\">")
+                .doesNotContain("<div class=\"hotel-email-actions\">");
+    }
+
+    @Test
+    void aMatchWithAnUnknownStayNamesItPlainly() {
+        HotelEmailView waiting = HotelEmailFixtures.ihgWaiting();
+        given(projector.all()).willReturn(List.of(new HotelEmailView(waiting.bookingEmailId(), waiting.senderName(),
+                waiting.senderAddress(), waiting.subject(), waiting.receivedAt(), waiting.confirmation(),
+                new HotelEmailView.Linked(Optional.empty(), Instant.parse("2026-12-01T20:10:00Z")))));
+
+        assertThat(mockMvc.get().uri("/hotel-emails?show=all"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Matched</span> with a stay · 1 Dec, 12:10</div>");
+    }
+
+    @Test
+    void theToolbarSaysWhereToForwardAndWhichListIsShown() {
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<span>Forward to <strong>hotel@inbound.jittertravel.com</strong></span>")
+                .as("Waiting is current; All is a link")
+                .contains("<div class=\"hotel-emails-show\"><span class=\"active\" aria-current=\"page\">Waiting</span>"
+                          + "<a href=\"/hotel-emails?show=all\">All</a></div>");
+        assertThat(mockMvc.get().uri("/hotel-emails?show=all"))
+                .bodyText()
+                .as("All is current; Waiting is a link")
+                .contains("<div class=\"hotel-emails-show\"><a href=\"/hotel-emails\">Waiting</a>"
+                          + "<span class=\"active\" aria-current=\"page\">All</span></div>");
+    }
+
+    @Test
+    void nothingWaitingSaysSoAndOffersTheRest() {
+        given(projector.all()).willReturn(Collections.nCopies(14, HotelEmailFixtures.unknownDismissed()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-list hotel-emails-empty\"><strong>Every hotel email is accounted for.</strong>"
+                          + "New ones appear here as they are forwarded. <a href=\"/hotel-emails?show=all\">See all 14</a></div>");
+    }
+
+    @Test
+    void nothingEverForwardedSaysHowToStart() {
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .as("No See all link to an empty list")
+                .contains("<strong>Every hotel email is accounted for.</strong>New ones appear here as they are forwarded. </div>");
+        assertThat(mockMvc.get().uri("/hotel-emails?show=all"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-list hotel-emails-empty\"><strong>No hotel emails yet.</strong>"
+                          + "Forward a booking confirmation to hotel@inbound.jittertravel.com and it appears here.</div>");
+    }
+
+    @Test
+    void aDeliveryStillHeldOffersItsJsonOnTheReceivedLine() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting(),
+                HotelEmailFixtures.marriottCancellationWaiting()));
+        recentDeliveries.keep(HotelEmailFixtures.IHG_EMAIL, "{}");
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<div class=\"hotel-email-line\">via IHG · received 1 Dec, 11:55 · "
+                          + "<a href=\"/hotel-emails/" + IHG + ".json\" class=\"hotel-email-download\">Download JSON</a></div>")
+                .as("Not held: no link to a 404")
+                .contains("<div class=\"hotel-email-line\">via Marriott · received 1 Dec, 11:55</div>");
+    }
+
+    @Test
+    void aFinishedActionLeavesAGreenLine() {
+        assertThat(mockMvc.get().uri("/hotel-emails").flashAttr(HotelEmailsController.DONE, "Matched the IHG email with Fairfield Westbrook."))
+                .bodyText()
+                .contains("<div class=\"hotel-emails-done\" role=\"status\">Matched the IHG email with Fairfield Westbrook.</div>");
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .as("Only after an action")
+                .doesNotContain("class=\"hotel-emails-done\"");
     }
 
     @Test

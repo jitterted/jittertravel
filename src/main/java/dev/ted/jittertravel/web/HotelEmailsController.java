@@ -34,6 +34,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -52,6 +53,7 @@ import java.util.regex.Pattern;
 public class HotelEmailsController {
 
     public static final String PAGE = "/hotel-emails";
+    public static final String FORWARD_TO = "hotel@inbound.jittertravel.com";
     /** The flash attribute holding the green line the list shows after an action. */
     static final String DONE = "hotelEmailDone";
 
@@ -86,14 +88,26 @@ public class HotelEmailsController {
         }
     }
 
+    /**
+     * The list. The shared view nav is j2html's {@link Page#viewNav}, handed in as markup, so the
+     * bar has one definition however a page is drawn.
+     */
     @GetMapping(PAGE)
-    public ResponseEntity<String> list(@RequestParam(required = false) String show,
-                                       HttpServletRequest request, Model model) {
+    public String list(@RequestParam(required = false) String show, HttpServletRequest request, Model model) {
         boolean showAll = "all".equals(show);
         Object done = model.getAttribute(DONE);
-        return ResponseEntity.ok().contentType(HTML).body(HotelEmailsRenderer.render(
-                showAll ? projector.all() : projector.waiting(), showAll, projector.all().size(),
-                done == null ? "" : done.toString(), viewerZone(request), recentDeliveries.held()));
+        ZoneId zone = viewerZone(request);
+        Set<BookingEmailId> held = recentDeliveries.held();
+        List<HotelEmailRow> rows = (showAll ? projector.all() : projector.waiting()).stream()
+                .map(email -> HotelEmailRow.of(email, zone, held.contains(email.bookingEmailId())))
+                .toList();
+        model.addAttribute("viewNav", Page.viewNav(Page.NavAudience.OWNER, PAGE).render());
+        model.addAttribute("forwardTo", FORWARD_TO);
+        model.addAttribute("showAll", showAll);
+        model.addAttribute("totalCount", projector.all().size());
+        model.addAttribute("done", done == null ? "" : done.toString());
+        model.addAttribute("rows", rows);
+        return "hotel-emails";
     }
 
     @GetMapping(PAGE + "/{id}/link")

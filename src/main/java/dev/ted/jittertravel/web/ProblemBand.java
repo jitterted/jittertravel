@@ -73,6 +73,8 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
         TRAVEL_OVERLAP(Lane.TRAVEL),
         /** A planned ride whose endpoint no longer fits: travel, so it shares the travel lane. */
         OUTDATED_TRANSFER(Lane.TRAVEL),
+        /** A stay a hotel emailed is cancelled but the app still has booked: a stay, so the hotel lane. */
+        CANCELLED_BY_EMAIL(Lane.DUPLICATE),
         CLASH_CITY(Lane.CLASH),
         CLASH_SCHEDULING(Lane.CLASH);
 
@@ -105,8 +107,27 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
             case ScheduleProblem.SchedulingConflict overlap -> schedulingClashBand(overlap);
             case ScheduleProblem.DifferentCityConflict cityConflict -> cityClashBand(cityConflict);
             case OutdatedTransferEndpoint outdated -> outdatedTransferBand(outdated);
+            case ScheduleProblem.CancelledByEmail cancelled -> cancelledByEmailBand(cancelled);
         };
     }
+
+    /**
+     * Over the stay's nights, as a missing bed is, because those are the nights the hotel no longer
+     * holds: "Cancelled by email — Fairfield Westbrook", "Still booked · Marriott email Dec 1"
+     * (mockup {@code docs/mockups/CancelledByEmailProblem.html}, Ted 2026-12-02).
+     */
+    private static ProblemBand cancelledByEmailBand(ScheduleProblem.CancelledByEmail cancelled) {
+        LocalDate lastNight = cancelled.checkOut().isAfter(cancelled.checkIn())
+                ? cancelled.checkOut().minusDays(1)
+                : cancelled.checkIn();
+        return new ProblemBand(Marker.CANCELLED_BY_EMAIL, cancelled.checkIn(), lastNight,
+                "Cancelled by email — " + cancelled.hotelName(),
+                "Still booked · " + HotelEmailCard.senderName(cancelled.sender()) + " email "
+                + cancelled.receivedAt().localDateTime().format(MONTH_DAY),
+                ProblemFix.forProblem(cancelled, LinkOrigin.PROBLEM_CALENDAR));
+    }
+
+    private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
     /**
      * One day wide, on the ride's own day: the card's sentence as the title and the route as the

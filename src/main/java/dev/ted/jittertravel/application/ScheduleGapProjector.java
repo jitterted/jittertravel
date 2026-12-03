@@ -86,6 +86,12 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     private final Map<ConferenceId, TransferEndpointCheck.Venue> conferenceVenues = new ConcurrentHashMap<>();
     private final TransferEndpointCheck endpointCheck = new TransferEndpointCheck();
 
+    // For "cancelled by email" (docs/BookingEmailReconciliationPlan.md D8). Only touched on the
+    // handle() thread.
+    private final CancellationStays cancellationStays = new CancellationStays();
+    private final Map<BookingEmailId, Instant> emailsReceivedAt = new HashMap<>();
+    private final Set<BookingEmailId> dismissedEmails = new HashSet<>();
+
     // The read model. Problem detection depends only on event-derived state (no clock, no viewer),
     // so it is computed while events are handled and served from here — never re-derived on read.
     // volatile: handle() runs on the append/replay thread, problems() on a web thread.
@@ -275,8 +281,13 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 }
                 case PlaceRemovedFromHomeArea e ->
                         addedHomePlaces.remove(new Place(e.place()).value().toLowerCase());
+                case BookingEmailReceived e -> emailsReceivedAt.put(e.bookingEmailId(), e.receivedAt());
+                case BookingEmailDismissed e -> dismissedEmails.add(e.bookingEmailId());
                 default -> {}
             }
+            // Which stay a cancellation email names is the Hotel Emails rule, folded the same way
+            // here from the same events (R12), so the problem and the row cannot disagree.
+            cancellationStays.apply(stored.payload());
         });
         // Recompute the read models once per handled batch (replay: once; runtime: once per
         // append), so reads are O(1) and never re-derive from the event-shaped state. Both are
@@ -606,6 +617,7 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         problems.addAll(overlappingOccupancies());
         problems.addAll(differentCityConflicts());
         problems.addAll(cachedOutdatedEndpoints);
+        problems.addAll(cancelledByEmail());
 
         return problems.stream()
                 .sorted(Comparator.comparing(this::firstDate))
@@ -621,7 +633,29 @@ public class ScheduleGapProjector implements EventStreamConsumer {
             case ScheduleProblem.SchedulingConflict sc -> sc.first().startsAt().localDateTime().toLocalDate();
             case ScheduleProblem.DifferentCityConflict dc -> dc.date();
             case OutdatedTransferEndpoint outdated -> outdated.departsAt().localDateTime().toLocalDate();
+            case ScheduleProblem.CancelledByEmail cancelled -> cancelled.checkIn();
         };
+    }
+
+    /**
+     * Every stay a cancellation email names by its confirmation number while the app still has it
+     * booked (D8), unless Ted dismissed the email. Dates and names are the stay's as booked here,
+     * not the email's: the problem is about the stay.
+     */
+    private List<ScheduleProblem.CancelledByEmail> cancelledByEmail() {
+        List<ScheduleProblem.CancelledByEmail> problems = new ArrayList<>();
+        for (CancellationStays.FoundByNumber found : cancellationStays.foundByNumber()) {
+            HotelCancellationRead cancellation = found.cancellation();
+            ScheduleTimeline.Stay stay = hotelStays.get(found.stay().hotelBookingId());
+            Instant receivedAt = emailsReceivedAt.get(cancellation.bookingEmailId());
+            if (stay == null || receivedAt == null || dismissedEmails.contains(cancellation.bookingEmailId())) {
+                continue;
+            }
+            problems.add(new ScheduleProblem.CancelledByEmail(stay.bookingId(), stay.hotelName(), stay.city(),
+                    stay.checkInDay(), stay.checkOutDay(), cancellation.bookingEmailId(), cancellation.sender(),
+                    new ZonedTimestamp(receivedAt, stay.checkIn().zone()), cancellation.confirmationNumber()));
+        }
+        return problems;
     }
 
     /**

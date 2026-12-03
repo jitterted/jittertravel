@@ -1,17 +1,20 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.HotelEmailView;
+import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.application.StayChoice;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.HotelCancellationRead;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.domain.HotelEmailSender;
+import dev.ted.jittertravel.domain.ZonedTimestamp;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,6 +63,13 @@ final class HotelEmailFixtures {
         return new StayChoice(STAY, "Fairfield Westbrook", "Westbrook", "US",
                 LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11),
                 Instant.parse("2026-12-11T20:00:00Z"), false);
+    }
+
+    /** The Marriott cancellation above, naming the Westbrook stay by number while it is still booked (D8). */
+    static ScheduleProblem.CancelledByEmail westbrookCancelledByEmail() {
+        return new ScheduleProblem.CancelledByEmail(STAY, "Fairfield Westbrook", "Westbrook",
+                LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11), CANCELLATION_EMAIL, HotelEmailSender.MARRIOTT,
+                new ZonedTimestamp(RECEIVED, ZoneId.of("America/Los_Angeles")), "0X1234ABCD");
     }
 
     static HotelEmailView ihgLinked() {

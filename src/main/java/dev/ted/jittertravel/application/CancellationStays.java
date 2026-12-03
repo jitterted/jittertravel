@@ -16,6 +16,7 @@ import dev.ted.jittertravel.domain.ZonedTimestamp;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,7 +39,8 @@ class CancellationStays {
     private final Map<HotelBookingId, Nights> stays = new HashMap<>();
     private final Map<BookingEmailId, String> numbers = new HashMap<>();
     private final Map<BookingEmailId, HotelBookingId> matchedWith = new HashMap<>();
-    private final Map<BookingEmailId, HotelCancellationRead> cancellations = new HashMap<>();
+    // In the order read, so foundByNumber lists them the same way on every replay.
+    private final Map<BookingEmailId, HotelCancellationRead> cancellations = new LinkedHashMap<>();
 
     synchronized void apply(Event event) {
         switch (event) {
@@ -61,6 +63,26 @@ class CancellationStays {
     synchronized Optional<CancellationMatch> matchFor(BookingEmailId bookingEmailId) {
         return Optional.ofNullable(cancellations.get(bookingEmailId))
                 .map(cancellation -> CancellationMatch.of(cancellation, stays()));
+    }
+
+    /** A cancellation email and the stay its confirmation number names. */
+    record FoundByNumber(HotelCancellationRead cancellation, StayOnRecord stay) {
+    }
+
+    /**
+     * Every cancellation email that names its stay by confirmation number, booked or cancelled
+     * alike, in the order they were read, which a replay repeats. For {@link ScheduleGapProjector}'s
+     * "cancelled by email" problem (D8), which is raised for no other kind of match.
+     */
+    synchronized List<FoundByNumber> foundByNumber() {
+        List<StayOnRecord> stays = stays();
+        return cancellations.values().stream()
+                .<FoundByNumber>mapMulti((cancellation, found) -> {
+                    if (CancellationMatch.of(cancellation, stays) instanceof CancellationMatch.ByNumber(StayOnRecord stay)) {
+                        found.accept(new FoundByNumber(cancellation, stay));
+                    }
+                })
+                .toList();
     }
 
     private List<StayOnRecord> stays() {

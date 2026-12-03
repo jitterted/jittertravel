@@ -76,6 +76,9 @@ public record ProblemKey(String value) {
             // it moved) while the problem stays the same one, and a fix link must still find it.
             case OutdatedTransferEndpoint outdated -> join(
                     "outdated", outdated.groundTransferId().id().toString(), outdated.side().name());
+            // The email alone: it names one stay by number, so the pair adds nothing a key needs.
+            case ScheduleProblem.CancelledByEmail cancelled -> join(
+                    "emailed", cancelled.bookingEmailId().id().toString());
         });
     }
 

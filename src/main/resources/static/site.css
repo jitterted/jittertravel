@@ -378,6 +378,7 @@ body {
 .problem-context--bed { border-left-color: #1d4ed8; }
 .problem-context--travel { border-left-color: #b45309; }
 .problem-context--duplicate { border-left-color: #c2410c; }
+.problem-context--cancelled-by-email { border-left-color: #c2410c; }
 .problem-context--clash-city { border-left-color: #7c3aed; }
 .problem-context--clash-scheduling { border-left-color: #dc2626; }
 /* The ground-transfer brown the problem calendar's band wears (--pc-outdated-transfer-border). */

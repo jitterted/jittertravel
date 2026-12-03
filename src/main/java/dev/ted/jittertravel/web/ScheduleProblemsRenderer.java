@@ -92,6 +92,13 @@ public class ScheduleProblemsRenderer {
                 letter-spacing: 0.08em; color: #854d0e;
             }
             .problem-kind svg { width: 13px; height: 13px; flex-shrink: 0; }
+            /* Room between the List/Calendar toggle and whichever section comes first: a heading
+               set right under the buttons read as their caption (Ted, 2026-12-02). */
+            .view-toggle { margin-bottom: 1.25rem; }
+            /* A stay a hotel emailed is cancelled but is still booked here (D8,
+               docs/mockups/CancelledByEmailProblem.html): the amber of a duplicate stay, which is
+               the same question, "which room am I still paying for?". */
+            .cancelled-by-email-section { margin-bottom: 2rem; }
             """;
 
     public static String render(List<ScheduleProblem> problems) {
@@ -108,6 +115,7 @@ public class ScheduleProblemsRenderer {
         List<ScheduleProblem.SchedulingConflict> scheduling = sections.scheduling();
         List<ScheduleProblem.DifferentCityConflict> cityConflicts = sections.cityConflicts();
         List<OutdatedTransferEndpoint> outdated = sections.outdated();
+        List<ScheduleProblem.CancelledByEmail> cancelledByEmail = sections.cancelledByEmail();
 
         return "<!DOCTYPE html>\n" + html(
                 Page.head("Schedule Problems", CSS + DisclosureMenu.CSS + KeptNote.CSS),
@@ -119,7 +127,7 @@ public class ScheduleProblemsRenderer {
                                 KeptNote.render(kept),
                                 problems.isEmpty()
                                         ? renderNoProblems()
-                                        : renderProblems(outdated, travel, hotel, duplicates, overlaps,
+                                        : renderProblems(outdated, cancelledByEmail, travel, hotel, duplicates, overlaps,
                                                          scheduling, cityConflicts)
                         ),
                         rawHtml("<script>" + DisclosureMenu.SCRIPT + "</script>")
@@ -133,6 +141,7 @@ public class ScheduleProblemsRenderer {
 
     private static DomContent renderProblems(
             List<OutdatedTransferEndpoint> outdated,
+            List<ScheduleProblem.CancelledByEmail> cancelledByEmail,
             List<ScheduleProblem.MissingTravel> travel,
             List<ScheduleProblem.MissingHotel> hotel,
             List<ScheduleProblem.DuplicateHotel> duplicates,
@@ -145,6 +154,10 @@ public class ScheduleProblemsRenderer {
                 outdated.isEmpty()
                         ? span()
                         : renderOutdatedTransfersSection(outdated),
+                // Above the columns too, for the same reason: the stay looks fine everywhere else.
+                cancelledByEmail.isEmpty()
+                        ? span()
+                        : renderCancelledByEmailSection(cancelledByEmail),
                 div().withClass("problem-columns").with(
                         renderTravelColumn(travel),
                         renderHotelColumn(hotel)
@@ -273,6 +286,31 @@ public class ScheduleProblemsRenderer {
                                 div(problem.route()).withClass("problem-detail"),
                                 div().withClass("problem-detail").with(rideTimes(problem)),
                                 fixSlot(problem)
+                        ))
+                )
+        );
+    }
+
+    /**
+     * Option B of {@code docs/mockups/CancelledByEmailProblem.html} (Ted, 2026-12-02): the stay
+     * leads, then its nights, then which email said so and the number it named the stay by.
+     */
+    private static DomContent renderCancelledByEmailSection(List<ScheduleProblem.CancelledByEmail> cancelled) {
+        return div().withClass("cancelled-by-email-section").with(
+                p("Cancelled by Email").withClass("column-heading column-heading--duplicate"),
+                div().withClass("problem-list").with(
+                        each(cancelled, p -> div().withClass("problem-card problem-card--duplicate-hotel").with(
+                                div(p.hotelName() + " — cancelled by email, still booked")
+                                        .withClass("problem-title"),
+                                div("Nights of " + p.checkIn().format(DATE)
+                                    + " through " + p.checkOut().minusDays(1).format(DATE)
+                                    + " — check out " + p.checkOut().format(DATE))
+                                        .withClass("problem-detail"),
+                                div().withClass("problem-detail").with(
+                                        text(HotelEmailCard.senderName(p.sender()) + " cancellation email received "),
+                                        ZonedTimeTag.render(p.receivedAt(), "MMM d"),
+                                        text(" · Confirmation " + p.confirmationNumber())),
+                                fixSlot(p)
                         ))
                 )
         );
@@ -437,7 +475,8 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.OverlappingTravel> overlaps,
             List<ScheduleProblem.SchedulingConflict> scheduling,
             List<ScheduleProblem.DifferentCityConflict> cityConflicts,
-            List<OutdatedTransferEndpoint> outdated) {
+            List<OutdatedTransferEndpoint> outdated,
+            List<ScheduleProblem.CancelledByEmail> cancelledByEmail) {
 
         static Sections of(List<ScheduleProblem> problems) {
             List<ScheduleProblem.MissingTravel> travel = new ArrayList<>();
@@ -447,6 +486,7 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.SchedulingConflict> scheduling = new ArrayList<>();
             List<ScheduleProblem.DifferentCityConflict> cityConflicts = new ArrayList<>();
             List<OutdatedTransferEndpoint> outdated = new ArrayList<>();
+            List<ScheduleProblem.CancelledByEmail> cancelledByEmail = new ArrayList<>();
             for (ScheduleProblem problem : problems) {
                 switch (problem) {
                     case ScheduleProblem.MissingTravel p -> travel.add(p);
@@ -456,11 +496,12 @@ public class ScheduleProblemsRenderer {
                     case ScheduleProblem.SchedulingConflict p -> scheduling.add(p);
                     case ScheduleProblem.DifferentCityConflict p -> cityConflicts.add(p);
                     case OutdatedTransferEndpoint p -> outdated.add(p);
+                    case ScheduleProblem.CancelledByEmail p -> cancelledByEmail.add(p);
                 }
             }
             return new Sections(List.copyOf(travel), List.copyOf(hotel), List.copyOf(duplicates),
                     List.copyOf(overlaps), List.copyOf(scheduling), List.copyOf(cityConflicts),
-                    List.copyOf(outdated));
+                    List.copyOf(outdated), List.copyOf(cancelledByEmail));
         }
     }
 

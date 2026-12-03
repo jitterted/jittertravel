@@ -47,8 +47,10 @@ import java.util.UUID;
  * {@code docs/BookingEmailReconciliationPlan.md}, mockup {@code docs/mockups/CancelHotelFromEmail.html}
  * option A): the email's card sits above the stay, the reason is filled in, and the one submit
  * cancels the stay and then matches the email with it. Cancel first, so a refused match leaves the
- * stay cancelled and the email waiting, where its row then offers Match with cancelled stay. Both
- * ways out go back to Hotel Emails. An {@code email} that is not a waiting cancellation naming this
+ * stay cancelled and the email waiting, where its row then offers Match with this cancelled stay.
+ * Both ways out go back to Hotel Emails, or to the origin when the link named one: the "cancelled by
+ * email" problem on {@code /schedule-problems} links here too. A refused match always lands on Hotel
+ * Emails, the one page that can say so. An {@code email} that is not a waiting cancellation naming this
  * stay is ignored, and the page is the ordinary one.
  * <p>
  * Its own controller rather than a branch of {@link ChangeHotelController}: one slice per
@@ -110,7 +112,8 @@ public class CancelHotelController {
             HotelEmailCard card = HotelEmailCard.of(cancellation.get(), viewerZone(request));
             model.addAttribute("emailCard", card);
             model.addAttribute("reason", "Cancelled by email from " + card.senderLabel());
-            model.addAttribute("wayBack", TO_HOTEL_EMAILS);
+            // From the email's row, or from its problem on /schedule-problems, which names itself.
+            model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_HOTEL_EMAILS));
         } else {
             model.addAttribute("reason", "");
             model.addAttribute("wayBack", LinkOrigin.wayBack(from, day, TO_THE_LIST));
@@ -151,7 +154,8 @@ public class CancelHotelController {
         }
 
         if (cancellation.isPresent()) {
-            return matchAfterCancelling(cancellation.get(), HotelBookingId.of(hotelBookingId), redirectAttributes);
+            return matchAfterCancelling(cancellation.get(), HotelBookingId.of(hotelBookingId),
+                    LinkOrigin.wayBack(from, day, TO_HOTEL_EMAILS).href(), redirectAttributes);
         }
         // Only the success path goes back where the link was clicked: a stale link or an
         // already-cancelled miss has fixed nothing, so it still goes to the list.
@@ -160,9 +164,11 @@ public class CancelHotelController {
 
     /**
      * The stay is cancelled by now, so a refusal here costs only the match: the email stays waiting
-     * and its row offers Match with cancelled stay. Said on the list either way.
+     * and its row offers Match with this cancelled stay. A success goes back where the link was
+     * clicked, Hotel Emails or Schedule Problems; a refusal always goes to Hotel Emails, which says
+     * so and is where the email is left to deal with.
      */
-    private String matchAfterCancelling(HotelEmailView cancellation, HotelBookingId stay,
+    private String matchAfterCancelling(HotelEmailView cancellation, HotelBookingId stay, String successHref,
                                         RedirectAttributes redirectAttributes) {
         String sender = HotelEmailCard.of(cancellation, ZoneId.of("UTC")).senderLabel();
         String stayName = hotelEmailsProjector.find(cancellation.bookingEmailId())
@@ -174,6 +180,7 @@ public class CancelHotelController {
             hotelEmails.matchCancellation(UUID.randomUUID(), cancellation.bookingEmailId(), stay, clock.instant());
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
                     "Cancelled " + stayName + " and matched the " + sender + " email with it.");
+            return "redirect:" + successHref;
         } catch (BookingEmailNotWaiting | NotThisCancellationsStay | ReadOnlyModeException notMatched) {
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
                     "Cancelled " + stayName + ". The " + sender + " email was not matched with it: "

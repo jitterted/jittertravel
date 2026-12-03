@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  docs/BookingEmailReconciliationPlan.md D8: a stay a cancellation email names by its confirmation
+  number, still booked in the app, as a problem on /schedule-problems.
+  DECIDED (Ted, 2026-12-02): title option B, with more room between the List/Calendar toggle and the
+  first heading; and yes to the band on the problem calendar. Stand-in data.
+-->
+<head>
+<meta charset="UTF-8">
+<title>D8 · Cancelled by email, still booked</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 2rem; color: #1f2937; max-width: 1500px; }
+  .note { color: #555; font-size: 0.95rem; }
+  .decided { background: #dcfce7; border-left: 4px solid #16a34a; padding: 0.5rem 0.8rem; }
+  .cols { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .col { flex: 1 1 460px; border: 1px solid #ccc; border-radius: 6px; padding: 1rem 1.25rem; }
+  .col.chosen { border: 2px solid #16a34a; }
+  .toggle { display: inline-flex; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; margin-bottom: 1.25rem; }
+  .toggle span { padding: 6px 16px; font-size: 0.9rem; color: #666; }
+  .toggle span.on { background: #4f46e5; color: #fff; font-weight: 600; }
+  .heading { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 0.6rem; color: #9a3412; }
+  .card { border-left: 4px solid #c2410c; background: #ffedd5; border-radius: 0 6px 6px 0; padding: 0.6rem 0.85rem; }
+  .title { font-weight: 600; font-size: 0.9rem; }
+  .detail { font-size: 0.82rem; color: #374151; margin-top: 0.15rem; }
+  .fix { display: inline-block; margin-top: 0.4rem; font-size: 0.78rem; font-weight: 600; background: rgba(255,255,255,.75);
+         border: 1px solid rgba(0,0,0,.15); border-radius: 5px; padding: 0.15rem 0.5rem; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid #ccc; max-width: 760px; }
+  .day { border-right: 1px solid #eee; padding: 4px 6px; font-weight: 600; font-size: 0.85rem; color: #555; }
+  .band { grid-column: 4 / span 2; margin: 4px 3px; padding: 3px 6px; border-left: 4px solid #c2410c;
+          background: #fef3c7; border-radius: 5px; color: #7c2d12; }
+  .band .t { font-weight: 600; font-size: 0.82rem; }
+  .band .d { font-size: 0.75rem; }
+  .band .c { display: inline-block; font-size: 0.68rem; font-weight: 700; background: rgba(255,255,255,.85);
+             border: 1px solid rgba(0,0,0,.2); border-radius: 4px; padding: 0 4px; margin-top: 2px; }
+</style>
+</head>
+<body>
+<h1>D8 · "Cancelled by email but still booked" on /schedule-problems</h1>
+<p class="decided"><b>Decided 2026-12-02 (Ted):</b> B, with more room under the toggle; and the band on the calendar.</p>
+<p class="note">Raised only when the cancellation found the stay by its confirmation number. Amber, as every problem is. Above the columns, as Outdated Ground Transfers is: the stay looks fine everywhere else. Its one fix opens the Cancel page with the email above the stay, the row's own link.</p>
+
+<h2>Decision 1 · The card's title</h2>
+<div class="cols">
+  <div class="col">
+    <h3>A · The sender leads</h3>
+    <div class="toggle"><span class="on">List</span><span>Calendar</span></div>
+    <p class="heading">Cancelled by Email</p>
+    <div class="card">
+      <div class="title">Marriott emailed a cancellation, but Fairfield Westbrook is still booked</div>
+      <div class="detail">Nights of Wed, Dec 9 through Thu, Dec 10 — check out Fri, Dec 11</div>
+      <div class="detail">Cancellation email received Dec 1 · Confirmation 0X1234ABCD</div>
+      <span class="fix">Cancel this matched stay &rarr;</span>
+    </div>
+  </div>
+  <div class="col chosen">
+    <h3>B · The stay leads (chosen)</h3>
+    <div class="toggle"><span class="on">List</span><span>Calendar</span></div>
+    <p class="heading">Cancelled by Email</p>
+    <div class="card">
+      <div class="title">Fairfield Westbrook — cancelled by email, still booked</div>
+      <div class="detail">Nights of Wed, Dec 9 through Thu, Dec 10 — check out Fri, Dec 11</div>
+      <div class="detail">Marriott cancellation email received Dec 1 · Confirmation 0X1234ABCD</div>
+      <span class="fix">Cancel this matched stay &rarr;</span>
+    </div>
+  </div>
+</div>
+
+<h2>Decision 2 · On the Calendar view too? (yes)</h2>
+<div class="week">
+  <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+  <div class="day">10</div><div class="day">11</div><div class="day">12</div>
+  <div class="band">
+    <div class="t">Cancelled by email — Fairfield Westbrook</div>
+    <div class="d">Still booked · Marriott email Dec 1</div>
+    <span class="c">Cancel this matched stay &rarr;</span>
+  </div>
+</div>
+<p class="note">Over the stay's nights, in the hotel lane, where the nights the hotel no longer holds are.</p>
+</body>
+</html>

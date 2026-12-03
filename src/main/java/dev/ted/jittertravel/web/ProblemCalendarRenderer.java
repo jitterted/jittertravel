@@ -130,6 +130,8 @@ public class ProblemCalendarRenderer {
             .pc-band--bed              { border-left-color: var(--pc-bed-border); }
             .pc-band--travel           { border-left-color: var(--pc-travel-border); }
             .pc-band--duplicate        { border-left-color: var(--pc-duplicate-border); }
+            /* The duplicate stay's edge, as on the list card: both ask which room is still paid for. */
+            .pc-band--cancelled-by-email { border-left-color: var(--pc-duplicate-border); }
             .pc-band--clash-city       { border-left-color: var(--pc-clash-city-border); }
             .pc-band--clash-scheduling { border-left-color: var(--pc-clash-scheduling-border); }
             /* The ground-transfer brown, the kind's own hue on the itinerary (mockup M7). */
@@ -172,6 +174,12 @@ public class ProblemCalendarRenderer {
                0, so the chips never wrap and the title is squeezed to a letter per line. With
                `auto` the chips move to their own line whenever the words need the band's width. */
             .pc-band:has(> .pc-band-fixes) > .pc-band-text { flex: 1 1 auto; }
+            /* The same for a one-fix band's single chip, which was missed until a long one arrived
+               ("Cancel this matched stay", 2026-12-02) and squeezed its title to a letter per line
+               in a two-night band. The chip may wrap its own words too, for a one-night band. */
+            .pc-band:has(> .pc-band-fix) { flex-wrap: wrap; align-content: flex-start; }
+            .pc-band:has(> .pc-band-fix) > .pc-band-text { flex: 1 1 auto; }
+            .pc-band > .pc-band-fix { white-space: normal; flex-shrink: 1; min-width: 0; }
             .pc-band-anchor > .pc-band { flex: 1; min-width: 0; }
             .pc-band-fixes { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; max-width: 100%; }
             /* Inside the row a chip may shrink and wrap its own words: "Ground transfer" is wider

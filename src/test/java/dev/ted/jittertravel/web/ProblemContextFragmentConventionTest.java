@@ -247,7 +247,8 @@ class ProblemContextFragmentConventionTest {
                         new OutdatedTransferEndpoint.EndpointTimeMoved(
                                 zoned(LocalDateTime.of(2026, 11, 20, 18, 0), ZoneId.of("Europe/Berlin")),
                                 zoned(LocalDateTime.of(2026, 11, 20, 15, 0), ZoneId.of("Europe/Berlin")),
-                                EndpointMove.MOVED_THE_SAME_DAY)));
+                                EndpointMove.MOVED_THE_SAME_DAY)),
+                HotelEmailFixtures.westbrookCancelledByEmail());
     }
 
     private static ScheduleProblem.OverlappingTravel overlap(TravelLeg first, TravelLeg second) {

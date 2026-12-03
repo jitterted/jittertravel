@@ -1,9 +1,11 @@
 package dev.ted.jittertravel.application;
 
+import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingIntent;
 import dev.ted.jittertravel.domain.ConferenceId;
 import dev.ted.jittertravel.domain.GatheringId;
 import dev.ted.jittertravel.domain.HotelBookingId;
+import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
 import java.time.Instant;
@@ -21,7 +23,7 @@ public sealed interface ScheduleProblem extends TemporalView
         permits ScheduleProblem.MissingTravel, ScheduleProblem.MissingHotel,
                 ScheduleProblem.DuplicateHotel, ScheduleProblem.OverlappingTravel,
                 ScheduleProblem.SchedulingConflict, ScheduleProblem.DifferentCityConflict,
-                OutdatedTransferEndpoint {
+                OutdatedTransferEndpoint, ScheduleProblem.CancelledByEmail {
 
     /**
      * "Anywhere on Earth" (UTC-12) — the westmost civil offset. Day-granularity problems
@@ -219,6 +221,34 @@ public sealed interface ScheduleProblem extends TemporalView
         @Override
         public Instant relevantUntil() {
             return date.plusDays(1).atStartOfDay(ANYWHERE_ON_EARTH).toInstant();
+        }
+    }
+
+    /**
+     * A hotel emailed that a stay is cancelled, and the app still has it booked
+     * ({@code docs/BookingEmailReconciliationPlan.md} D8). Raised only when the cancellation found
+     * the stay <em>by its confirmation number</em>, never for a stay it only shares nights with
+     * (Ted, 2026-12-02): a guess is the Hotel Emails row's to offer, not a problem to report. An
+     * email Ted dismissed raises nothing; he has said it is about no stay.
+     * <p>
+     * {@code receivedAt} is the email's arrival instant shown in the stay's own check-in zone: a
+     * problem has no viewer, and the day only says which email.
+     */
+    record CancelledByEmail(
+            HotelBookingId hotelBookingId,
+            String hotelName,
+            String city,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            BookingEmailId bookingEmailId,
+            HotelEmailSender sender,
+            ZonedTimestamp receivedAt,
+            String confirmationNumber
+    ) implements ScheduleProblem {
+        // Moot once the stay is over, read at Anywhere on Earth as MissingHotel is.
+        @Override
+        public Instant relevantUntil() {
+            return checkOut.atStartOfDay(ANYWHERE_ON_EARTH).toInstant();
         }
     }
 }

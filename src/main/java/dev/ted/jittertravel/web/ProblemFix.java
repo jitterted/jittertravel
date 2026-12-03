@@ -109,6 +109,11 @@ public record ProblemFix(String label, String href) {
             // sharper case is what the plan was written for.
             case ScheduleProblem.SchedulingConflict ignored -> List.of();
             case OutdatedTransferEndpoint outdated -> outdatedTransferFixes(outdated);
+            // The Cancel page with the email above the stay, as the Hotel Emails row's red link opens
+            // it: one submit cancels the stay and matches the email with it (D8).
+            case ScheduleProblem.CancelledByEmail cancelled -> List.of(new ProblemFix("Cancel this matched stay",
+                    "/booked-hotels/" + cancelled.hotelBookingId().id() + "/cancel?email="
+                    + cancelled.bookingEmailId().id()));
         };
     }
 

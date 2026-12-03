@@ -425,6 +425,23 @@ through the mechanism the feature exists to provide, each tested against a redac
      The rows lost "here" the same way the choose page did: "Still booked:", "Already marked as
      cancelled:", "2 stays have these nights", "No stay has these nights or this confirmation
      number", and the one-click button reads **Match with this cancelled stay** everywhere.
+     **The `/schedule-problems` half built 2026-12-02** (mockup
+     `docs/mockups/CancelledByEmailProblem.html`, Ted: option B and the band). A new
+     `ScheduleProblem.CancelledByEmail`, folded in `ScheduleGapProjector` through its own
+     `CancellationStays`, the same rule as the row. It is raised for a stay a cancellation names by
+     number while the stay is still booked, unless the email was dismissed (that decides it is about no
+     stay). On the list it is an amber card above the columns, under **Cancelled by Email**: "Fairfield
+     Westbrook — cancelled by email, still booked", its nights, "Marriott cancellation email received
+     Dec 1 · Confirmation …", and one fix, **Cancel this matched stay**, to the Cancel page with
+     `?email=`, which is the row's own link. On the calendar it is a band over the stay's nights in
+     the hotel lane, "Cancelled by email — …", "Still booked · Marriott email Dec 1". Reached from the
+     problem, the Cancel page's Back link and its success go back to Schedule Problems; a refused
+     match still lands on Hotel Emails, the only page that can say so. The received day is shown in
+     the stay's check-in zone, since a problem has no viewer; near midnight it can differ by a day
+     from the Hotel Emails row, which uses the viewer's. Two more changes came with it: the list's
+     List/Calendar toggle got room below it (Ted: the first heading read as its caption), and a
+     one-fix calendar band now wraps its chip below the words, as a band of two or three chips
+     already did. A long chip had squeezed the title to a letter per line.
    - Still to decide, one at a time: when a waiting email becomes a D7 problem; whether a
      recognised one is also drawn on the problem calendar; whether a waiting email for a stay that
      is over stays a problem. Mockup: `docs/mockups/BookingEmailProblems.html`.

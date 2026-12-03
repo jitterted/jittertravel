@@ -136,6 +136,39 @@ class CancelHotelControllerTest {
                 eq(HotelBookingId.of(bookingId)), eq(WebTodayTestConfig.FIXED_INSTANT));
     }
 
+    /** The "cancelled by email" problem's fix link (D8) names its origin, and the page goes back there. */
+    @Test
+    void reachedFromTheProblemBothWaysOutLeadBackToScheduleProblems() {
+        UUID bookingId = UUID.randomUUID();
+        given(detailsProjector.findById(any())).willReturn(Optional.of(viewFor(bookingId)));
+        cancellationNames(bookingId, true);
+
+        assertThat(mockMvc.get().uri("/booked-hotels/" + bookingId + "/cancel?email=" + EMAIL + "&from=problems-list"))
+                .bodyText()
+                .contains("<div class=\"label\">The email</div>")
+                .contains("href=\"/schedule-problems?view=list\">Keep it — back to schedule problems</a>");
+        assertThat(mockMvc.post().uri("/booked-hotels/" + bookingId + "/cancel")
+                .param("email", EMAIL)
+                .param("from", "problems-list")
+                .with(csrf()))
+                .hasRedirectedUrl("/schedule-problems?view=list");
+    }
+
+    @Test
+    void aRefusedMatchFromTheProblemStillGoesToHotelEmailsWhichSaysSo() {
+        UUID bookingId = UUID.randomUUID();
+        cancellationNames(bookingId, true);
+        willThrow(new BookingEmailNotWaiting("already matched"))
+                .given(hotelEmails).matchCancellation(any(), any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/booked-hotels/" + bookingId + "/cancel")
+                .param("email", EMAIL)
+                .param("from", "problems-list")
+                .with(csrf()))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash().containsKey(HotelEmailsController.DONE);
+    }
+
     @Test
     void aRefusedMatchAfterCancellingSaysTheStayIsCancelledAndTheEmailNotMatched() {
         UUID bookingId = UUID.randomUUID();

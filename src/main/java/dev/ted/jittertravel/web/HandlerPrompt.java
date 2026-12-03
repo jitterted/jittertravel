@@ -30,7 +30,7 @@ final class HandlerPrompt {
                 Read docs/BookingEmailReconciliationPlan.md (D11, D14), and follow \
                 IhgConfirmationHandler and MarriottConfirmationHandler:
                 1. Add a constant to HotelEmailSender, and a class implementing HotelEmailHandler that \
-                recognises this sender by its address and subject. Read the hotel name, address, \
+                recognizes this sender by its address and subject. Read the hotel name, address, \
                 check-in and check-out dates and confirmation number, and the times and \
                 free-cancellation deadline when the email states them. Return empty rather than guess.
                 2. Register it in EventSourcingConfig.hotelEmails.

@@ -339,10 +339,10 @@ class ChangeTrainWebIntegrationTest {
     }
 
     @Test
-    void anUnrecognisedCountryErrorsOnTheZoneSelectOnTheChangeFormToo() {
+    void anUnrecognizedCountryErrorsOnTheZoneSelectOnTheChangeFormToo() {
         willThrow(new InvalidTrainEntry(List.of(), List.of(
                 new UnresolvedStationZone(LocationRole.DEPARTURE,
-                        UnresolvedStationZone.Cause.COUNTRY_UNRECOGNISED))))
+                        UnresolvedStationZone.Cause.COUNTRY_UNRECOGNIZED))))
                 .given(changeTrain).changeTrain(any(), any(), any(), any());
 
         MvcTestResult result = mockMvc.post().uri("/booked-trains/" + UUID.randomUUID())

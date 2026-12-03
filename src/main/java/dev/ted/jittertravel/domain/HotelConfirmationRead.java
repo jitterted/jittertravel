@@ -8,7 +8,7 @@ import java.time.LocalTime;
  * A handler read a booking email as a hotel confirmation, and this is what it read
  * ({@code docs/BookingEmailReconciliationPlan.md} D11, D15). Recorded beside
  * {@link BookingEmailReceived} when the email arrives; a separate fact so that a handler written
- * later can read an email that arrived unrecognised without rewriting its arrival.
+ * later can read an email that arrived unrecognized without rewriting its arrival.
  * <p>
  * <strong>Wall-clock values, deliberately.</strong> The email states dates and times in the
  * hotel's own zone and never names the zone, so they are kept as written; nothing compares them

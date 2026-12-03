@@ -127,7 +127,7 @@ public class BookHotelController {
         // and the banner only has to say which email this is.
         HotelEmailCard card = HotelEmailCard.of(email, ZoneOffset.UTC);
         model.addAttribute("bookingEmailId", card.bookingEmailId());
-        model.addAttribute("bookingEmailSource", card.recognised()
+        model.addAttribute("bookingEmailSource", card.recognized()
                 ? "Filled in from the " + card.senderLabel() + " email: " + card.title()
                 : "Recording the stay in the email from " + card.senderLabel() + ": " + card.title());
     }

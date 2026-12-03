@@ -133,7 +133,7 @@ class SecureCookieProbeTest {
     }
 
     @Test
-    void anHttpsHeaderIsRecognisedWhateverItsCase() {
+    void anHttpsHeaderIsRecognizedWhateverItsCase() {
         SecureCookieProbe probe = new SecureCookieProbe(false, "http", "HTTPS");
 
         assertThat(probe.values())

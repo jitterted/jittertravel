@@ -268,7 +268,7 @@ public class TransferEndpointProjector implements EventStreamConsumer {
 
     /**
      * Both ends are offered until the gathering's end, for the hotel's reason. The label's name is
-     * the gathering's title when it has one, else its venue: a title is what Ted recognises, and a
+     * the gathering's title when it has one, else its venue: a title is what Ted recognizes, and a
      * gathering's is public anyway (Ted, 2026-10-06).
      */
     private void putGathering(GatheringId gatheringId, String title, String venueName,

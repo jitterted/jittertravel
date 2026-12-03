@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  * for a delivery that is perfectly fine, so the duplicate is answered with no events.
  *
  * @param reading what a handler read, a confirmation or a cancellation, or {@code null} when no
- *                handler recognised the email
+ *                handler recognized the email
  */
 public record ReceiveBookingEmailCommand(
         BookingEmailId bookingEmailId,

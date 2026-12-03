@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * The text of booking emails no handler recognised, kept <strong>outside the event log</strong>
+ * The text of booking emails no handler recognized, kept <strong>outside the event log</strong>
  * until the email is accounted for ({@code docs/BookingEmailReconciliationPlan.md} D13). It is what
  * the prompt for writing a handler carries, and nothing else reads it.
  * <p>

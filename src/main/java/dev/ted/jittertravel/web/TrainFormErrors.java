@@ -58,7 +58,7 @@ class TrainFormErrors extends FormErrors {
         boolean departure = unresolved.role() == LocationRole.DEPARTURE;
         return switch (unresolved.cause()) {
             case COUNTRY_MISSING -> departure ? "departureCountry" : "arrivalCountry";
-            case COUNTRY_UNRECOGNISED -> departure ? "departureZone" : "arrivalZone";
+            case COUNTRY_UNRECOGNIZED -> departure ? "departureZone" : "arrivalZone";
         };
     }
 
@@ -77,7 +77,7 @@ class TrainFormErrors extends FormErrors {
             // table just has no single zone for it (Brazil, or one not added yet). Picking a zone
             // is the only way out, so the message no longer points back at Country — it did until
             // 2026-10-07, when the country was typed and a misspelling was the likelier cause.
-            case COUNTRY_UNRECOGNISED -> "No time zone known for this country — pick one";
+            case COUNTRY_UNRECOGNIZED -> "No time zone known for this country — pick one";
         };
     }
 }

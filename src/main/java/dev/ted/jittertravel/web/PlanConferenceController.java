@@ -139,7 +139,7 @@ public class PlanConferenceController {
     /**
      * Two independent filters, each its own parameter: {@code ?filter=} asks when, and
      * {@code ?dropped=} asks whether to include the conferences Ted said no to. Both fall back to
-     * their default on an unrecognised value, so a hand-edited URL renders rather than erroring.
+     * their default on an unrecognized value, so a hand-edited URL renders rather than erroring.
      * <p>
      * The dropped count is asked for separately, and on purpose: the toolbar's switch reads
      * "Show dropped <em>n</em>" whether they are in or out, so its number cannot come from the rows

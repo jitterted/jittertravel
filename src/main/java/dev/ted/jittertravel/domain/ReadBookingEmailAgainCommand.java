@@ -3,10 +3,10 @@ package dev.ted.jittertravel.domain;
 import java.util.stream.Stream;
 
 /**
- * Records what today's handlers read from a waiting email that none recognised when it arrived
+ * Records what today's handlers read from a waiting email that none recognized when it arrived
  * ({@code docs/BookingEmailReconciliationPlan.md}, slice 2: Read again). Re-reading the stored text
  * is the application service's job; this records only a reading that was found. An email still not
- * recognised records nothing, so the command is never built for one.
+ * recognized records nothing, so the command is never built for one.
  * <p>
  * The event is the same {@link HotelConfirmationRead} or {@link HotelCancellationRead} that receiving
  * it would have recorded, so nothing downstream can tell a re-read email from one read on arrival.

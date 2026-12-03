@@ -463,7 +463,7 @@ Slice 1 could fill the deadline only by writing it in the wrong zone. See the st
 for the whole reasoning and Ted's decision.
 
 What the argument was right about is preserved another way: the `.ics` half and the HTML half fail
-**independently at runtime**, not merely in separate commits. A page whose markup is unrecognisable
+**independently at runtime**, not merely in separate commits. A page whose markup is unrecognizable
 still yields the name from the calendar file; an `.ics` that will not parse still leaves nine scraped
 fields filled. `SessionizePrefillServiceTest` pins both directions.
 

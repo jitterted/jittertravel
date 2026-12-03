@@ -56,7 +56,7 @@ class HotelEmailsTest {
                     new MarriottCancellationHandler()));
 
     @Test
-    void aRecognisedEmailIsReadAndItsTextIsNotKept() {
+    void aRecognizedEmailIsReadAndItsTextIsNotKept() {
         hotelEmails.receive(FIRST, BookingEmailSamples.ihgHandForward(), "<html/>", NOW);
 
         assertThat(commandExecutor.emitted)
@@ -71,7 +71,7 @@ class HotelEmailsTest {
                 .as("What the IHG handler read")
                 .isInstanceOf(HotelConfirmationRead.class);
         assertThat(sources.kept)
-                .as("A recognised email's body is read once and discarded (D6)")
+                .as("A recognized email's body is read once and discarded (D6)")
                 .isEmpty();
     }
 
@@ -90,12 +90,12 @@ class HotelEmailsTest {
                                 "Fairfield by Marriott Inn & Suites Westbrook", "0X1234ABCD", "0C5678WXYZ",
                                 LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
         assertThat(sources.kept)
-                .as("Recognised, so its body is not kept")
+                .as("Recognized, so its body is not kept")
                 .isEmpty();
     }
 
     @Test
-    void anUnrecognisedEmailKeepsItsTextForThePrompt() {
+    void anUnrecognizedEmailKeepsItsTextForThePrompt() {
         InboundEmail strange = new InboundEmail("<s@strandhotel.example>", "", "", "Strandhotel",
                 "booking@strandhotel.example", "Your Booking at Strandhotel", "Arrival 3 Mar 2027");
 
@@ -132,9 +132,9 @@ class HotelEmailsTest {
 
     @Test
     void anotherEmailAlreadyInTheLogIsNotADuplicate() {
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
 
-        receiveUnrecognised(SECOND);
+        receiveUnrecognized(SECOND);
 
         assertThat(commandExecutor.emitted)
                 .as("Two emails, two arrivals: only the same original Message-ID is a repeat")
@@ -143,7 +143,7 @@ class HotelEmailsTest {
 
     @Test
     void linkingAWaitingEmailToABookedStayDeletesItsTextAndForgetsItsDelivery() {
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
         deliveries.keep(FIRST, "{}");
         deliveries.keep(SECOND, "{}");
         commandExecutor.emitted.add(hotelBooked(STAY));
@@ -164,7 +164,7 @@ class HotelEmailsTest {
 
     @Test
     void aCancelledStayIsNotLinked() {
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
         deliveries.keep(FIRST, "{}");
         commandExecutor.emitted.add(hotelBooked(STAY));
         commandExecutor.emitted.add(new HotelBookingCancelled(STAY, "plans changed"));
@@ -183,7 +183,7 @@ class HotelEmailsTest {
     private static final HotelBookingId OTHER_STAY = HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555"));
 
     private void cancellationRead(BookingEmailId id, String confirmationNumber) {
-        receiveUnrecognised(id);
+        receiveUnrecognized(id);
         commandExecutor.emitted.add(new HotelCancellationRead(id, HotelEmailSender.MARRIOTT,
                 "Fairfield by Marriott Inn & Suites Westbrook", confirmationNumber, "0C5678WXYZ",
                 LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
@@ -245,7 +245,7 @@ class HotelEmailsTest {
     @Test
     void anEmailThatIsNotACancellationIsNotMatchedAsOne() {
         commandExecutor.emitted.add(hotelBooked(STAY));
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
 
         assertThatThrownBy(() -> hotelEmails.matchCancellation(UUID.randomUUID(), FIRST, STAY, NOW))
                 .isInstanceOf(NotThisCancellationsStay.class);
@@ -263,7 +263,7 @@ class HotelEmailsTest {
 
     @Test
     void aDismissedEmailIsNotLinked() {
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
         commandExecutor.emitted.add(hotelBooked(STAY));
         hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
 
@@ -274,7 +274,7 @@ class HotelEmailsTest {
 
     @Test
     void dismissingDeletesTheTextAndForgetsTheDeliveryAtOnce() {
-        receiveUnrecognised(FIRST);
+        receiveUnrecognized(FIRST);
         deliveries.keep(FIRST, "{}");
 
         hotelEmails.dismiss(UUID.randomUUID(), FIRST, NOW);
@@ -299,7 +299,7 @@ class HotelEmailsTest {
         hotelEmails.readAgain(UUID.randomUUID(), FIRST);
 
         assertThat(deliveries.held())
-                .as("Recognised now, but not yet matched or dismissed")
+                .as("Recognized now, but not yet matched or dismissed")
                 .containsExactly(FIRST);
     }
 
@@ -320,7 +320,7 @@ class HotelEmailsTest {
         beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottCancellationFilterForward(), "<html/>", NOW);
 
         assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
-                .isEqualTo(HotelEmails.ReadAgain.RECOGNISED);
+                .isEqualTo(HotelEmails.ReadAgain.RECOGNIZED);
         assertThat(commandExecutor.emitted)
                 .as("Received on arrival; read now, exactly as it would have been then")
                 .hasSize(2)
@@ -329,7 +329,7 @@ class HotelEmailsTest {
                         "Fairfield by Marriott Inn & Suites Westbrook", "0X1234ABCD", "0C5678WXYZ",
                         LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
         assertThat(sources.kept)
-                .as("Recognised now, so its text goes, as a recognised email's never stays")
+                .as("Recognized now, so its text goes, as a recognized email's never stays")
                 .isEmpty();
     }
 
@@ -338,7 +338,7 @@ class HotelEmailsTest {
         beforeMarriottHandlers().receive(FIRST, BookingEmailSamples.marriottHandForward(), "", NOW);
 
         assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
-                .isEqualTo(HotelEmails.ReadAgain.RECOGNISED);
+                .isEqualTo(HotelEmails.ReadAgain.RECOGNIZED);
         assertThat(commandExecutor.emitted.getLast())
                 .as("The hotel, found in the forwarded block of the kept text, not Ted as the sender")
                 .isInstanceOf(HotelConfirmationRead.class);
@@ -354,11 +354,11 @@ class HotelEmailsTest {
     }
 
     @Test
-    void anEmailStillNotRecognisedRecordsNothingAndKeepsItsText() {
-        receiveUnrecognised(FIRST);
+    void anEmailStillNotRecognizedRecordsNothingAndKeepsItsText() {
+        receiveUnrecognized(FIRST);
 
         assertThat(hotelEmails.readAgain(UUID.randomUUID(), FIRST))
-                .isEqualTo(HotelEmails.ReadAgain.STILL_NOT_RECOGNISED);
+                .isEqualTo(HotelEmails.ReadAgain.STILL_NOT_RECOGNIZED);
         assertThat(commandExecutor.emitted)
                 .as("Only its arrival")
                 .hasSize(1);
@@ -413,7 +413,7 @@ class HotelEmailsTest {
                 .isInstanceOf(BookingEmailAlreadyRead.class);
     }
 
-    private void receiveUnrecognised(BookingEmailId id) {
+    private void receiveUnrecognized(BookingEmailId id) {
         hotelEmails.receive(id, new InboundEmail("<" + id.id() + "@strandhotel.example>", "", "", "Strandhotel",
                 "booking@strandhotel.example", "Your Booking at Strandhotel", "Arrival 3 Mar 2027"), "", NOW);
     }

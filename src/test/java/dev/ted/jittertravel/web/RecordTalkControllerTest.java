@@ -262,7 +262,7 @@ class RecordTalkControllerTest {
     }
 
     @Test
-    void anUnrecognisedOutcomeIsTreatedAsNoChoiceAtAll() {
+    void anUnrecognizedOutcomeIsTreatedAsNoChoiceAtAll() {
         UUID conferenceId = givenConference(SpeakingStatus.SUBMITTED,
                                             ConferenceFormat.CALL_FOR_PAPERS);
 

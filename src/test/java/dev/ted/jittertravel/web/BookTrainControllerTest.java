@@ -180,7 +180,7 @@ class BookTrainControllerTest {
                                   new UnresolvedStationZone(LocationRole.DEPARTURE,
                                                             UnresolvedStationZone.Cause.COUNTRY_MISSING),
                                   new UnresolvedStationZone(LocationRole.ARRIVAL,
-                                                            UnresolvedStationZone.Cause.COUNTRY_UNRECOGNISED))),
+                                                            UnresolvedStationZone.Cause.COUNTRY_UNRECOGNIZED))),
                           List.of("departureCountry", "arrivalZone")));
     }
 

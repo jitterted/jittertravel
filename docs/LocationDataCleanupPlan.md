@@ -208,7 +208,7 @@ outside US/CA/AU).
 - [x] `UsStates`, **deleted whole** rather than halved: `Subdivisions` already fills the select and
   validates the command, so nothing was left for it to do.
 - [x] `CityLabel` reduces to "US → region, else the country's name". The public-calendar fallback for
-  an unrecognised US region went too (Ted chose this over keeping it as an allow-list): the command
+  an unrecognized US region went too (Ted chose this over keeping it as an allow-list): the command
   refuses one, and the rung fails loud on one in an older backup.
 - [ ] The rung's own translation table is the one list of old spellings left. It goes when the rung is
   retired (`EventPayloadUpcasterDesign.md`, "How to retire a rung"), i.e. once pre-migration backups

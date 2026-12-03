@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  *       {@code References}.</li>
  * </ul>
  * The forwarded block is what tells them apart. It is Gmail's own wording; if Gmail ever changes
- * it, a hand forward is read as if Ted sent it, which no handler recognises, so the email lands as
- * not recognised rather than wrongly read.
+ * it, a hand forward is read as if Ted sent it, which no handler recognizes, so the email lands as
+ * not recognized rather than wrongly read.
  *
  * @param messageId  the delivered email's own {@code Message-ID}
  * @param inReplyTo  {@code In-Reply-To}, blank when absent

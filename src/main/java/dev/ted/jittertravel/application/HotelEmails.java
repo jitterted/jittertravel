@@ -53,8 +53,8 @@ public class HotelEmails {
     }
 
     /**
-     * Records a delivered email, read by the first handler that recognises it. An email none
-     * recognises keeps its text in {@link BookingEmailSources}, for the prompt that writes its
+     * Records a delivered email, read by the first handler that recognizes it. An email none
+     * recognizes keeps its text in {@link BookingEmailSources}, for the prompt that writes its
      * handler. A second delivery of an email already received records nothing and keeps nothing.
      */
     public void receive(BookingEmailId bookingEmailId, InboundEmail delivered, String htmlBody, Instant receivedAt) {
@@ -120,18 +120,18 @@ public class HotelEmails {
     /** What clicking Read again came to. */
     public enum ReadAgain {
         /** A handler read it now, and that is recorded; its stored text is deleted. */
-        RECOGNISED,
+        RECOGNIZED,
         /** Still no handler reads it; nothing is recorded and the text is kept. */
-        STILL_NOT_RECOGNISED,
+        STILL_NOT_RECOGNIZED,
         /** Its text is no longer kept (a restore, or it was already read), so there is nothing to read. */
         TEXT_GONE
     }
 
     /**
      * Reads a waiting email's stored text again with today's handlers (slice 2: Read again), for an
-     * email that arrived before the handler that reads it existed. Recognised, it gains the reading
-     * receiving it would have recorded, and its text goes, as a recognised email's never stays.
-     * Still not recognised, nothing is recorded.
+     * email that arrived before the handler that reads it existed. Recognized, it gains the reading
+     * receiving it would have recorded, and its text goes, as a recognized email's never stays.
+     * Still not recognized, nothing is recorded.
      * <p>
      * Ted's click, never automatic at boot: that would write to the log during startup.
      */
@@ -143,14 +143,14 @@ public class HotelEmails {
         }
         Optional<HotelEmailReading> reading = read(storedOriginal(received.get(), source.get()));
         if (reading.isEmpty()) {
-            return ReadAgain.STILL_NOT_RECOGNISED;
+            return ReadAgain.STILL_NOT_RECOGNIZED;
         }
         ReadBookingEmailAgainCommand command = new ReadBookingEmailAgainCommand(bookingEmailId, reading.get());
         ReadBookingEmailAgainContext context = new ReadBookingEmailAgainContext(
                 emailWaiting(bookingEmailId), alreadyRead(bookingEmailId));
         commandExecutor.execute(commandId, command, context, command);
         sources.delete(bookingEmailId);
-        return ReadAgain.RECOGNISED;
+        return ReadAgain.RECOGNIZED;
     }
 
     /**
@@ -171,7 +171,7 @@ public class HotelEmails {
                 .findFirst();
     }
 
-    /** The stored text of an email no handler recognised, while it waits. */
+    /** The stored text of an email no handler recognized, while it waits. */
     public Optional<BookingEmailSources.Source> source(BookingEmailId bookingEmailId) {
         return sources.find(bookingEmailId);
     }

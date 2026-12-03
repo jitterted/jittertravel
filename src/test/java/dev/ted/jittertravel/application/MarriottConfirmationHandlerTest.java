@@ -22,7 +22,7 @@ class MarriottConfirmationHandlerTest {
         Optional<HotelConfirmation> read = handler.read(BookingEmailSamples.marriottHandForward().original());
 
         assertThat(read)
-                .as("The Marriott confirmation is recognised")
+                .as("The Marriott confirmation is recognized")
                 .hasValue(new HotelConfirmation(
                         HotelEmailSender.MARRIOTT,
                         "Fairfield by Marriott Inn & Suites Westbrook",
@@ -43,7 +43,7 @@ class MarriottConfirmationHandlerTest {
                 original.senderAddress(), original.subject(), original.text().replace("Total for Stay", "Stay"));
 
         assertThat(handler.read(noTotal))
-                .as("Recognised")
+                .as("Recognized")
                 .isPresent()
                 .map(HotelConfirmation::total)
                 .as("No total read, and none invented")

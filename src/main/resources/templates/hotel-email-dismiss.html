@@ -26,7 +26,7 @@
         }
         .email-card-chip.confirmation { background: #dcfce7; color: #166534; }
         .email-card-chip.cancellation { background: #ffe4e6; color: #9f1239; }
-        .email-card-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
+        .email-card-chip.unrecognized { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
 
         .error-banner {
             padding: 0.6rem 0.9rem; margin-bottom: 1rem; border-radius: 6px;
@@ -60,7 +60,7 @@
 
     <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
 
-    <p class="consequence" th:text="${card.recognised()}
+    <p class="consequence" th:text="${card.recognized()}
             ? 'It leaves the list. The email itself stays in Gmail.'
             : 'It leaves the list and its stored text is deleted. The email itself stays in Gmail.'">
         It leaves the list and its stored text is deleted. The email itself stays in Gmail.</p>

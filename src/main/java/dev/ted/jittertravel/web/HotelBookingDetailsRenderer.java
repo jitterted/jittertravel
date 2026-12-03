@@ -93,7 +93,7 @@ public class HotelBookingDetailsRenderer {
                 display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.72rem;
                 font-weight: 600; background: #e0e7ff; color: #3730a3; margin-right: 0.5rem;
             }
-            .details-chip.unrecognised { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
+            .details-chip.unrecognized { background: #f1f3f5; color: #495057; border: 1px solid #ced4da; }
             """;
 
     /**
@@ -246,7 +246,7 @@ public class HotelBookingDetailsRenderer {
                 h2("Hotel emails").withClass("details-emails-title"),
                 div(each(stay.emails(), email -> div(
                         email.sender() == null
-                                ? span("Not recognised").withClasses("details-chip", "unrecognised")
+                                ? span("Not recognized").withClasses("details-chip", "unrecognized")
                                 : span("Confirmation").withClass("details-chip"),
                         text((email.sender() == null ? "from " + email.senderAddress() : "via " + label(email))
                              + " · received " + RECEIVED.format(email.receivedAt().atZone(viewerZone))),

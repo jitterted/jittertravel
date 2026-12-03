@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * booked on ihg.com. Read from a real email of 2026-12-01; the redacted copy is
  * {@code src/test/resources/booking-emails/ihg-confirmation-hand-forwarded.txt}.
  * <p>
- * Recognised by the sender ({@code …@tx.ihg.com}) and the subject, {@code Your reservation at
+ * Recognized by the sender ({@code …@tx.ihg.com}) and the subject, {@code Your reservation at
  * <hotel> is confirmed. #<number> - <date>}. What the body looks like as text:
  * <ul>
  *   <li>The address is the lines between {@code Address:} and {@code Front Desk:}, one fragment

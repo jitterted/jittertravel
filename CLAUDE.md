@@ -787,9 +787,9 @@ it); a future city rule that could hold alongside another is the moment that gua
    Pinned by `BookTrainHandlerTest.aLocationProblemAtOneEndDoesNotSuppressAZoneProblemAtTheOther`.
 
 2. **Where a message lands is chosen by what fixes it, not by what failed.** A blank country and an
-   unrecognised one are the same failure (no zone derived) with different ways out, so they are
+   unrecognized one are the same failure (no zone derived) with different ways out, so they are
    different `UnresolvedStationZone.Cause` values landing on different inputs: the blank one on the
-   country input, because typing a country is the fix; the unrecognised one on the time-zone select,
+   country input, because typing a country is the fix; the unrecognized one on the time-zone select,
    because retyping a country the curated table does not know cannot help. A message that names a
    fix the reader cannot act on is worse than no message.
 

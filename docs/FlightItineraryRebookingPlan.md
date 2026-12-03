@@ -36,7 +36,7 @@ and the return is now YYZ→SFO, still under MD7LKB. Two things went wrong:
 
 1. **Nothing on `/booked-flights` says how to do it.** Each row offers Edit, Cancel and Cancel
    trip. Changing an itinerary is only reachable by pasting the new email into **Book flight
-   itinerary**, which quietly turns into a schedule change when it recognises the code.
+   itinerary**, which quietly turns into a schedule change when it recognizes the code.
 2. **The only change it can record is the airline's.** `ChangeFlightItineraryCommand` writes the
    reason "Airline schedule change" on `FlightItineraryChanged` and on every `FlightChanged`, and
    marks dropped legs `FlightCancellationCause.AIRLINE_SCHEDULE_CHANGE`. A rebooking recorded that

@@ -77,7 +77,7 @@ class BookTrainHandlerTest {
                             .isEqualTo(LocationRole.ARRIVAL);
                     assertThat(invalid.zones().getFirst().cause())
                             .as("Brazil is a real country, but not one a single zone follows from")
-                            .isEqualTo(UnresolvedStationZone.Cause.COUNTRY_UNRECOGNISED);
+                            .isEqualTo(UnresolvedStationZone.Cause.COUNTRY_UNRECOGNIZED);
                 });
     }
 
@@ -101,7 +101,7 @@ class BookTrainHandlerTest {
     }
 
     @Test
-    void aBlankCountryIsReportedAsMissingRatherThanUnrecognised() {
+    void aBlankCountryIsReportedAsMissingRatherThanUnrecognized() {
         // The two want different fixes: type the country, versus pick a zone because no country
         // will help. Telling them apart is the whole reason the cause travels to the form.
         assertThatThrownBy(() -> handler.handle(trip("Paris", "FR", null,

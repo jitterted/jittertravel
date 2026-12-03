@@ -22,7 +22,7 @@ class IhgConfirmationHandlerTest {
         Optional<HotelConfirmation> read = handler.read(BookingEmailSamples.ihgHandForward().original());
 
         assertThat(read)
-                .as("The IHG confirmation is recognised")
+                .as("The IHG confirmation is recognized")
                 .hasValue(new HotelConfirmation(
                         HotelEmailSender.IHG,
                         "Holiday Inn Lindenfeld - Bayside",
@@ -43,7 +43,7 @@ class IhgConfirmationHandlerTest {
                 original.senderAddress(), original.subject(), original.text().replace("Total charges", "Charges"));
 
         assertThat(handler.read(noTotal))
-                .as("Recognised")
+                .as("Recognized")
                 .isPresent()
                 .map(HotelConfirmation::total)
                 .as("No total read, and none invented")
@@ -57,7 +57,7 @@ class IhgConfirmationHandlerTest {
                 original.senderAddress(), original.subject(), original.text().replace("334.92 USD", "1,334.92 EUR"));
 
         assertThat(handler.read(pricey))
-                .as("Recognised")
+                .as("Recognized")
                 .isPresent()
                 .map(HotelConfirmation::total)
                 .as("Comma dropped, currency as written")
@@ -93,7 +93,7 @@ class IhgConfirmationHandlerTest {
                 original.senderAddress(), original.subject(), original.text().replace("Front Desk:", "Call us:"));
 
         assertThat(handler.read(changed))
-                .as("Without its end marker the address could run on; not recognised beats a wrong address")
+                .as("Without its end marker the address could run on; not recognized beats a wrong address")
                 .isEmpty();
     }
 
@@ -105,7 +105,7 @@ class IhgConfirmationHandlerTest {
                 original.text().replace("Canceling your reservation before", "Changing your reservation before"));
 
         assertThat(handler.read(nonRefundable))
-                .as("Still recognised")
+                .as("Still recognized")
                 .isPresent()
                 .map(HotelConfirmation::freeCancellationUntil)
                 .as("No deadline read, and none invented")

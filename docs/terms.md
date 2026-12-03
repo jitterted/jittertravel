@@ -172,7 +172,7 @@ Where a train departs or arrives: a name, the city it stands in, a country.
 | `TrainStations` | `domain/TrainStations.java:18` | Both ends, checked together |
 | `TrainEndpoints` | `application/TrainEndpoints.java:30` | Zone resolution and validation for both ends |
 | `StationZone`, `TrainZones` | `application/` | Zone resolution |
-| `UnresolvedStationZone` | `domain/UnresolvedStationZone.java:13` | `COUNTRY_MISSING`, `COUNTRY_UNRECOGNISED` |
+| `UnresolvedStationZone` | `domain/UnresolvedStationZone.java:13` | `COUNTRY_MISSING`, `COUNTRY_UNRECOGNIZED` |
 
 ### Ground transfer
 

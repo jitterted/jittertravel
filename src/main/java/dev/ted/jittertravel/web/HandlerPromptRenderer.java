@@ -5,7 +5,7 @@ import j2html.tags.DomContent;
 import static j2html.TagCreator.*;
 
 /**
- * {@code /hotel-emails/{id}/prompt}: the prompt that writes a handler for an unrecognised sender, in
+ * {@code /hotel-emails/{id}/prompt}: the prompt that writes a handler for an unrecognized sender, in
  * a read-only box with a Copy button (mockup D4 A). After a copy a green line says it worked, so the
  * tap is never left looking like it did nothing.
  * <p>

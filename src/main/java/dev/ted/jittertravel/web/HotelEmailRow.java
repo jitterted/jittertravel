@@ -105,7 +105,7 @@ public record HotelEmailRow(
         String base = HotelEmailsController.PAGE + "/" + card.bookingEmailId();
         boolean waitingCancellation = email.waiting() && email.cancellationRead().isPresent();
         return new HotelEmailRow(card, !email.waiting(), base, downloadable,
-                !card.recognised() && email.waiting(),
+                !card.recognized() && email.waiting(),
                 waitingCancellation ? stayLine(offer) : null,
                 actions(email, offer, card, base), outcome(email.outcome(), zone));
     }

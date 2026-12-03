@@ -784,7 +784,7 @@ down when it is created does not get written down later.
       — …"*, naming neither end of a flight that has two. Same four rules as the hotel item above,
       with one difference that changes the design: a flight endpoint is an **airport code**, so
       `AirportZoneResolver` either knows the code or does not, and there is no
-      `COUNTRY_MISSING`/`COUNTRY_UNRECOGNISED` split to make. Every failure's only fix is "pick a
+      `COUNTRY_MISSING`/`COUNTRY_UNRECOGNIZED` split to make. Every failure's only fix is "pick a
       zone", which means the whole win here is rule 1 (both ends reported at once) and rule 3
       (under the right zone select) — the cause split does not apply, and inventing one would be
       cargo-culting the train shape.

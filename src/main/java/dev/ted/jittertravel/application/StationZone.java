@@ -45,7 +45,7 @@ public class StationZone {
         } catch (ZoneResolutionException unresolved) {
             throw new UnresolvedStationZone(role, station.country().isBlank()
                     ? UnresolvedStationZone.Cause.COUNTRY_MISSING
-                    : UnresolvedStationZone.Cause.COUNTRY_UNRECOGNISED);
+                    : UnresolvedStationZone.Cause.COUNTRY_UNRECOGNIZED);
         }
     }
 }

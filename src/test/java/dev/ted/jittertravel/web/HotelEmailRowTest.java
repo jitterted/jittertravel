@@ -35,7 +35,7 @@ class HotelEmailRowTest {
                         Action.link("Record as new", "/book-hotel?email=11111111-1111-1111-1111-111111111111"),
                         Action.link("Dismiss", "/hotel-emails/11111111-1111-1111-1111-111111111111/dismiss"));
         assertThat(row.offersPrompt())
-                .as("Recognised, so no prompt")
+                .as("Recognized, so no prompt")
                 .isFalse();
         assertThat(row.handled())
                 .isFalse();
@@ -45,7 +45,7 @@ class HotelEmailRowTest {
     }
 
     @Test
-    void aWaitingUnrecognisedEmailOffersTheSameThreeAndThePrompt() {
+    void aWaitingUnrecognizedEmailOffersTheSameThreeAndThePrompt() {
         HotelEmailRow row = HotelEmailRow.of(HotelEmailFixtures.unknownWaiting(), PACIFIC, false);
 
         assertThat(row.actions())
@@ -83,7 +83,7 @@ class HotelEmailRowTest {
         assertThat(row.stayLine())
                 .isEqualTo(new StayLine("No stay"," has these nights or this confirmation number"));
         assertThat(row.offersPrompt())
-                .as("Recognised")
+                .as("Recognized")
                 .isFalse();
     }
 
@@ -156,7 +156,7 @@ class HotelEmailRowTest {
     void eachNumberIsALineOfItsOwnAndEachKindItsOwnPill() {
         HotelEmailCard confirmation = HotelEmailCard.of(HotelEmailFixtures.ihgWaiting(), PACIFIC);
         HotelEmailCard cancellation = HotelEmailCard.of(HotelEmailFixtures.marriottCancellationWaiting(), PACIFIC);
-        HotelEmailCard unrecognised = HotelEmailCard.of(HotelEmailFixtures.unknownWaiting(), PACIFIC);
+        HotelEmailCard unrecognized = HotelEmailCard.of(HotelEmailFixtures.unknownWaiting(), PACIFIC);
 
         assertThat(confirmation.numbers())
                 .containsExactly("Confirmation 61234567");
@@ -168,10 +168,10 @@ class HotelEmailRowTest {
                 .containsExactly("Confirmation 0X1234ABCD", "Cancellation 0C5678WXYZ");
         assertThat(cancellation.details())
                 .containsExactly("9 Dec – 11 Dec 2026");
-        assertThat(unrecognised.numbers())
+        assertThat(unrecognized.numbers())
                 .isEmpty();
-        assertThat(List.of(confirmation.chipClass(), cancellation.chipClass(), unrecognised.chipClass()))
-                .containsExactly("confirmation", "cancellation", "unrecognised");
+        assertThat(List.of(confirmation.chipClass(), cancellation.chipClass(), unrecognized.chipClass()))
+                .containsExactly("confirmation", "cancellation", "unrecognized");
     }
 
     @Test
@@ -234,7 +234,7 @@ class HotelEmailRowTest {
     }
 
     @Test
-    void anUnrecognisedEmailWithNoAddressIsNamedBySender() {
+    void anUnrecognizedEmailWithNoAddressIsNamedBySender() {
         HotelEmailView noAddress = new HotelEmailView(HotelEmailFixtures.UNKNOWN_EMAIL, "Strandhotel Möwe", "",
                 "Your Booking", HotelEmailFixtures.RECEIVED, null, new HotelEmailView.Waiting());
 

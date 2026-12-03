@@ -12,8 +12,8 @@ import java.util.Optional;
  * <p>
  * <strong>Empty unless the whole thing was read.</strong> An email from another sender, a subject
  * this handler does not know, or a template that has changed so that a required field is missing
- * all give empty, and the email is listed as not recognised. A handler never returns a guess: a
- * wrong hotel on the list is worse than "not recognised" (D6).
+ * all give empty, and the email is listed as not recognized. A handler never returns a guess: a
+ * wrong hotel on the list is worse than "not recognized" (D6).
  */
 public interface HotelEmailHandler {
     Optional<? extends HotelEmailReading> read(OriginalEmail email);

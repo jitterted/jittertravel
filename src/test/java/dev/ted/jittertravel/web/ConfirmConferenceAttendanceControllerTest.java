@@ -99,7 +99,7 @@ class ConfirmConferenceAttendanceControllerTest {
     }
 
     @Test
-    void anUnrecognisedBasisLeavesThePageAsking() {
+    void anUnrecognizedBasisLeavesThePageAsking() {
         UUID conferenceId = UUID.randomUUID();
         given(projector.findById(any())).willReturn(Optional.of(viewFor(conferenceId)));
 

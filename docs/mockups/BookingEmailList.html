@@ -1,6 +1,6 @@
 <!-- Mockup for BookingEmailReconciliationPlan slice 1 (amended 2026-12-01): the OWNER-only list of
-     forwarded hotel emails, with Link / Record new / Dismiss (D4), a recognised row from a handler
-     (IHG, Marriott), an unrecognised row with its D12 prompt, and the states around them.
+     forwarded hotel emails, with Link / Record new / Dismiss (D4), a recognized row from a handler
+     (IHG, Marriott), an unrecognized row with its D12 prompt, and the states around them.
      APPROVED by Ted 2026-12-01, all recommended options (D1 A, D2 A, D3 A, D4 A). The action is
      labelled "Record as new" (Ted, 2026-12-01, after it shipped as "Record new"). Record new puts
      the email's whole address in the address-paste box and Ted presses Parse. Hotel and place names are stand-ins (the real stays are upcoming); the
@@ -12,7 +12,7 @@
 <style>
 /* VOICE work: a design review, four decisions then the states
    IDEA the app's own page, drawn at the iPad's 820px, one decision per section
-   PICTURE the list page itself, recognised and unrecognised rows together
+   PICTURE the list page itself, recognized and unrecognized rows together
    COLOUR mockup chrome neutral; the app previews keep the app's fixed light palette
    TYPE Space Grotesk headings + Inter text; previews in the app's system font
    LAYOUT options side by side in columns, stacking below ~1100px */
@@ -94,7 +94,7 @@ a.u { color: var(--app-accent); text-decoration: underline; }
 <div class="wrap">
 <header class="intro">
   <h1>Hotel emails: the list that slice 1 adds</h1>
-  <p>Every hotel email you forward lands here until you account for it: <strong>Link</strong> it to a stay you already recorded, <strong>Record new</strong> to enter the stay it describes, or <strong>Dismiss</strong> it. IHG and Marriott confirmations are read by their handlers; any other sender shows as <em>not recognised</em>, with a prompt to write its handler.</p>
+  <p>Every hotel email you forward lands here until you account for it: <strong>Link</strong> it to a stay you already recorded, <strong>Record new</strong> to enter the stay it describes, or <strong>Dismiss</strong> it. IHG and Marriott confirmations are read by their handlers; any other sender shows as <em>not recognized</em>, with a prompt to write its handler.</p>
   <p class="muted">Four decisions, then the states you pass through. Each preview is the page at the iPad's 820px. Names and addresses are stand-ins; the two hotel rows use the same nights on purpose, because that is the double booking this feature exists to catch.</p>
 </header>
 
@@ -129,7 +129,7 @@ a.u { color: var(--app-accent); text-decoration: underline; }
 
 <section class="decision">
   <h2>D2 · Rows, and how Dismiss is reached</h2>
-  <p class="muted">Rows are the same in both: a recognised email shows what its handler read; an unrecognised one shows its sender and subject. The difference is Dismiss. It deletes an unrecognised email's stored text at once (D16); not destructive, since the email is still in Gmail, but there is no undo in the app.</p>
+  <p class="muted">Rows are the same in both: a recognized email shows what its handler read; an unrecognized one shows its sender and subject. The difference is Dismiss. It deletes an unrecognized email's stored text at once (D16); not destructive, since the email is still in Gmail, but there is no undo in the app.</p>
   <div class="options">
     <div class="option">
       <h3>A · Three links; Dismiss opens a one-button page <span class="rec">Recommended</span></h3>
@@ -157,7 +157,7 @@ a.u { color: var(--app-accent); text-decoration: underline; }
           </div>
           <div class="mail">
             <div class="mail-main">
-              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+              <div class="mail-title"><span class="chip chip-unknown">Not recognized</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
               <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
               <div class="mail-line">No handler reads this sender yet. <a class="u">Get the prompt to write one</a></div>
             </div>
@@ -167,11 +167,11 @@ a.u { color: var(--app-accent); text-decoration: underline; }
       </div></div>
       <div class="frame"><div class="app">
         <h1>Dismiss this email?</h1>
-        <div class="email-card"><div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div><div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div></div>
+        <div class="email-card"><div class="mail-title"><span class="chip chip-unknown">Not recognized</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div><div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div></div>
         <p style="font-size:0.92rem;margin-bottom:12px">It leaves the list and its stored text is deleted. The email itself stays in Gmail.</p>
         <span class="btn">Dismiss</span> &nbsp; <a class="l" style="font-size:0.9rem">Back to Hotel Emails</a>
       </div></div>
-      <p class="option-note">All three actions read the same way and sit in the same place on every row, recognised or not. The second page is where the one button lives, so a mis-tap on the list costs a Back, not an email.</p>
+      <p class="option-note">All three actions read the same way and sit in the same place on every row, recognized or not. The second page is where the one button lives, so a mis-tap on the list costs a Back, not an email.</p>
     </div>
     <div class="option">
       <h3>B · Dismiss is a button in the row</h3>
@@ -190,7 +190,7 @@ a.u { color: var(--app-accent); text-decoration: underline; }
           </div>
           <div class="mail">
             <div class="mail-main">
-              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+              <div class="mail-title"><span class="chip chip-unknown">Not recognized</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
               <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
               <div class="mail-line">No handler reads this sender yet. <a class="u">Get the prompt to write one</a></div>
             </div>
@@ -241,7 +241,7 @@ a.u { color: var(--app-accent); text-decoration: underline; }
 </section>
 
 <section class="decision">
-  <h2>D4 · The prompt for an unrecognised sender</h2>
+  <h2>D4 · The prompt for an unrecognized sender</h2>
   <p class="muted">The prompt carries the whole email (30 KB for the Marriott one), so it can't sit on the list. Reached from "Get the prompt to write one" on the row; never a fourth action, which would push the row past three.</p>
   <div class="options">
     <div class="option">
@@ -270,7 +270,7 @@ Subject: Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027
       <div class="frame"><div class="app">
         <div class="list"><div class="mail">
           <div class="mail-main">
-            <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
+            <div class="mail-title"><span class="chip chip-unknown">Not recognized</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027</div>
             <div class="mail-line">from booking@strandhotel-moewe.example · received 1 Dec, 12:10</div>
             <div class="details-sum">▾ Prompt to write a handler</div>
             <div class="prompt" style="height:110px">Write a booking-email handler for the sender booking@strandhotel-moewe.example …</div>
@@ -338,7 +338,7 @@ Subject: Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027
           </div>
           <div class="mail handled">
             <div class="mail-main">
-              <div class="mail-title"><span class="chip chip-unknown">Not recognised</span>Weekend offers from Strandhotel Möwe</div>
+              <div class="mail-title"><span class="chip chip-unknown">Not recognized</span>Weekend offers from Strandhotel Möwe</div>
               <div class="mail-line">from news@strandhotel-moewe.example · received 28 Nov, 08:02</div>
               <div class="outcome"><span class="ok">Dismissed</span> 28 Nov</div>
             </div>

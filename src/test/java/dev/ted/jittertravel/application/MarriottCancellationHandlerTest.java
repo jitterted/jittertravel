@@ -16,7 +16,7 @@ class MarriottCancellationHandlerTest {
     @Test
     void readsEveryFieldOfTheCancellation() {
         assertThat(handler.read(BookingEmailSamples.marriottCancellationFilterForward().original()))
-                .as("The Marriott cancellation is recognised")
+                .as("The Marriott cancellation is recognized")
                 .hasValue(new HotelCancellation(
                         HotelEmailSender.MARRIOTT,
                         "Fairfield by Marriott Inn & Suites Westbrook",
@@ -33,7 +33,7 @@ class MarriottCancellationHandlerTest {
                 .orElseThrow();
 
         assertThat(handler.read(BookingEmailSamples.marriottCancellationFilterForward().original()))
-                .as("Recognised")
+                .as("Recognized")
                 .isPresent()
                 .map(HotelCancellation::confirmationNumber)
                 .as("The match key: the body's confirmation number, not the subject's cancellation number")
@@ -72,7 +72,7 @@ class MarriottCancellationHandlerTest {
                 original.text().replace("Confirmation Number:", "Reference:"));
 
         assertThat(handler.read(noKey))
-                .as("Without the match key it cannot be matched, so it is not recognised rather than guessed")
+                .as("Without the match key it cannot be matched, so it is not recognized rather than guessed")
                 .isEmpty();
     }
 

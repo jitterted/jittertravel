@@ -99,7 +99,7 @@ class HotelEmailsWebIntegrationTest {
     }
 
     @Test
-    void aRecognisedRowShowsWhatWasReadAndItsThreeActions() {
+    void aRecognizedRowShowsWhatWasReadAndItsThreeActions() {
         given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting()));
 
         assertThat(mockMvc.get().uri("/hotel-emails"))
@@ -120,12 +120,12 @@ class HotelEmailsWebIntegrationTest {
     }
 
     @Test
-    void anUnrecognisedRowOffersThePromptOnItsSubLine() {
+    void anUnrecognizedRowOffersThePromptOnItsSubLine() {
         given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.unknownWaiting()));
 
         assertThat(mockMvc.get().uri("/hotel-emails"))
                 .bodyText()
-                .contains("<span class=\"hotel-email-chip unrecognised\">Not recognised</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027")
+                .contains("<span class=\"hotel-email-chip unrecognized\">Not recognized</span>Your Booking at Strandhotel Möwe from 3 Mar 2027 - 6 Mar 2027")
                 .contains("<div class=\"hotel-email-line\">No handler reads this sender yet. "
                           + "<a href=\"/hotel-emails/" + UNKNOWN + "/prompt\" class=\"hotel-email-prompt-link\">Get the prompt to write one</a>")
                 .as("Read again beside it: a one-button form, with its CSRF token")
@@ -135,7 +135,7 @@ class HotelEmailsWebIntegrationTest {
     }
 
     @Test
-    void aRecognisedRowIsNotOfferedReadAgain() {
+    void aRecognizedRowIsNotOfferedReadAgain() {
         given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting(),
                 HotelEmailFixtures.marriottCancellationWaiting()));
 
@@ -149,7 +149,7 @@ class HotelEmailsWebIntegrationTest {
         given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(
                 Optional.of(HotelEmailFixtures.unknownWaiting()),
                 Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
-        given(hotelEmails.readAgain(any(), eq(HotelEmailFixtures.UNKNOWN_EMAIL))).willReturn(HotelEmails.ReadAgain.RECOGNISED);
+        given(hotelEmails.readAgain(any(), eq(HotelEmailFixtures.UNKNOWN_EMAIL))).willReturn(HotelEmails.ReadAgain.RECOGNIZED);
 
         assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
                 .hasRedirectedUrl("/hotel-emails")
@@ -159,14 +159,14 @@ class HotelEmailsWebIntegrationTest {
     }
 
     @Test
-    void readingAgainSaysSoWhenItIsStillNotRecognised() {
+    void readingAgainSaysSoWhenItIsStillNotRecognized() {
         given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
-        given(hotelEmails.readAgain(any(), any())).willReturn(HotelEmails.ReadAgain.STILL_NOT_RECOGNISED);
+        given(hotelEmails.readAgain(any(), any())).willReturn(HotelEmails.ReadAgain.STILL_NOT_RECOGNIZED);
 
         assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/read-again").with(csrf()))
                 .flash()
                 .containsEntry(HotelEmailsController.DONE,
-                        "Read again: still not recognised. No handler reads booking@strandhotel-moewe.example yet.");
+                        "Read again: still not recognized. No handler reads booking@strandhotel-moewe.example yet.");
     }
 
     @Test
@@ -499,7 +499,7 @@ class HotelEmailsWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<h1>Dismiss this email?</h1>")
-                .contains("<span class=\"email-card-chip unrecognised\">Not recognised</span>")
+                .contains("<span class=\"email-card-chip unrecognized\">Not recognized</span>")
                 .contains("It leaves the list and its stored text is deleted. The email itself stays in Gmail.")
                 .contains("<button type=\"submit\" class=\"dismiss\">Dismiss</button>");
     }

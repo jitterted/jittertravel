@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * real email of 2026-12-02, which arrived by the Gmail filter; the redacted copy is
  * {@code src/test/resources/booking-emails/marriott-cancellation-filter-forwarded.txt}.
  * <p>
- * Recognised by the sender ({@code reservations@res-marriott.com}) and the subject,
+ * Recognized by the sender ({@code reservations@res-marriott.com}) and the subject,
  * {@code Reservation Cancellation #<number> for <hotel>}. <strong>The subject's number is the
  * cancellation number</strong>, not the confirmation number, so the match key comes from the body.
  * Each value sits on the line after its label: {@code Cancellation Number:},

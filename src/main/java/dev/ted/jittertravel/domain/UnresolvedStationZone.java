@@ -14,7 +14,7 @@ public class UnresolvedStationZone extends RuntimeException {
 
     /**
      * Why the derivation failed. Deliberately two values and not three: {@code "USA"} is a country
-     * the tables know but cannot resolve alone, and it reads as {@code COUNTRY_UNRECOGNISED} — the
+     * the tables know but cannot resolve alone, and it reads as {@code COUNTRY_UNRECOGNIZED} — the
      * message that case gets ("no time zone known for this country") is true of it, and a third
      * value would buy a distinction the form cannot act on differently.
      */
@@ -22,7 +22,7 @@ public class UnresolvedStationZone extends RuntimeException {
         /** Nothing was typed in the country box. */
         COUNTRY_MISSING,
         /** A country was typed, and no zone follows from it. */
-        COUNTRY_UNRECOGNISED
+        COUNTRY_UNRECOGNIZED
     }
 
     private final LocationRole role;

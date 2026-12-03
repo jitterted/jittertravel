@@ -37,7 +37,7 @@ ALTER TABLE event_log ADD COLUMN IF NOT EXISTS schema_version INTEGER;
 -- setCreateTableOnStartup so all schema lives in this file.
 -- Not domain data: it is absent from the backup, and PostgresPersister's Danger Zone truncate names
 -- event_log and command_log explicitly — so wiping or restoring the event log does not sign Ted out.
--- The text of forwarded booking emails no handler recognised (docs/BookingEmailReconciliationPlan.md
+-- The text of forwarded booking emails no handler recognized (docs/BookingEmailReconciliationPlan.md
 -- D13), kept until the email is linked or dismissed and then deleted. Deliberately NOT event data:
 -- the event log records that an email arrived and what was done with it, never its text, so no
 -- booking email lives on in the log or a backup. Not in the backup either; a restore loses pending

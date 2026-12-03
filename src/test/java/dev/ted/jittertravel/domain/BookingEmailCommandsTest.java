@@ -20,7 +20,7 @@ class BookingEmailCommandsTest {
             LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11), null, null, "61234567", null);
 
     @Test
-    void aRecognisedEmailIsReceivedAndRead() {
+    void aRecognizedEmailIsReceivedAndRead() {
         ReceiveBookingEmailCommand command = new ReceiveBookingEmailCommand(EMAIL, MESSAGE_ID,
                 "Holiday Inn Hotels & Resorts", "HolidayInn@tx.ihg.com", "Your reservation", NOW, CONFIRMATION);
 
@@ -35,7 +35,7 @@ class BookingEmailCommandsTest {
     }
 
     @Test
-    void anUnrecognisedEmailIsOnlyReceived() {
+    void anUnrecognizedEmailIsOnlyReceived() {
         ReceiveBookingEmailCommand command = new ReceiveBookingEmailCommand(EMAIL, MESSAGE_ID,
                 "Strandhotel", "booking@strandhotel.example", "Your Booking", NOW, null);
 
@@ -198,7 +198,7 @@ class BookingEmailCommandsTest {
         assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(null, CONFIRMATION))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ReadBookingEmailAgainCommand(EMAIL, null))
-                .as("Still not recognised records nothing, so there is no command to build")
+                .as("Still not recognized records nothing, so there is no command to build")
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

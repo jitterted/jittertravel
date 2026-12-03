@@ -21,8 +21,8 @@ import java.util.Locale;
  * card at the top of the link and dismiss pages, and the banner on a {@code /book-hotel} filled in
  * from it. One place, so the four cannot describe the same email differently.
  *
- * @param recognised  whether a handler read it
- * @param chip        {@code Confirmation}, {@code Cancellation} or {@code Not recognised}
+ * @param recognized  whether a handler read it
+ * @param chip        {@code Confirmation}, {@code Cancellation} or {@code Not recognized}
  * @param title       the hotel's name, or the subject when nothing was read
  * @param details     the address, then the dates line; empty when nothing was read
  * @param numbers     {@code Confirmation 61234567}, and a cancellation's {@code Cancellation 0C5678WXYZ}:
@@ -33,7 +33,7 @@ import java.util.Locale;
  */
 public record HotelEmailCard(
         String bookingEmailId,
-        boolean recognised,
+        boolean recognized,
         String chip,
         String title,
         List<String> details,
@@ -59,7 +59,7 @@ public record HotelEmailCard(
         return switch (chip) {
             case "Confirmation" -> "confirmation";
             case "Cancellation" -> "cancellation";
-            default -> "unrecognised";
+            default -> "unrecognized";
         };
     }
 
@@ -78,7 +78,7 @@ public record HotelEmailCard(
                 .map(read -> new HotelEmailCard(id, true, "Confirmation", read.hotelName(), details(read),
                         numbers(read.confirmationNumber(), ""),
                         "via " + senderName(read.sender()) + " · " + received, senderName(read.sender())))
-                .orElseGet(() -> new HotelEmailCard(id, false, "Not recognised",
+                .orElseGet(() -> new HotelEmailCard(id, false, "Not recognized",
                         view.subject().isBlank() ? "(no subject)" : view.subject(),
                         List.of(),
                         List.of(),

@@ -105,7 +105,7 @@ when `cancelled` / `cancellationReason` arrived with the tombstone row — see S
 
 **Why.** The renderer needs "has the deadline passed?" but cannot take an `Instant`:
 `TimeFilterToggleConventionTest` discovers every static `render(List, TimeView)` and invokes it
-reflectively, substituting `List.of()` for any parameter type it does not recognise. Adding a third
+reflectively, substituting `List.of()` for any parameter type it does not recognize. Adding a third
 parameter fails that test. `now` already arrives at `views(...)` from the controller boundary, so
 the flag is resolved there.
 

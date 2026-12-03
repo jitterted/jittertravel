@@ -53,7 +53,7 @@ class PlacePickerTest {
     }
 
     @Test
-    void theStatesUsedComeFromTheHistoryAndAreRecognised() {
+    void theStatesUsedComeFromTheHistoryAndAreRecognized() {
         assertThat(picker.usedStates("us"))
                 .containsExactly(new Subdivision("CO", "Colorado"));
         assertThat(picker.isUsedState("US", "co"))

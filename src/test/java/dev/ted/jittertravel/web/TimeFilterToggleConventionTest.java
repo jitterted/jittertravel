@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * FUTURE/ALL toggle, wired to the active filter, in a {@link ListToolbar} that
  * ends with the page's create link.
  * <p>
- * "List-view page renderer" is recognised structurally — any {@code public
+ * "List-view page renderer" is recognized structurally — any {@code public
  * static render(...)} method in the {@code web} package that accepts both a
  * {@link List} of rows and a {@link TimeView}. A new view that follows that
  * signature is covered automatically; one that forgets

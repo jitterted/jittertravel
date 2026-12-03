@@ -303,10 +303,10 @@ class BookTrainWebIntegrationTest {
     }
 
     @Test
-    void anUnrecognisedCountryErrorsOnTheZoneSelectBecauseRetypingItCannotHelp() {
+    void anUnrecognizedCountryErrorsOnTheZoneSelectBecauseRetypingItCannotHelp() {
         willThrow(new InvalidTrainEntry(List.of(), List.of(
                 new UnresolvedStationZone(LocationRole.ARRIVAL,
-                        UnresolvedStationZone.Cause.COUNTRY_UNRECOGNISED))))
+                        UnresolvedStationZone.Cause.COUNTRY_UNRECOGNIZED))))
                 .given(trainBooking).bookTrain(any(), any());
 
         MvcTestResult result = trip("Frankfurt", "DE");

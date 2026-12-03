@@ -79,6 +79,10 @@ public record ProblemKey(String value) {
             // The email alone: it names one stay by number, so the pair adds nothing a key needs.
             case ScheduleProblem.CancelledByEmail cancelled -> join(
                     "emailed", cancelled.bookingEmailId().id().toString());
+            // The email alone: what was read from it can change (Read again) while it stays the one
+            // waiting email, and a fix link must still find it.
+            case ScheduleProblem.EmailWaiting waiting -> join(
+                    "waiting", waiting.bookingEmailId().id().toString());
         });
     }
 

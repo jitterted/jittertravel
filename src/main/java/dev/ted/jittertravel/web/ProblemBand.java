@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -75,6 +76,8 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
         OUTDATED_TRANSFER(Lane.TRAVEL),
         /** A stay a hotel emailed is cancelled but the app still has booked: a stay, so the hotel lane. */
         CANCELLED_BY_EMAIL(Lane.DUPLICATE),
+        /** A hotel email waiting to be handled, over the nights it names: a stay, so the hotel lane. */
+        EMAIL_WAITING(Lane.DUPLICATE),
         CLASH_CITY(Lane.CLASH),
         CLASH_SCHEDULING(Lane.CLASH);
 
@@ -108,7 +111,87 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
             case ScheduleProblem.DifferentCityConflict cityConflict -> cityClashBand(cityConflict);
             case OutdatedTransferEndpoint outdated -> outdatedTransferBand(outdated);
             case ScheduleProblem.CancelledByEmail cancelled -> cancelledByEmailBand(cancelled);
+            case ScheduleProblem.EmailWaiting waiting -> emailWaitingBand(waiting);
         };
+    }
+
+    /**
+     * Whether the problem calendar draws this problem. Everything is drawn but a waiting email no
+     * handler read: it has no dates, so it is on the list only (D7, Ted 2026-12-02). Its band
+     * still exists, one day wide on the day it arrived, because the fix pages' banner reads it.
+     */
+    public static boolean drawnOnCalendar(ScheduleProblem problem) {
+        return !(problem instanceof ScheduleProblem.EmailWaiting waiting
+                 && waiting.reading() instanceof ScheduleProblem.EmailWaiting.NotRecognized);
+    }
+
+    /**
+     * The card's title, in Ted's words (2026-12-02): "Fairfield Westbrook — confirmation from
+     * Marriott", "Motel One Altstadt — cancellation from Motel One", and for an email no handler
+     * read, "“Your reservation has been cancelled” — not recognized from IHG". The band and the
+     * banner wear it too, so all three name the email the same way.
+     */
+    static String emailWaitingTitle(ScheduleProblem.EmailWaiting waiting) {
+        return switch (waiting.reading()) {
+            case ScheduleProblem.EmailWaiting.Confirmation read ->
+                    hotelOf(read.hotelName()) + " — confirmation from " + HotelEmailCard.senderName(read.sender());
+            case ScheduleProblem.EmailWaiting.Cancellation read ->
+                    hotelOf(read.hotelName()) + " — cancellation from " + HotelEmailCard.senderName(read.sender());
+            case ScheduleProblem.EmailWaiting.NotRecognized read ->
+                    "“" + (read.subject().isBlank() ? "(no subject)" : read.subject()) + "” — not recognized from "
+                    + senderOf(read);
+        };
+    }
+
+    /**
+     * What a waiting cancellation's stay is, as the Hotel Emails row says it; empty for any other
+     * email. "Stay already marked as cancelled", never "cancelled here" (Ted, 2026-12-02).
+     */
+    static Optional<String> namedStayLine(ScheduleProblem.EmailWaiting waiting) {
+        if (!(waiting.reading() instanceof ScheduleProblem.EmailWaiting.Cancellation cancellation)) {
+            return Optional.empty();
+        }
+        return Optional.of(switch (cancellation.names()) {
+            case ScheduleProblem.EmailWaiting.NoStay ignored -> "no stay has these nights or this confirmation number";
+            case ScheduleProblem.EmailWaiting.OneBooked ignored -> "a stay with these nights is still booked";
+            case ScheduleProblem.EmailWaiting.OneCancelled ignored -> "stay already marked as cancelled";
+            case ScheduleProblem.EmailWaiting.SeveralStays several -> several.count() + " stays have these nights";
+        });
+    }
+
+    private static String hotelOf(String hotelName) {
+        return hotelName.isBlank() ? "A hotel" : hotelName;
+    }
+
+    /** The display name the email came with, else its address, as an unread email has nothing else. */
+    private static String senderOf(ScheduleProblem.EmailWaiting.NotRecognized read) {
+        if (!read.senderName().isBlank()) {
+            return read.senderName();
+        }
+        return read.senderAddress().isBlank() ? "an unknown sender" : read.senderAddress();
+    }
+
+    /**
+     * Over the nights the email names, in the hotel lane, as the D8 band is: a hotel holds those
+     * nights, or says it no longer does, and the app has not been told. "Waiting · received Dec 1".
+     */
+    private static ProblemBand emailWaitingBand(ScheduleProblem.EmailWaiting waiting) {
+        LocalDate firstDay = waiting.firstDay();
+        LocalDate lastNight = switch (waiting.reading()) {
+            case ScheduleProblem.EmailWaiting.Confirmation read -> lastNight(read.checkIn(), read.checkOut());
+            case ScheduleProblem.EmailWaiting.Cancellation read -> lastNight(read.checkIn(), read.checkOut());
+            case ScheduleProblem.EmailWaiting.NotRecognized ignored -> firstDay;
+        };
+        String received = "received " + waiting.receivedAt().localDateTime().format(MONTH_DAY);
+        String detail = namedStayLine(waiting)
+                .map(line -> "Waiting · " + line + " · " + received)
+                .orElse("Waiting · " + received);
+        return new ProblemBand(Marker.EMAIL_WAITING, firstDay, lastNight, emailWaitingTitle(waiting), detail,
+                ProblemFix.forProblem(waiting, LinkOrigin.PROBLEM_CALENDAR));
+    }
+
+    private static LocalDate lastNight(LocalDate checkIn, LocalDate checkOut) {
+        return checkOut.isAfter(checkIn) ? checkOut.minusDays(1) : checkIn;
     }
 
     /**

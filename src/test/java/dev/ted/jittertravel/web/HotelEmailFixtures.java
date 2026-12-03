@@ -72,6 +72,28 @@ final class HotelEmailFixtures {
                 new ZonedTimestamp(RECEIVED, ZoneId.of("America/Los_Angeles")), "0X1234ABCD");
     }
 
+    /** D7: a waiting confirmation, Fairfield Westbrook Dec 9–11, arriving Dec 1 Pacific. */
+    static ScheduleProblem.EmailWaiting westbrookConfirmationWaiting() {
+        return new ScheduleProblem.EmailWaiting(IHG_EMAIL, new ZonedTimestamp(RECEIVED, ZoneId.of("America/Los_Angeles")),
+                new ScheduleProblem.EmailWaiting.Confirmation(HotelEmailSender.MARRIOTT, "Fairfield Westbrook",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)));
+    }
+
+    /** D7: a waiting cancellation naming {@code names}, Fairfield Westbrook Dec 9–11. */
+    static ScheduleProblem.EmailWaiting westbrookCancellationWaiting(ScheduleProblem.EmailWaiting.NamedStay names) {
+        return new ScheduleProblem.EmailWaiting(CANCELLATION_EMAIL,
+                new ZonedTimestamp(RECEIVED, ZoneId.of("America/Los_Angeles")),
+                new ScheduleProblem.EmailWaiting.Cancellation(HotelEmailSender.MARRIOTT, "Fairfield Westbrook",
+                        LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11), names));
+    }
+
+    /** D7: a waiting email no handler read. */
+    static ScheduleProblem.EmailWaiting unrecognizedWaiting() {
+        return new ScheduleProblem.EmailWaiting(UNKNOWN_EMAIL, new ZonedTimestamp(RECEIVED, ZoneId.of("America/Los_Angeles")),
+                new ScheduleProblem.EmailWaiting.NotRecognized("Your reservation has been cancelled", "IHG",
+                        "HolidayInn@tx.ihg.com"));
+    }
+
     static HotelEmailView ihgLinked() {
         HotelEmailView waiting = ihgWaiting();
         return new HotelEmailView(waiting.bookingEmailId(), waiting.senderName(), waiting.senderAddress(),

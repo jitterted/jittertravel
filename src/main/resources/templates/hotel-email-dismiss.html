@@ -56,6 +56,8 @@
 
     <h1>Dismiss this email?</h1>
 
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
     <div class="error-banner" role="alert" th:if="${error}" th:text="${error}">This email is no longer waiting.</div>
 
     <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
@@ -66,9 +68,11 @@
         It leaves the list and its stored text is deleted. The email itself stays in Gmail.</p>
 
     <form th:action="@{|/hotel-emails/${card.bookingEmailId()}/dismiss|}" method="post">
+        <!--/* Dismissed from the problem's fix link, it goes back to Schedule Problems (D7). */-->
+        <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
         <div class="actions">
             <button type="submit" class="dismiss">Dismiss</button>
-            <a class="back-link" href="/hotel-emails">Back to Hotel Emails</a>
+            <a class="back-link" th:href="${wayBack.href()}" th:text="|Back to ${wayBack.place()}|">Back to Hotel Emails</a>
         </div>
     </form>
 

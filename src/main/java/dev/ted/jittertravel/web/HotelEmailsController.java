@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.WebUtils;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Clock;
@@ -148,7 +149,7 @@ public class HotelEmailsController {
         String linkedTo = matchedStay(email.get());
         redirectAttributes.addFlashAttribute(DONE, "Matched the "
                 + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel() + " email with " + linkedTo + ".");
-        return "redirect:" + PAGE;
+        return "redirect:" + wayBack(request).href();
     }
 
     @GetMapping(PAGE + "/{id}/dismiss")
@@ -158,6 +159,7 @@ public class HotelEmailsController {
             return "redirect:" + PAGE + "?show=all";
         }
         model.addAttribute("card", HotelEmailCard.of(email.get(), viewerZone(request)));
+        model.addAttribute("wayBack", wayBack(request));
         return "hotel-email-dismiss";
     }
 
@@ -169,6 +171,7 @@ public class HotelEmailsController {
             return "redirect:" + PAGE + "?show=all";
         }
         HotelEmailCard card = HotelEmailCard.of(email.get(), viewerZone(request));
+        model.addAttribute("wayBack", wayBack(request));
         try {
             hotelEmails.dismiss(UUID.randomUUID(), email.get().bookingEmailId(), Instant.now(clock));
         } catch (BookingEmailNotWaiting refused) {
@@ -182,7 +185,7 @@ public class HotelEmailsController {
         }
         redirectAttributes.addFlashAttribute(DONE, "Dismissed the " + card.senderLabel() + " email: "
                 + card.title() + ".");
-        return "redirect:" + PAGE;
+        return "redirect:" + wayBack(request).href();
     }
 
     /**
@@ -201,8 +204,12 @@ public class HotelEmailsController {
         try {
             hotelEmails.matchCancellation(UUID.randomUUID(), email.get().bookingEmailId(), stayId.get(),
                     Instant.now(clock));
-            outcome = "Matched the " + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel()
-                      + " cancellation with " + matchedStay(email.get()) + ".";
+            redirectAttributes.addFlashAttribute(DONE, "Matched the "
+                    + HotelEmailCard.of(email.get(), viewerZone(request)).senderLabel()
+                    + " cancellation with " + matchedStay(email.get()) + ".");
+            // Back where the fix link was clicked (D7); a refusal below stays on Hotel Emails, the
+            // only page that can say so.
+            return "redirect:" + wayBack(request).href();
         } catch (BookingEmailNotWaiting refused) {
             outcome = "This email has already been matched or dismissed.";
         } catch (NotThisCancellationsStay refused) {
@@ -228,13 +235,29 @@ public class HotelEmailsController {
         }
         HotelEmailCard card = HotelEmailCard.of(email.get(), viewerZone(request));
         String base = PAGE + "/" + card.bookingEmailId();
+        String origin = originParams(request);
         model.addAttribute("card", card);
+        model.addAttribute("wayBack", wayBack(request));
         model.addAttribute("stays", offer.get().stays().stream()
                 .map(stay -> new ChoosableStay(StayRow.of(stay), stay.cancelled(),
                         stay.cancelled() ? HotelEmailRow.matchCancelledHref(base, stay)
-                                         : HotelEmailRow.cancelHref(stay, card)))
+                                         : HotelEmailRow.cancelHref(stay, card) + origin))
                 .toList());
         return "hotel-email-choose";
+    }
+
+    /**
+     * The choose page's way onward to the Cancel page keeps the origin it was opened with, so
+     * that page's success also goes back to Schedule Problems (D7). Empty for an ordinary visit.
+     */
+    private static String originParams(HttpServletRequest request) {
+        String from = request.getParameter("from");
+        if (from == null || from.isBlank()) {
+            return "";
+        }
+        String day = request.getParameter("day");
+        return "&from=" + URLEncoder.encode(from, StandardCharsets.UTF_8)
+               + (day == null || day.isBlank() ? "" : "&day=" + URLEncoder.encode(day, StandardCharsets.UTF_8));
     }
 
     /** A stay on the choose page, with the one thing its button does. */
@@ -345,7 +368,19 @@ public class HotelEmailsController {
         return "hotel-email-link";
     }
 
+    private static final WayBack TO_HOTEL_EMAILS = new WayBack(PAGE, "Hotel Emails");
+
+    /**
+     * Where a page reached from a fix link goes back to, and where its success lands: Schedule
+     * Problems when the "waiting to be handled" problem opened it (D7), Hotel Emails otherwise.
+     * Read off the request, as {@code ?from=} on the GET and the hidden input on the POST.
+     */
+    private static WayBack wayBack(HttpServletRequest request) {
+        return LinkOrigin.wayBack(request.getParameter("from"), request.getParameter("day"), TO_HOTEL_EMAILS);
+    }
+
     private void prepareLinkPage(Model model, HotelEmailView email, HttpServletRequest request) {
+        model.addAttribute("wayBack", wayBack(request));
         model.addAttribute("card", HotelEmailCard.of(email, viewerZone(request)));
         List<StayRow> stays = projector.upcomingStays(Instant.now(clock)).stream().map(StayRow::of).toList();
         model.addAttribute("stays", stays);

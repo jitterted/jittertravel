@@ -9,12 +9,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import static j2html.TagCreator.a;
 import static j2html.TagCreator.body;
 import static j2html.TagCreator.div;
 import static j2html.TagCreator.h1;
 import static j2html.TagCreator.html;
 import static j2html.TagCreator.p;
 import static j2html.TagCreator.rawHtml;
+import static j2html.TagCreator.text;
 
 /**
  * The calendar view of the schedule-problems report: the same problems as
@@ -29,6 +31,9 @@ public class ProblemCalendarRenderer {
     private static final String CSS = """
             .page { max-width: 1400px; }
             .no-problems { color: var(--muted-text); font-style: italic; font-size: 0.95rem; padding: 2rem 0; }
+            /* An undated waiting email is on the list only (D7); this says so, and links there. */
+            .undrawn-note { font-size: 0.9rem; margin: 1rem 0 0.75rem; }
+            .undrawn-note a { color: #4f46e5; text-decoration: underline; }
             /* Lane *edges* match the card columns in the list view, so the two views of one report
                do not disagree about what a hue means. The fill is a different question here and
                is answered below: on a calendar the bands sit among untroubled days. */
@@ -132,6 +137,8 @@ public class ProblemCalendarRenderer {
             .pc-band--duplicate        { border-left-color: var(--pc-duplicate-border); }
             /* The duplicate stay's edge, as on the list card: both ask which room is still paid for. */
             .pc-band--cancelled-by-email { border-left-color: var(--pc-duplicate-border); }
+            /* A waiting hotel email wears the same stay edge: it is about which nights a hotel holds. */
+            .pc-band--email-waiting { border-left-color: var(--pc-duplicate-border); }
             .pc-band--clash-city       { border-left-color: var(--pc-clash-city-border); }
             .pc-band--clash-scheduling { border-left-color: var(--pc-clash-scheduling-border); }
             /* The ground-transfer brown, the kind's own hue on the itinerary (mockup M7). */
@@ -198,6 +205,7 @@ public class ProblemCalendarRenderer {
     public static String render(List<ScheduleProblem> problems, List<ScheduleContext> context, LocalDate today,
                                 Optional<String> kept) {
         List<ProblemBand> bands = problems.stream()
+                .filter(ProblemBand::drawnOnCalendar)
                 .map(ProblemBand::from)
                 .sorted(Comparator.comparing(ProblemBand::firstDay))
                 .toList();
@@ -215,11 +223,30 @@ public class ProblemCalendarRenderer {
                                 h1("Schedule Problems"),
                                 ProblemViewToggle.render(ProblemView.CALENDAR),
                                 KeptNote.render(kept),
-                                bands.isEmpty() ? renderNoProblems() : renderGrid(bands, contextBands, today)
+                                undrawnNote(problems.size() - bands.size()),
+                                problems.isEmpty() ? renderNoProblems() : null,
+                                bands.isEmpty() ? null : renderGrid(bands, contextBands, today)
                         ),
                         rawHtml("<script>" + DisclosureMenu.SCRIPT + "</script>")
                 )
         ).withLang("en").render();
+    }
+
+    /**
+     * A waiting email no handler read has no dates, so it is on the list only (D7). Without this
+     * line a calendar holding nothing else would say the schedule looks complete while the List
+     * view shows a problem.
+     */
+    private static DomContent undrawnNote(int undrawn) {
+        if (undrawn == 0) {
+            return null;
+        }
+        String emails = undrawn == 1 ? "1 hotel email" : undrawn + " hotel emails";
+        return p().withClass("undrawn-note").with(
+                text(emails + " waiting to be handled " + (undrawn == 1 ? "has" : "have")
+                     + " no dates, so " + (undrawn == 1 ? "it is" : "they are") + " only on the "),
+                a("List view").withHref("/schedule-problems?view=list"),
+                text("."));
     }
 
     private static DomContent renderNoProblems() {

@@ -459,6 +459,12 @@ through the mechanism the feature exists to provide, each tested against a redac
      cancellation from Motel One", and for an email no handler read, "“Your reservation has been
      cancelled” — not recognized from IHG". The nights, the received day and, for a cancellation,
      the state of the stay it names go on the line beneath.
+     **Built 2026-12-02.** The received day is told in the configured home zone
+     (`jittertravel.today.fallback-zone`), as a problem has no viewer. One addition the mockup did
+     not show: when an email with no dates is waiting, the problem calendar says so above the grid
+     ("1 hotel email waiting to be handled has no dates, so it is only on the List view", linking
+     there), so the calendar never reads "No problems found" while the list holds one. Hotel
+     Emails rows now carry an `id`, which is what the one-click fix opens at.
 3. The reminder email to Ted (D7), its wording approved first.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
    with the first one.

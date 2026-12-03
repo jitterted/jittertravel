@@ -83,11 +83,16 @@ public record ProblemFix(String label, String href) {
      * {@code SecurityConfig} matcher and no {@code AuthorizationMatrixTest} row.
      */
     private ProblemFix explaining(ScheduleProblem problem, LinkOrigin origin, LocalDate day) {
-        String separator = href.contains("?") ? "&" : "?";
-        return new ProblemFix(label, href + separator
+        // A #fragment stays last, where the browser reads it: the query goes before it.
+        int hash = href.indexOf('#');
+        String path = hash < 0 ? href : href.substring(0, hash);
+        String fragment = hash < 0 ? "" : href.substring(hash);
+        String separator = path.contains("?") ? "&" : "?";
+        return new ProblemFix(label, path + separator
                                      + "problem=" + encode(ProblemKey.of(problem).value())
                                      + "&from=" + origin.param()
-                                     + (day == null ? "" : "&day=" + day));
+                                     + (day == null ? "" : "&day=" + day)
+                                     + fragment);
     }
 
     private static List<ProblemFix> fixesFor(ScheduleProblem problem) {
@@ -114,6 +119,34 @@ public record ProblemFix(String label, String href) {
             case ScheduleProblem.CancelledByEmail cancelled -> List.of(new ProblemFix("Cancel this matched stay",
                     "/booked-hotels/" + cancelled.hotelBookingId().id() + "/cancel?email="
                     + cancelled.bookingEmailId().id()));
+            case ScheduleProblem.EmailWaiting waiting -> emailWaitingFixes(waiting);
+        };
+    }
+
+    /**
+     * The Hotel Emails row's own actions, in its words and its order (D7, Ted 2026-12-02), each to
+     * the page that row link opens. A cancellation has no Record as new, and its first slot acts on
+     * the stay it names. The one exception is a stay already marked as cancelled: the row matches
+     * it with one click, a button and not a page, so the fix opens the list at that row.
+     */
+    private static List<ProblemFix> emailWaitingFixes(ScheduleProblem.EmailWaiting waiting) {
+        String email = waiting.bookingEmailId().id().toString();
+        String base = HotelEmailsController.PAGE + "/" + email;
+        ProblemFix dismiss = new ProblemFix("Dismiss", base + "/dismiss");
+        if (!(waiting.reading() instanceof ScheduleProblem.EmailWaiting.Cancellation cancellation)) {
+            return List.of(new ProblemFix("Match with stay", base + "/link"),
+                    new ProblemFix("Record as new", "/book-hotel?email=" + email),
+                    dismiss);
+        }
+        return switch (cancellation.names()) {
+            case ScheduleProblem.EmailWaiting.NoStay ignored -> List.of(dismiss);
+            case ScheduleProblem.EmailWaiting.SeveralStays ignored ->
+                    List.of(new ProblemFix("Choose the matching stay", base + "/choose"), dismiss);
+            case ScheduleProblem.EmailWaiting.OneBooked booked -> List.of(new ProblemFix("Match and Cancel this stay",
+                    "/booked-hotels/" + booked.hotelBookingId().id() + "/cancel?email=" + email), dismiss);
+            case ScheduleProblem.EmailWaiting.OneCancelled ignored -> List.of(
+                    new ProblemFix("Match with this cancelled stay", HotelEmailsController.PAGE + "#email-" + email),
+                    dismiss);
         };
     }
 

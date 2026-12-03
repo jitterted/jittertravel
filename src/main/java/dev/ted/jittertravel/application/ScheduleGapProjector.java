@@ -6,6 +6,8 @@ import dev.ted.jittertravel.infrastructure.StoredEvent;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -92,6 +94,15 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     private final Map<BookingEmailId, Instant> emailsReceivedAt = new HashMap<>();
     private final Set<BookingEmailId> dismissedEmails = new HashSet<>();
 
+    // For "an email waiting to be handled" (D7). Same thread. In arrival order, so the problems
+    // list them the same way on every replay.
+    private final Map<BookingEmailId, BookingEmailReceived> receivedEmails = new LinkedHashMap<>();
+    private final Map<BookingEmailId, HotelConfirmationRead> confirmationsRead = new HashMap<>();
+    private final Map<BookingEmailId, HotelCancellationRead> cancellationsRead = new HashMap<>();
+    private final Set<BookingEmailId> matchedEmails = new HashSet<>();
+    // The day a waiting email arrived is shown in this zone: a problem has no viewer (D7).
+    private final ZoneId receivedZone;
+
     // The read model. Problem detection depends only on event-derived state (no clock, no viewer),
     // so it is computed while events are handled and served from here — never re-derived on read.
     // volatile: handle() runs on the append/replay thread, problems() on a web thread.
@@ -125,9 +136,15 @@ public class ScheduleGapProjector implements EventStreamConsumer {
     }
 
     public ScheduleGapProjector(AirportCityResolver cityResolver, HomeCities homeCities) {
+        this(cityResolver, homeCities, ZoneOffset.UTC);
+    }
+
+    /** {@code receivedZone}: the app's home zone, for the day a waiting hotel email arrived (D7). */
+    public ScheduleGapProjector(AirportCityResolver cityResolver, HomeCities homeCities, ZoneId receivedZone) {
         this.cityResolver = cityResolver;
         this.homeCities = homeCities;
         this.cachedHomeArea = homeCities;
+        this.receivedZone = receivedZone;
     }
 
     @Override
@@ -281,8 +298,14 @@ public class ScheduleGapProjector implements EventStreamConsumer {
                 }
                 case PlaceRemovedFromHomeArea e ->
                         addedHomePlaces.remove(new Place(e.place()).value().toLowerCase());
-                case BookingEmailReceived e -> emailsReceivedAt.put(e.bookingEmailId(), e.receivedAt());
+                case BookingEmailReceived e -> {
+                    emailsReceivedAt.put(e.bookingEmailId(), e.receivedAt());
+                    receivedEmails.put(e.bookingEmailId(), e);
+                }
                 case BookingEmailDismissed e -> dismissedEmails.add(e.bookingEmailId());
+                case HotelConfirmationRead e -> confirmationsRead.put(e.bookingEmailId(), e);
+                case HotelCancellationRead e -> cancellationsRead.put(e.bookingEmailId(), e);
+                case BookingEmailLinked e -> matchedEmails.add(e.bookingEmailId());
                 default -> {}
             }
             // Which stay a cancellation email names is the Hotel Emails rule, folded the same way
@@ -617,7 +640,9 @@ public class ScheduleGapProjector implements EventStreamConsumer {
         problems.addAll(overlappingOccupancies());
         problems.addAll(differentCityConflicts());
         problems.addAll(cachedOutdatedEndpoints);
-        problems.addAll(cancelledByEmail());
+        List<ScheduleProblem.CancelledByEmail> cancelledByEmail = cancelledByEmail();
+        problems.addAll(cancelledByEmail);
+        problems.addAll(emailsWaiting(cancelledByEmail));
 
         return problems.stream()
                 .sorted(Comparator.comparing(this::firstDate))
@@ -634,7 +659,61 @@ public class ScheduleGapProjector implements EventStreamConsumer {
             case ScheduleProblem.DifferentCityConflict dc -> dc.date();
             case OutdatedTransferEndpoint outdated -> outdated.departsAt().localDateTime().toLocalDate();
             case ScheduleProblem.CancelledByEmail cancelled -> cancelled.checkIn();
+            case ScheduleProblem.EmailWaiting waiting -> waiting.firstDay();
         };
+    }
+
+    /**
+     * Every forwarded hotel email not yet matched with a stay, recorded as new or dismissed (D7),
+     * except a cancellation already reported as {@code cancelledByEmail}: D8 wins, so an email
+     * shows once (Ted, 2026-12-02).
+     */
+    private List<ScheduleProblem.EmailWaiting> emailsWaiting(List<ScheduleProblem.CancelledByEmail> cancelledByEmail) {
+        Set<BookingEmailId> reportedByD8 = new HashSet<>();
+        cancelledByEmail.forEach(cancelled -> reportedByD8.add(cancelled.bookingEmailId()));
+        List<ScheduleProblem.EmailWaiting> problems = new ArrayList<>();
+        for (BookingEmailReceived received : receivedEmails.values()) {
+            BookingEmailId id = received.bookingEmailId();
+            if (matchedEmails.contains(id) || dismissedEmails.contains(id) || reportedByD8.contains(id)) {
+                continue;
+            }
+            problems.add(new ScheduleProblem.EmailWaiting(id,
+                    new ZonedTimestamp(received.receivedAt(), receivedZone), reading(received)));
+        }
+        return problems;
+    }
+
+    /** A cancellation is read before a confirmation, as the Hotel Emails row reads it. */
+    private ScheduleProblem.EmailWaiting.Reading reading(BookingEmailReceived received) {
+        BookingEmailId id = received.bookingEmailId();
+        HotelCancellationRead cancellation = cancellationsRead.get(id);
+        if (cancellation != null) {
+            return new ScheduleProblem.EmailWaiting.Cancellation(cancellation.sender(), cancellation.hotelName(),
+                    cancellation.checkIn(), cancellation.checkOut(),
+                    namedStay(cancellationStays.matchFor(id).orElseGet(CancellationMatch.None::new)));
+        }
+        HotelConfirmationRead confirmation = confirmationsRead.get(id);
+        if (confirmation != null) {
+            return new ScheduleProblem.EmailWaiting.Confirmation(confirmation.sender(), confirmation.hotelName(),
+                    confirmation.checkIn(), confirmation.checkOut());
+        }
+        return new ScheduleProblem.EmailWaiting.NotRecognized(received.subject(), received.senderName(),
+                received.senderAddress());
+    }
+
+    /** The four states {@code HotelEmailRow}'s first slot acts on, from the same match. */
+    private static ScheduleProblem.EmailWaiting.NamedStay namedStay(CancellationMatch match) {
+        List<CancellationMatch.StayOnRecord> stays = match.candidates();
+        if (stays.isEmpty()) {
+            return new ScheduleProblem.EmailWaiting.NoStay();
+        }
+        if (stays.size() > 1) {
+            return new ScheduleProblem.EmailWaiting.SeveralStays(stays.size());
+        }
+        CancellationMatch.StayOnRecord stay = stays.getFirst();
+        return stay.cancelled()
+                ? new ScheduleProblem.EmailWaiting.OneCancelled(stay.hotelBookingId())
+                : new ScheduleProblem.EmailWaiting.OneBooked(stay.hotelBookingId());
     }
 
     /**

@@ -5,6 +5,7 @@ import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.domain.HotelConfirmationRead;
 import dev.ted.jittertravel.application.HotelEmails;
 import dev.ted.jittertravel.application.HotelEmailsProjector;
+import dev.ted.jittertravel.domain.BookingEmailNotWaiting;
 import dev.ted.jittertravel.domain.CheckInNotInFuture;
 import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.InvalidCancelByDate;
@@ -558,5 +559,55 @@ class BookHotelWebIntegrationTest {
                 .hasRedirectedUrl("/hotel-emails");
         then(hotelEmails).should().link(any(), eq(HotelEmailFixtures.IHG_EMAIL),
                 eq(HotelBookingId.of(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"))), any());
+    }
+
+    /** The stay is saved but the match refused: only Hotel Emails can say so, wherever Ted came from. */
+    @Test
+    void aRefusedMatchAfterRecordingGoesToHotelEmailsEvenFromTheProblem() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+        willThrow(new BookingEmailNotWaiting("already dismissed")).given(hotelEmails).link(any(), any(), any(), any());
+
+        assertThat(mockMvc.post().uri("/book-hotel")
+                .with(csrf())
+                .param("bookingEmailId", HotelEmailFixtures.IHG_EMAIL.id().toString())
+                .param("hotelBookingId", "550e8400-e29b-41d4-a716-446655440000")
+                .param("hotelName", "Holiday Inn Lindenfeld - Bayside")
+                .param("street", "1200 Harbor View Road")
+                .param("city", "Lindenfeld")
+                .param("region", "CA")
+                .param("country", "US")
+                .param("postalCode", "92000")
+                .param("checkIn", "2026-12-09T15:00")
+                .param("checkOut", "2026-12-11T11:00")
+                .param("bookingIntent", "FINAL")
+                .param("from", "problems-list"))
+                .hasRedirectedUrl("/hotel-emails")
+                .flash()
+                .containsEntry(HotelEmailsController.DONE, "Recorded Holiday Inn Lindenfeld - Bayside. "
+                        + "The IHG email was not matched with it: already dismissed");
+    }
+
+    /** Record as new from the "waiting to be handled" problem (D7): saved, it goes back to that report. */
+    @Test
+    void recordedFromTheProblemItGoesBackToScheduleProblems() {
+        given(hotelEmailsProjector.find(HotelEmailFixtures.IHG_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.post().uri("/book-hotel")
+                .with(csrf())
+                .param("bookingEmailId", HotelEmailFixtures.IHG_EMAIL.id().toString())
+                .param("hotelBookingId", "550e8400-e29b-41d4-a716-446655440000")
+                .param("hotelName", "Holiday Inn Lindenfeld - Bayside")
+                .param("street", "1200 Harbor View Road")
+                .param("city", "Lindenfeld")
+                .param("region", "CA")
+                .param("country", "US")
+                .param("postalCode", "92000")
+                .param("checkIn", "2026-12-09T15:00")
+                .param("checkOut", "2026-12-11T11:00")
+                .param("bookingIntent", "FINAL")
+                .param("from", "problems-calendar"))
+                .hasRedirectedUrl("/schedule-problems?view=calendar");
     }
 }

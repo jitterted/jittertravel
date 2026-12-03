@@ -23,7 +23,7 @@ public sealed interface ScheduleProblem extends TemporalView
         permits ScheduleProblem.MissingTravel, ScheduleProblem.MissingHotel,
                 ScheduleProblem.DuplicateHotel, ScheduleProblem.OverlappingTravel,
                 ScheduleProblem.SchedulingConflict, ScheduleProblem.DifferentCityConflict,
-                OutdatedTransferEndpoint, ScheduleProblem.CancelledByEmail {
+                OutdatedTransferEndpoint, ScheduleProblem.CancelledByEmail, ScheduleProblem.EmailWaiting {
 
     /**
      * "Anywhere on Earth" (UTC-12) — the westmost civil offset. Day-granularity problems
@@ -249,6 +249,84 @@ public sealed interface ScheduleProblem extends TemporalView
         @Override
         public Instant relevantUntil() {
             return checkOut.atStartOfDay(ANYWHERE_ON_EARTH).toInstant();
+        }
+    }
+
+    /**
+     * A forwarded hotel email Ted has not yet matched with a stay, recorded as new or dismissed
+     * ({@code docs/BookingEmailReconciliationPlan.md} D7, decided 2026-12-02, mockup
+     * {@code docs/mockups/UnhandledEmailProblem.html}). Raised the moment it arrives; the delay
+     * belongs to the reminder email, not to this. A cancellation that already raises
+     * {@link CancelledByEmail} raises nothing here: D8 wins, so an email shows once.
+     * <p>
+     * {@code receivedAt} is shown in the app's configured home zone, the viewer's usual one: a
+     * problem has no viewer, and the day only says which email.
+     */
+    record EmailWaiting(
+            BookingEmailId bookingEmailId,
+            ZonedTimestamp receivedAt,
+            Reading reading
+    ) implements ScheduleProblem {
+
+        /** What a handler read from the email, which decides its words and its fixes. */
+        public sealed interface Reading permits Confirmation, Cancellation, NotRecognized {
+        }
+
+        /** Dates are the hotel's own, as the email wrote them. */
+        public record Confirmation(HotelEmailSender sender, String hotelName, LocalDate checkIn,
+                                   LocalDate checkOut) implements Reading {
+        }
+
+        /** {@code names} is the stay the Hotel Emails row would act on, by the same rule. */
+        public record Cancellation(HotelEmailSender sender, String hotelName, LocalDate checkIn,
+                                   LocalDate checkOut, NamedStay names) implements Reading {
+        }
+
+        /** No handler read it, so all there is to go on is its envelope. */
+        public record NotRecognized(String subject, String senderName, String senderAddress) implements Reading {
+        }
+
+        /**
+         * Which stay a waiting cancellation names, as {@code CancellationMatch} finds it: the same
+         * four states the Hotel Emails row's first slot acts on.
+         */
+        public sealed interface NamedStay permits NoStay, OneBooked, OneCancelled, SeveralStays {
+        }
+
+        public record NoStay() implements NamedStay {
+        }
+
+        /** Found by its nights alone; by its number, a booked stay is {@link CancelledByEmail}. */
+        public record OneBooked(HotelBookingId hotelBookingId) implements NamedStay {
+        }
+
+        public record OneCancelled(HotelBookingId hotelBookingId) implements NamedStay {
+        }
+
+        public record SeveralStays(int count) implements NamedStay {
+        }
+
+        /** The check-in, or the day it arrived when no handler read any dates. */
+        public LocalDate firstDay() {
+            return switch (reading) {
+                case Confirmation confirmation -> confirmation.checkIn();
+                case Cancellation cancellation -> cancellation.checkIn();
+                case NotRecognized ignored -> receivedAt.localDateTime().toLocalDate();
+            };
+        }
+
+        /**
+         * Dropped once the stay it is about has checked out (Ted, 2026-12-02), read at Anywhere on
+         * Earth as every stay's problem is. An email with no dates has no end: it stays until Ted
+         * deals with it.
+         */
+        @Override
+        public Instant relevantUntil() {
+            return switch (reading) {
+                case Confirmation confirmation -> confirmation.checkOut().atStartOfDay(ANYWHERE_ON_EARTH).toInstant();
+                case Cancellation cancellation -> cancellation.checkOut().atStartOfDay(ANYWHERE_ON_EARTH).toInstant();
+                case NotRecognized ignored -> Instant.MAX;
+            };
         }
     }
 }

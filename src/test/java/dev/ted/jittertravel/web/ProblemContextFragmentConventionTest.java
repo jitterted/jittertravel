@@ -64,7 +64,13 @@ class ProblemContextFragmentConventionTest {
             Map.entry("/ground-transfers/{id}/still-fine", "still-fine.html"),
             Map.entry("/clear-conflict", "clear-conflict.html"),
             // Reached from a "Home area" fix on a missing hotel or a gap with one home end.
-            Map.entry("/home-area/add", "home-area-add.html"));
+            Map.entry("/home-area/add", "home-area-add.html"),
+            // Reached from a hotel email waiting to be handled (D7): the row's own pages, and the
+            // list itself for the one action that is a button rather than a page.
+            Map.entry("/hotel-emails/{id}/link", "hotel-email-link.html"),
+            Map.entry("/hotel-emails/{id}/dismiss", "hotel-email-dismiss.html"),
+            Map.entry("/hotel-emails/{id}/choose", "hotel-email-choose.html"),
+            Map.entry("/hotel-emails", "hotel-emails.html"));
 
     private final TemplateSources templates = new TemplateSources();
 
@@ -121,11 +127,34 @@ class ProblemContextFragmentConventionTest {
         assertThat(paths).isNotEmpty();
         assertThat(paths).allSatisfy(path -> {
             Path template = TemplateSources.ROOT.resolve(TEMPLATE_FOR_PATH.get(path));
-            assertThat(formPostingTo(templates.read(template), path))
+            String form = ACTION_ELSEWHERE.containsKey(path)
+                    ? formWithAction(templates.read(template), ACTION_ELSEWHERE.get(path))
+                    : formPostingTo(templates.read(template), path);
+            assertThat(form)
                     .as("the form posting to %s must carry ?from= through the POST, or the action "
                         + "lands somewhere else", path)
                     .contains(LinkOriginFragmentConventionTest.FRAGMENT_REFERENCE);
         });
+    }
+
+    /**
+     * Fix targets whose action posts to another path, named by the {@code th:action} the form
+     * carries (D7): the choose page and the list both match a cancellation with a stay already
+     * marked as cancelled, a POST to {@code /match-cancelled} whose href the controller builds.
+     */
+    private static final Map<String, String> ACTION_ELSEWHERE = Map.of(
+            "/hotel-emails/{id}/choose", "${choice.href()}",
+            "/hotel-emails", "${action.href()}");
+
+    /** The one {@code <form>} in {@code template} whose {@code th:action} is exactly {@code action}. */
+    private static String formWithAction(String template, String action) {
+        Matcher form = Pattern.compile("<form\\b.*?</form>", Pattern.DOTALL).matcher(template);
+        while (form.find()) {
+            if (form.group().contains("th:action=\"" + action + "\"")) {
+                return form.group();
+            }
+        }
+        throw new AssertionError("no form's action is " + action);
     }
 
     /**
@@ -192,7 +221,8 @@ class ProblemContextFragmentConventionTest {
                         .replaceFirst("^/booked-hotels/[^/]+/cancel$", "/booked-hotels/{id}/cancel")
                         .replaceFirst("^/booked-trains/[^/]+/cancel$", "/booked-trains/{id}/cancel")
                         .replaceFirst("^/booked-flights/[^/]+/cancel$", "/booked-flights/{id}/cancel")
-                        .replaceFirst("^/ground-transfers/[^/]+/(cancel|change|still-fine)$", "/ground-transfers/{id}/$1"));
+                        .replaceFirst("^/ground-transfers/[^/]+/(cancel|change|still-fine)$", "/ground-transfers/{id}/$1")
+                        .replaceFirst("^/hotel-emails/[^/]+/(link|dismiss|choose)$", "/hotel-emails/{id}/$1"));
             }
         }
         return paths;
@@ -248,7 +278,15 @@ class ProblemContextFragmentConventionTest {
                                 zoned(LocalDateTime.of(2026, 11, 20, 18, 0), ZoneId.of("Europe/Berlin")),
                                 zoned(LocalDateTime.of(2026, 11, 20, 15, 0), ZoneId.of("Europe/Berlin")),
                                 EndpointMove.MOVED_THE_SAME_DAY)),
-                HotelEmailFixtures.westbrookCancelledByEmail());
+                HotelEmailFixtures.westbrookCancelledByEmail(),
+                // D7: every fix target a waiting email can have.
+                HotelEmailFixtures.westbrookConfirmationWaiting(),
+                HotelEmailFixtures.westbrookCancellationWaiting(
+                        new ScheduleProblem.EmailWaiting.OneBooked(HotelEmailFixtures.STAY)),
+                HotelEmailFixtures.westbrookCancellationWaiting(
+                        new ScheduleProblem.EmailWaiting.OneCancelled(HotelEmailFixtures.STAY)),
+                HotelEmailFixtures.westbrookCancellationWaiting(new ScheduleProblem.EmailWaiting.SeveralStays(2)),
+                HotelEmailFixtures.unrecognizedWaiting());
     }
 
     private static ScheduleProblem.OverlappingTravel overlap(TravelLeg first, TravelLeg second) {

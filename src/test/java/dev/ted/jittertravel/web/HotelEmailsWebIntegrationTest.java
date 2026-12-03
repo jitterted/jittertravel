@@ -342,7 +342,7 @@ class HotelEmailsWebIntegrationTest {
                           + "<a href=\"/booked-hotels?filter=all\">Fairfield Westbrook, 9 Dec – 11 Dec 2026</a> · 1 Dec, 12:10</div>")
                 .contains("<div class=\"hotel-email-outcome\"><span class=\"done\">Dismissed</span> · 1 Dec, 12:12</div>")
                 .as("Marked, so its title mutes")
-                .contains("<div class=\"hotel-email handled\">")
+                .contains("<div class=\"hotel-email handled\" id=\"email-" + HotelEmailFixtures.IHG_EMAIL.id() + "\">")
                 .doesNotContain("<div class=\"hotel-email-actions\">");
     }
 
@@ -525,6 +525,89 @@ class HotelEmailsWebIntegrationTest {
                 .hasStatusOk()
                 .bodyText()
                 .contains("<div class=\"error-banner\" role=\"alert\">This email has already been matched or dismissed.</div>");
+    }
+
+    /** Reached from the "waiting to be handled" problem (D7), the way out and the success both go back there. */
+    @Test
+    void reachedFromTheProblemTheMatchPageLeadsBackToScheduleProblems() {
+        given(projector.find(HotelEmailFixtures.IHG_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.ihgWaiting()));
+        given(projector.upcomingStays(any())).willReturn(List.of(HotelEmailFixtures.westbrook()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + IHG + "/link?from=problems-list"))
+                .bodyText()
+                .contains("<a href=\"/schedule-problems?view=list\">back to schedule problems</a>")
+                .contains("<input type=\"hidden\" name=\"from\" value=\"problems-list\"/>");
+        assertThat(mockMvc.post().uri("/hotel-emails/" + IHG + "/link").with(csrf())
+                .param("hotelBookingId", HotelEmailFixtures.STAY.id().toString())
+                .param("from", "problems-list"))
+                .hasRedirectedUrl("/schedule-problems?view=list");
+    }
+
+    @Test
+    void reachedFromTheProblemTheDismissPageLeadsBackToScheduleProblems() {
+        given(projector.find(HotelEmailFixtures.UNKNOWN_EMAIL)).willReturn(Optional.of(HotelEmailFixtures.unknownWaiting()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + UNKNOWN + "/dismiss?from=problems-calendar"))
+                .bodyText()
+                .contains("<a class=\"back-link\" href=\"/schedule-problems?view=calendar\">Back to schedule problems</a>")
+                .contains("<input type=\"hidden\" name=\"from\" value=\"problems-calendar\"/>");
+        assertThat(mockMvc.post().uri("/hotel-emails/" + UNKNOWN + "/dismiss").with(csrf())
+                .param("from", "problems-calendar"))
+                .hasRedirectedUrl("/schedule-problems?view=calendar");
+    }
+
+    @Test
+    void reachedFromTheProblemAOneClickMatchGoesBackButARefusalStaysOnTheList() {
+        given(projector.find(HotelEmailFixtures.CANCELLATION_EMAIL))
+                .willReturn(Optional.of(HotelEmailFixtures.marriottCancellationWaiting()));
+
+        assertThat(mockMvc.post().uri("/hotel-emails/" + CANCELLATION + "/match-cancelled?stay=" + STAY).with(csrf())
+                .param("from", "problems-list"))
+                .hasRedirectedUrl("/schedule-problems?view=list");
+
+        willThrow(new NotThisCancellationsStay("no")).given(hotelEmails).matchCancellation(any(), any(), any(), any());
+        assertThat(mockMvc.post().uri("/hotel-emails/" + CANCELLATION + "/match-cancelled?stay=" + STAY).with(csrf())
+                .param("from", "problems-list"))
+                .as("Hotel Emails is the only page that can say why")
+                .hasRedirectedUrl("/hotel-emails");
+    }
+
+    @Test
+    void reachedFromTheProblemTheChoosePageCarriesItsOriginOnToTheCancelPage() {
+        StayChoice other = new StayChoice(HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555")),
+                "Westbrook Harbor Inn", "Westbrook", "US", HotelEmailFixtures.westbrook().checkIn(),
+                HotelEmailFixtures.westbrook().checkOut(), HotelEmailFixtures.westbrook().checkOutAt(), true);
+        cancellationWaitingWith(new CancellationOffer(false, List.of(HotelEmailFixtures.westbrook(), other)));
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + CANCELLATION + "/choose?from=problems-list"))
+                .bodyText()
+                .contains("<a class=\"cancel-button\" href=\"/booked-hotels/" + STAY + "/cancel?email=" + CANCELLATION
+                          + "&amp;from=problems-list\">Match and Cancel this stay</a>")
+                .doesNotContain("&amp;day=")
+                .contains("<input type=\"hidden\" name=\"from\" value=\"problems-list\"/>")
+                .contains("<a href=\"/schedule-problems?view=list\">back to schedule problems</a>");
+    }
+
+    @Test
+    void reachedFromTheCalendarTheChoosePageCarriesTheDayOnToo() {
+        StayChoice other = new StayChoice(HotelBookingId.of(UUID.fromString("55555555-5555-5555-5555-555555555555")),
+                "Westbrook Harbor Inn", "Westbrook", "US", HotelEmailFixtures.westbrook().checkIn(),
+                HotelEmailFixtures.westbrook().checkOut(), HotelEmailFixtures.westbrook().checkOutAt(), true);
+        cancellationWaitingWith(new CancellationOffer(false, List.of(HotelEmailFixtures.westbrook(), other)));
+
+        assertThat(mockMvc.get().uri("/hotel-emails/" + CANCELLATION + "/choose?from=calendar&day=2026-12-09"))
+                .bodyText()
+                .contains("href=\"/booked-hotels/" + STAY + "/cancel?email=" + CANCELLATION
+                          + "&amp;from=calendar&amp;day=2026-12-09\"");
+    }
+
+    @Test
+    void theListMarksEachRowSoAFixCanOpenItThere() {
+        given(projector.waiting()).willReturn(List.of(HotelEmailFixtures.ihgWaiting()));
+
+        assertThat(mockMvc.get().uri("/hotel-emails"))
+                .bodyText()
+                .contains("<div class=\"hotel-email\" id=\"email-" + IHG + "\">");
     }
 
     @Test

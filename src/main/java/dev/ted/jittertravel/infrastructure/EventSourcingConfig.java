@@ -438,9 +438,11 @@ public class EventSourcingConfig {
     @Bean
     public ScheduleGapProjector scheduleGapProjector(ProjectorBootstrapper bootstrapper,
                                                      AirportCityResolver airportCityResolver,
-                                                     @Value("${jittertravel.home-cities:}") List<String> homeCityNames) {
+                                                     @Value("${jittertravel.home-cities:}") List<String> homeCityNames,
+                                                     @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone) {
         return bootstrapper.register(new ScheduleGapProjector(airportCityResolver,
-                                                              new HomeCities(homeCityNames)));
+                                                              new HomeCities(homeCityNames),
+                                                              ZoneId.of(homeZone)));
     }
 
     @Bean

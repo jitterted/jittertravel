@@ -69,6 +69,8 @@
 
     <h1>Which stay does this cancel?</h1>
 
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
     <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
 
     <p class="intro">These stays match the nights in the cancellation email, but don't match any of their confirmation numbers.</p>
@@ -81,12 +83,13 @@
             </div>
             <a th:unless="${choice.cancelled()}" class="cancel-button" th:href="${choice.href()}">Match and Cancel this stay</a>
             <form th:if="${choice.cancelled()}" method="post" th:action="${choice.href()}">
+                <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
                 <button type="submit" class="match-button">Match with this cancelled stay</button>
             </form>
         </div>
     </div>
 
-    <p class="after">Neither? Go <a href="/hotel-emails">back to Hotel Emails</a>.</p>
+    <p class="after">Neither? Go <a th:href="${wayBack.href()}" th:text="|back to ${wayBack.place()}|">back to Hotel Emails</a>.</p>
 
 </div>
 </body>

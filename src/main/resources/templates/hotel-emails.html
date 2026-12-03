@@ -103,6 +103,10 @@
     <th:block th:utext="${viewNav}"></th:block>
     <h1>Hotel Emails</h1>
 
+    <!--/* Reached from "Match with this cancelled stay" on Schedule Problems (D7): its row's button
+         is a click, not a page, so the fix opens the list at that row, with the banner above. */-->
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
     <div class="hotel-emails-done" role="status" th:unless="${#strings.isEmpty(done)}" th:text="${done}">Matched the IHG email with Fairfield Westbrook.</div>
 
     <div class="hotel-emails-toolbar">
@@ -116,7 +120,7 @@
     </th:block>
 
     <div class="hotel-email-list" th:unless="${#lists.isEmpty(rows)}">
-        <div class="hotel-email" th:each="row : ${rows}" th:classappend="${row.handled()} ? 'handled'">
+        <div class="hotel-email" th:each="row : ${rows}" th:id="|email-${row.card().bookingEmailId()}|" th:classappend="${row.handled()} ? 'handled'">
             <div class="hotel-email-main">
                 <div class="hotel-email-title"><span class="hotel-email-chip" th:classappend="${row.card().chipClass()}" th:text="${row.card().chip()}">Confirmation</span><th:block th:text="${row.card().title()}">Hotel name</th:block></div>
                 <div class="hotel-email-line" th:each="detail : ${row.card().details()}" th:text="${detail}">9 Dec – 11 Dec 2026</div>
@@ -127,7 +131,7 @@
                 <div class="hotel-email-line" th:if="${row.offersPrompt()}">No handler reads this sender yet. <a th:href="|${row.base()}/prompt|" class="hotel-email-prompt-link">Get the prompt to write one</a><form class="read-again" method="post" th:action="|${row.base()}/read-again|"><button type="submit">Read again</button></form></div>
                 <div class="hotel-email-outcome" th:if="${row.outcome()}"><span class="done" th:text="${row.outcome().done()}">Matched</span><th:block th:unless="${#strings.isEmpty(row.outcome().stay())}"> with <a th:unless="${#strings.isEmpty(row.outcome().stayHref())}" th:href="${row.outcome().stayHref()}" th:text="${row.outcome().stay()}">Fairfield Westbrook</a><th:block th:if="${#strings.isEmpty(row.outcome().stayHref())}" th:text="${row.outcome().stay()}">a stay</th:block></th:block> · <th:block th:text="${row.outcome().when()}">1 Dec, 12:10</th:block></div>
             </div>
-            <div class="hotel-email-actions" th:unless="${#lists.isEmpty(row.actions())}"><th:block th:each="action : ${row.actions()}"><span th:if="${action.held()}" class="held-slot" aria-hidden="true" th:text="${action.label()}">Record as new</span><form th:if="${!action.held() and action.post()}" class="row-action" method="post" th:action="${action.href()}"><button type="submit" th:text="${action.label()}">Match with this cancelled stay</button></form><a th:if="${!action.held() and !action.post() and #strings.isEmpty(action.context())}" th:href="${action.href()}" th:classappend="${action.danger()} ? 'danger'" th:text="${action.label()}">Dismiss</a><span th:if="${!action.held() and !#strings.isEmpty(action.context())}" class="explained-action"><span class="action-context" th:text="${action.context()}">2 stays have these nights</span><a th:href="${action.href()}" th:text="${action.label()}">Choose the matching stay</a></span></th:block></div>
+            <div class="hotel-email-actions" th:unless="${#lists.isEmpty(row.actions())}"><th:block th:each="action : ${row.actions()}"><span th:if="${action.held()}" class="held-slot" aria-hidden="true" th:text="${action.label()}">Record as new</span><form th:if="${!action.held() and action.post()}" class="row-action" method="post" th:action="${action.href()}"><th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block><button type="submit" th:text="${action.label()}">Match with this cancelled stay</button></form><a th:if="${!action.held() and !action.post() and #strings.isEmpty(action.context())}" th:href="${action.href()}" th:classappend="${action.danger()} ? 'danger'" th:text="${action.label()}">Dismiss</a><span th:if="${!action.held() and !#strings.isEmpty(action.context())}" class="explained-action"><span class="action-context" th:text="${action.context()}">2 stays have these nights</span><a th:href="${action.href()}" th:text="${action.label()}">Choose the matching stay</a></span></th:block></div>
             <div th:if="${#lists.isEmpty(row.actions())}"></div>
         </div>
     </div>

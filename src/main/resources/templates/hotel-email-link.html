@@ -65,6 +65,8 @@
 
     <h1>Match with which stay?</h1>
 
+    <div th:replace="~{fragments/problem-context :: problemContext}"></div>
+
     <div class="error-banner" role="alert" th:if="${error}" th:text="${error}">This email is no longer waiting.</div>
 
     <div th:replace="~{fragments/hotel-email-card :: card(${card})}"></div>
@@ -77,6 +79,8 @@
             </div>
             <form th:action="@{|/hotel-emails/${card.bookingEmailId()}/link|}" method="post">
                 <input type="hidden" name="hotelBookingId" th:value="${stay.hotelBookingId()}"/>
+                <!--/* A match made from the problem's fix link goes back to Schedule Problems (D7). */-->
+                <th:block th:replace="~{fragments/link-origin :: hiddenInputs}"></th:block>
                 <button type="submit" class="link-button">Match</button>
             </form>
         </div>
@@ -85,7 +89,7 @@
 
     <p class="after">Not here?
         <a th:href="@{/book-hotel(email=${card.bookingEmailId()})}">Record as new</a> instead, or go
-        <a href="/hotel-emails">back to Hotel Emails</a>.</p>
+        <a th:href="${wayBack.href()}" th:text="|back to ${wayBack.place()}|">back to Hotel Emails</a>.</p>
 
 </div>
 </body>

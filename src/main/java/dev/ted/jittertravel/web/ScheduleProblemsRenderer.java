@@ -99,6 +99,9 @@ public class ScheduleProblemsRenderer {
                docs/mockups/CancelledByEmailProblem.html): the amber of a duplicate stay, which is
                the same question, "which room am I still paying for?". */
             .cancelled-by-email-section { margin-bottom: 2rem; }
+            /* A hotel email waiting to be handled (D7, docs/mockups/UnhandledEmailProblem.html):
+               the same stay amber, beside the D8 section, both being about what a hotel emailed. */
+            .email-waiting-section { margin-bottom: 2rem; }
             """;
 
     public static String render(List<ScheduleProblem> problems) {
@@ -116,6 +119,7 @@ public class ScheduleProblemsRenderer {
         List<ScheduleProblem.DifferentCityConflict> cityConflicts = sections.cityConflicts();
         List<OutdatedTransferEndpoint> outdated = sections.outdated();
         List<ScheduleProblem.CancelledByEmail> cancelledByEmail = sections.cancelledByEmail();
+        List<ScheduleProblem.EmailWaiting> emailsWaiting = sections.emailsWaiting();
 
         return "<!DOCTYPE html>\n" + html(
                 Page.head("Schedule Problems", CSS + DisclosureMenu.CSS + KeptNote.CSS),
@@ -127,8 +131,8 @@ public class ScheduleProblemsRenderer {
                                 KeptNote.render(kept),
                                 problems.isEmpty()
                                         ? renderNoProblems()
-                                        : renderProblems(outdated, cancelledByEmail, travel, hotel, duplicates, overlaps,
-                                                         scheduling, cityConflicts)
+                                        : renderProblems(outdated, cancelledByEmail, emailsWaiting, travel, hotel,
+                                                         duplicates, overlaps, scheduling, cityConflicts)
                         ),
                         rawHtml("<script>" + DisclosureMenu.SCRIPT + "</script>")
                 )
@@ -142,6 +146,7 @@ public class ScheduleProblemsRenderer {
     private static DomContent renderProblems(
             List<OutdatedTransferEndpoint> outdated,
             List<ScheduleProblem.CancelledByEmail> cancelledByEmail,
+            List<ScheduleProblem.EmailWaiting> emailsWaiting,
             List<ScheduleProblem.MissingTravel> travel,
             List<ScheduleProblem.MissingHotel> hotel,
             List<ScheduleProblem.DuplicateHotel> duplicates,
@@ -158,6 +163,10 @@ public class ScheduleProblemsRenderer {
                 cancelledByEmail.isEmpty()
                         ? span()
                         : renderCancelledByEmailSection(cancelledByEmail),
+                // Beside it: the other thing a hotel emailed that the app has not been told (D7).
+                emailsWaiting.isEmpty()
+                        ? span()
+                        : renderEmailsWaitingSection(emailsWaiting),
                 div().withClass("problem-columns").with(
                         renderTravelColumn(travel),
                         renderHotelColumn(hotel)
@@ -314,6 +323,39 @@ public class ScheduleProblemsRenderer {
                         ))
                 )
         );
+    }
+
+    /**
+     * The decided wording of {@code docs/mockups/UnhandledEmailProblem.html} (Ted, 2026-12-02): the
+     * title names the email, the line under it its nights, when it arrived and, for a cancellation,
+     * the state of the stay it names. An email no handler read has no nights.
+     */
+    private static DomContent renderEmailsWaitingSection(List<ScheduleProblem.EmailWaiting> waiting) {
+        return div().withClass("email-waiting-section").with(
+                p("Hotel Emails Waiting to be Handled").withClass("column-heading column-heading--duplicate"),
+                div().withClass("problem-list").with(
+                        each(waiting, p -> div().withClass("problem-card problem-card--duplicate-hotel").with(
+                                div(ProblemBand.emailWaitingTitle(p)).withClass("problem-title"),
+                                div().withClass("problem-detail").with(emailWaitingDetail(p)),
+                                fixSlot(p)
+                        ))
+                )
+        );
+    }
+
+    /** "Wed, Dec 9 – Fri, Dec 11 · received Dec 1 · stay already marked as cancelled". */
+    private static DomContent emailWaitingDetail(ScheduleProblem.EmailWaiting waiting) {
+        String nights = switch (waiting.reading()) {
+            case ScheduleProblem.EmailWaiting.Confirmation read ->
+                    read.checkIn().format(DATE) + " – " + read.checkOut().format(DATE) + " · ";
+            case ScheduleProblem.EmailWaiting.Cancellation read ->
+                    read.checkIn().format(DATE) + " – " + read.checkOut().format(DATE) + " · ";
+            case ScheduleProblem.EmailWaiting.NotRecognized ignored -> "";
+        };
+        return span(
+                text(nights + "received "),
+                ZonedTimeTag.render(waiting.receivedAt(), "MMM d"),
+                text(ProblemBand.namedStayLine(waiting).map(line -> " · " + line).orElse("")));
     }
 
     /**
@@ -476,7 +518,8 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.SchedulingConflict> scheduling,
             List<ScheduleProblem.DifferentCityConflict> cityConflicts,
             List<OutdatedTransferEndpoint> outdated,
-            List<ScheduleProblem.CancelledByEmail> cancelledByEmail) {
+            List<ScheduleProblem.CancelledByEmail> cancelledByEmail,
+            List<ScheduleProblem.EmailWaiting> emailsWaiting) {
 
         static Sections of(List<ScheduleProblem> problems) {
             List<ScheduleProblem.MissingTravel> travel = new ArrayList<>();
@@ -487,6 +530,7 @@ public class ScheduleProblemsRenderer {
             List<ScheduleProblem.DifferentCityConflict> cityConflicts = new ArrayList<>();
             List<OutdatedTransferEndpoint> outdated = new ArrayList<>();
             List<ScheduleProblem.CancelledByEmail> cancelledByEmail = new ArrayList<>();
+            List<ScheduleProblem.EmailWaiting> emailsWaiting = new ArrayList<>();
             for (ScheduleProblem problem : problems) {
                 switch (problem) {
                     case ScheduleProblem.MissingTravel p -> travel.add(p);
@@ -497,11 +541,12 @@ public class ScheduleProblemsRenderer {
                     case ScheduleProblem.DifferentCityConflict p -> cityConflicts.add(p);
                     case OutdatedTransferEndpoint p -> outdated.add(p);
                     case ScheduleProblem.CancelledByEmail p -> cancelledByEmail.add(p);
+                    case ScheduleProblem.EmailWaiting p -> emailsWaiting.add(p);
                 }
             }
             return new Sections(List.copyOf(travel), List.copyOf(hotel), List.copyOf(duplicates),
                     List.copyOf(overlaps), List.copyOf(scheduling), List.copyOf(cityConflicts),
-                    List.copyOf(outdated), List.copyOf(cancelledByEmail));
+                    List.copyOf(outdated), List.copyOf(cancelledByEmail), List.copyOf(emailsWaiting));
         }
     }
 

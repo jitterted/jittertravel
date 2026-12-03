@@ -203,7 +203,8 @@ public class BookHotelController {
         }
 
         if (fromEmail.isPresent()) {
-            return linkEmailToNewStay(fromEmail.get(), request, redirectAttributes);
+            return linkEmailToNewStay(fromEmail.get(), request, LinkOrigin.returnTo(from, day, HotelEmailsController.PAGE),
+                    redirectAttributes);
         }
         return "redirect:" + LinkOrigin.returnTo(from, day, "/booked-hotels");
     }
@@ -213,8 +214,11 @@ public class BookHotelController {
      * the email's whole reason for being recorded, so asking again would be a second step that
      * could only be answered one way. The stay is already booked when this runs, so a link refused
      * now (the email accounted for in another tab) is said on the list rather than undoing it.
+     * <p>
+     * Success goes to {@code successHref}: Schedule Problems when the "waiting to be handled"
+     * problem's fix opened the form (D7), Hotel Emails otherwise.
      */
-    private String linkEmailToNewStay(HotelEmailView email, BookHotelRequest request,
+    private String linkEmailToNewStay(HotelEmailView email, BookHotelRequest request, String successHref,
                                       RedirectAttributes redirectAttributes) {
         String sender = HotelEmailCard.of(email, ZoneOffset.UTC).senderLabel();
         try {
@@ -222,6 +226,7 @@ public class BookHotelController {
                     HotelBookingId.of(UUID.fromString(request.hotelBookingId())), Instant.now(clock));
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
                     "Recorded " + request.hotelName() + " and matched the " + sender + " email with it.");
+            return "redirect:" + successHref;
         } catch (BookingEmailNotWaiting | HotelBookingNotFound | ReadOnlyModeException notLinked) {
             redirectAttributes.addFlashAttribute(HotelEmailsController.DONE,
                     "Recorded " + request.hotelName() + ". The " + sender

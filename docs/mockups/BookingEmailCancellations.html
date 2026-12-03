@@ -1,6 +1,6 @@
 <!-- Mockup for BookingEmailReconciliationPlan slice 2, D8: what a cancellation email's row on
      /hotel-emails offers, by the state of the stay it matches by confirmation number.
-     State 1 (stay still booked: Cancel this stay) decided 2026-12-02.
+     State 1 (stay still booked: "Cancel this matched stay") decided 2026-12-02.
      State 2 (stay already cancelled here: one-click Match with cancelled stay, option A) decided 2026-12-02.
      State 3 (no stay carries the number): option A, suggest the stay with the same nights, its link "Match and Cancel this stay" (Ted, 2026-12-02).
      Hotel names, numbers and dates are stand-ins, the same as the redacted test sample. -->
@@ -81,10 +81,10 @@ section { padding-top: 1.5rem; border-top: 1px solid var(--rule); }
         <div class="mail-line"><strong>Still booked here:</strong> Fairfield Westbrook, 9 Dec – 11 Dec</div>
         <div class="mail-line">via Marriott · received 2 Dec, 14:59</div>
       </div>
-      <div class="actions"><a class="red">Cancel this stay</a><span class="held">Record as new</span><a>Dismiss</a></div>
+      <div class="actions"><a class="red">Cancel this matched stay</a><span class="held">Record as new</span><a>Dismiss</a></div>
     </div>
   </div></div></div>
-  <p class="option-note">Cancel this stay opens the stay's Cancel page with the reason filled in; its red Cancel button cancels the stay and matches this email with it in one submit. The same problem shows on <code>/schedule-problems</code>. Red, because Cancel Hotel has no undo in the app.</p>
+  <p class="option-note">Cancel this matched stay opens the stay's Cancel page with the reason filled in; its red Cancel button cancels the stay and matches this email with it in one submit. The same problem shows on <code>/schedule-problems</code>. Red, because Cancel Hotel has no undo in the app.</p>
 </section>
 
 <section>

@@ -352,7 +352,8 @@ through the mechanism the feature exists to provide, each tested against a redac
      cancellation is matched with its stay **by confirmation number**, never by Ted's pick, which
      removes the Potsdam/Mannheim risk. While that stay is still booked, `/schedule-problems` shows
      "Cancelled by email but still booked here" and the email's row on `/hotel-emails` offers the
-     same **Cancel this stay** link. It opens the stay's Cancel page with the reason filled in
+     same **Cancel this matched stay** link (named 2026-12-02, Ted: the stay was matched by its
+     number, unlike state 3's suggested stay, whose link is "Match and Cancel this stay"). It opens the stay's Cancel page with the reason filled in
      ("Cancelled by email from Marriott"); the red Cancel button there cancels the stay and matches
      the email with it in one submit. Never cancelled automatically: Cancel Hotel has no in-app
      undo, and D15 keeps every write behind Ted's click.

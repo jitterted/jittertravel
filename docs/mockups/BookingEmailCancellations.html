@@ -1,0 +1,134 @@
+<!-- Mockup for BookingEmailReconciliationPlan slice 2, D8: what a cancellation email's row on
+     /hotel-emails offers, by the state of the stay it matches by confirmation number.
+     State 1 (stay still booked: Cancel this stay) decided 2026-12-02.
+     State 2 (stay already cancelled here: one-click Match with cancelled stay, option A) decided 2026-12-02.
+     State 3 (no stay carries the number): option A, suggest the stay with the same nights, its link "Match and Cancel this stay" (Ted, 2026-12-02).
+     Hotel names, numbers and dates are stand-ins, the same as the redacted test sample. -->
+<title>Hotel Email Cancellations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE a design review, one decision
+   IDEA the real /hotel-emails row at the iPad's 820px, one row per option
+   COLOUR mockup chrome neutral; the app previews keep the app's fixed light palette
+   TYPE Space Grotesk headings + Inter text; previews in the app's system font */
+:root {
+  --bg: #f5f6f9; --fg: #1b2130; --muted: #5a6376; --rule: #dce0e8; --panel: #ffffff;
+  --accent: #3b47c9; --rec: #1f7a4d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-bg: #ffffff; --app-text: #212529; --app-muted: #495057; --app-border: #dee2e6;
+  --app-header-bg: #f8f9fa; --app-accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #12151c; --fg: #e6e9f0; --muted: #a0a8b8; --rule: #2a303c; --panel: #1a1e27; --accent: #9aa3ff; --rec: #5fd09a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5;
+       padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 4rem; }
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 2.2rem; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+p { margin: 0; max-width: 72ch; }
+.intro, section { display: grid; gap: 0.8rem; }
+section { padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.muted { color: var(--muted); }
+.option { display: grid; gap: 0.5rem; }
+.option-note { font-size: 0.9rem; color: var(--muted); max-width: 72ch; }
+.rec { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rec); border: 1px solid var(--rec); border-radius: 4px; padding: 0 6px; }
+.decided { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--muted); border-radius: 4px; padding: 0 6px; }
+.frame { overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule); background: var(--app-bg); }
+.callout { padding: 0.8rem 1rem; border: 1px solid var(--rule); border-left: 4px solid #d97706; background: var(--panel); border-radius: 6px; display: grid; gap: 0.4rem; font-size: 0.93rem; }
+
+/* ---- The app row (light only, fixed), at the iPad portrait width ---- */
+.app { width: 820px; color: var(--app-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; padding: 14px 16px; }
+.list { border: 1px solid var(--app-border); border-radius: 8px; overflow: hidden; }
+.mail { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 4px 20px; padding: 14px 16px; border-bottom: 1px solid var(--app-border); }
+.mail:last-child { border-bottom: none; }
+.mail-main { display: grid; gap: 3px; min-width: 0; }
+.mail-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.mail-line { font-size: 0.88rem; color: var(--app-muted); }
+.mail-line strong { color: var(--app-text); font-weight: 600; }
+.chip { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #3730a3; }
+.actions { display: flex; gap: 0.9rem; align-items: baseline; font-size: 0.9rem; padding-top: 2px; }
+.actions a { color: var(--app-accent); text-decoration: none; white-space: nowrap; }
+.actions a.red { color: #b91c1c; }
+.held { visibility: hidden; white-space: nowrap; }
+.handled .mail-title, .handled .mail-line { color: var(--app-muted); }
+.outcome { font-size: 0.85rem; color: var(--app-muted); }
+.outcome .ok { color: #166534; font-weight: 600; }
+.ghost { outline: 2px dashed #c7cbd6; outline-offset: -2px; }
+.label { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 16px; background: var(--app-header-bg); border-bottom: 1px solid var(--app-border); }
+</style>
+
+<div class="wrap">
+<header class="intro">
+  <h1>Cancellation emails: what the row offers</h1>
+  <p>A cancellation email finds its stay <strong>by confirmation number</strong>, never by your pick (D8 in <code>docs/BookingEmailReconciliationPlan.md</code>). What its row on <code>/hotel-emails</code> offers depends on the state of that stay. There are three states, all decided 2026-12-02.</p>
+  <p class="muted">Each preview is one row at the iPad's 820px. The three action slots are the same as on every other row: <em>Match with stay · Record as new · Dismiss</em>. A slot a cancellation does not use is held empty, so Dismiss never moves.</p>
+</header>
+
+<section>
+  <h2>State 1 · The stay is still booked here <span class="decided">Decided</span></h2>
+  <div class="frame"><div class="app"><div class="list">
+    <div class="mail">
+      <div class="mail-main">
+        <div class="mail-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+        <div class="mail-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+        <div class="mail-line"><strong>Still booked here:</strong> Fairfield Westbrook, 9 Dec – 11 Dec</div>
+        <div class="mail-line">via Marriott · received 2 Dec, 14:59</div>
+      </div>
+      <div class="actions"><a class="red">Cancel this stay</a><span class="held">Record as new</span><a>Dismiss</a></div>
+    </div>
+  </div></div></div>
+  <p class="option-note">Cancel this stay opens the stay's Cancel page with the reason filled in; its red Cancel button cancels the stay and matches this email with it in one submit. The same problem shows on <code>/schedule-problems</code>. Red, because Cancel Hotel has no undo in the app.</p>
+</section>
+
+<section>
+  <h2>State 2 · You already cancelled the stay here <span class="decided">Decided</span></h2>
+  <div class="frame"><div class="app"><div class="list">
+    <div class="mail">
+      <div class="mail-main">
+        <div class="mail-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+        <div class="mail-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+        <div class="mail-line"><strong>Already cancelled here:</strong> Fairfield Westbrook, 9 Dec – 11 Dec</div>
+        <div class="mail-line">via Marriott · received 2 Dec, 14:59</div>
+      </div>
+      <div class="actions"><a>Match with cancelled stay</a><span class="held">Record</span><a>Dismiss</a></div>
+    </div>
+  </div></div></div>
+  <p class="option-note">One click matches at once, with no page in between. Rejected: matching automatically on arrival (breaks D15), and Dismiss only (the cancellation number never reaches the stay).</p>
+</section>
+
+<section>
+  <h2>State 3 · No stay here carries that number <span class="decided">Decided</span></h2>
+  <p>A stay carries a confirmation number only once its <em>confirmation email</em> has been matched with it. Every stay recorded by hand before hotel emails existed has none, so at first this is the <strong>common</strong> case.</p>
+  <div class="frame"><div class="app"><div class="list">
+    <div class="label">A stay booked here has exactly these nights and no confirmation number</div>
+    <div class="mail">
+      <div class="mail-main">
+        <div class="mail-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+        <div class="mail-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+        <div class="mail-line"><strong>Same nights, still booked here:</strong> Fairfield Westbrook, 9 Dec – 11 Dec</div>
+        <div class="mail-line">via Marriott · received 2 Dec, 14:59</div>
+      </div>
+      <div class="actions"><a class="red">Match and Cancel this stay</a><span class="held">Record as new</span><a>Dismiss</a></div>
+    </div>
+    <div class="label">Nothing has these nights</div>
+    <div class="mail">
+      <div class="mail-main">
+        <div class="mail-title"><span class="chip">Cancellation</span>Fairfield by Marriott Inn &amp; Suites Westbrook</div>
+        <div class="mail-line">9 Dec – 11 Dec 2026 · Confirmation 0X1234ABCD · Cancellation 0C5678WXYZ</div>
+        <div class="mail-line"><strong>No stay here</strong> has these nights or this confirmation number</div>
+        <div class="mail-line">via Marriott · received 2 Dec, 14:59</div>
+      </div>
+      <div class="actions"><span class="held">Match with stay</span><span class="held">Record as new</span><a>Dismiss</a></div>
+    </div>
+  </div></div></div>
+  <p class="option-note">The stay with exactly the same nights and no confirmation number is suggested (D15's suggestion by dates), and you confirm. Already cancelled, it gets state 2's <strong>Match with cancelled stay</strong>. Because the dates are a guess where the number was certain, the Cancel page shows the email's hotel name beside the stay's. A stay carrying a different number is never suggested. Two stays with the same nights: the row says so, and the link opens the Match page with only those two. Rejected: asking you to forward and match the confirmation first, and Dismiss only.</p>
+  <p class="option-note"><strong>Building note:</strong> these first-slot labels are longer than "Match with stay", so the slots need fixed widths to keep Dismiss in place; the action column in these previews is not yet wide enough.</p>
+</section>
+</div>

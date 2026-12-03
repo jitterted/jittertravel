@@ -356,6 +356,26 @@ through the mechanism the feature exists to provide, each tested against a redac
      ("Cancelled by email from Marriott"); the red Cancel button there cancels the stay and matches
      the email with it in one submit. Never cancelled automatically: Cancel Hotel has no in-app
      undo, and D15 keeps every write behind Ted's click.
+     **When that stay is already cancelled here** (Ted, 2026-12-02): the row offers **Match with
+     cancelled stay** in the first slot, blue, matching at once with no page in between. The stay
+     was found by its number, so there is no wrong stay to pick, and matching changes nothing in the
+     schedule. Its details page then shows the cancellation number. Rejected: matching
+     automatically on arrival (breaks D15, and needs a reactor writing to the log), and Dismiss
+     only (the number never reaches the stay). Mockup: `docs/mockups/BookingEmailCancellations.html`.
+     **When no stay carries the number** (Ted, 2026-12-02), which at first is the common case:
+     every stay recorded by hand whose confirmation email was never matched with it. The row
+     **suggests the stay with exactly the same nights** that has no confirmation number (D15's
+     suggestion by dates), and Ted confirms. Booked, it offers **Match and Cancel this stay**,
+     to the same Cancel page as above, which shows the email's hotel name beside the stay's so
+     the guess is checked before the red button. Already cancelled, it offers **Match with
+     cancelled stay**. A stay carrying a different number is never suggested. Two stays with the
+     same nights: the row says so and the link opens the Match page with only those two. None:
+     Dismiss only, the row saying no stay has these nights or this number. Rejected: asking Ted
+     to forward and match the confirmation first (most work at the worst moment), and Dismiss
+     only (a forgotten cancellation gets nothing pointing at it).
+     **Watch the slot widths when building:** the first slot's labels are longer than "Match with
+     stay", so Dismiss must be held in place by fixed slot widths, checked in a screenshot at
+     820px.
    - Still to decide, one at a time: when a waiting email becomes a D7 problem; whether a
      recognised one is also drawn on the problem calendar; whether a waiting email for a stay that
      is over stays a problem. Mockup: `docs/mockups/BookingEmailProblems.html`.

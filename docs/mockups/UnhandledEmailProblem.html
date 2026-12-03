@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  docs/BookingEmailReconciliationPlan.md D7: an email Ted has not yet matched, recorded as new or
+  dismissed, as a problem on /schedule-problems. Three decisions, one at a time (Ted, 2026-12-02).
+  Decision 1 of 3: when a waiting email becomes a problem. DECIDED (Ted, 2026-12-02): A, right away.
+  Decision 2 of 3: whether a readable one is also drawn on the problem calendar. DECIDED (Ted,
+  2026-12-02): A, yes, the band.
+  Decision 3 of 3: whether a waiting email for a stay already over stays a problem. DECIDED (Ted,
+  2026-12-02): A, dropped once checkout has passed.
+  Overlap with D8: a waiting cancellation that raises D8 raises no D7 problem (Ted, 2026-12-02: D8 wins).
+  Decision 4: the fixes. DECIDED (Ted, 2026-12-02): A, the row's own actions, one fix each; and no
+  "here" in the words ("already cancelled here" became "stay already marked as cancelled").
+  Decision 5: the card's title. DECIDED (Ted, 2026-12-02), in his own words: heading "Hotel Emails
+  Waiting to be Handled"; "{hotel} — confirmation from {sender}", "{hotel} — cancellation from
+  {sender}", "“{subject}” — not recognized from {sender}".
+  Stand-in data.
+  The card's own wording is a placeholder here and is not part of this decision.
+-->
+<head>
+<meta charset="UTF-8">
+<title>D7 · When does a waiting email become a problem?</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 2rem; color: #1f2937; max-width: 1600px; }
+  p { max-width: 75ch; }
+  .note { color: #555; font-size: 0.92rem; }
+  .scenario { background: #eef2ff; border-left: 4px solid #4f46e5; padding: 0.6rem 0.9rem; }
+  .cols { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+  .col { flex: 1 1 440px; border: 1px solid #ccc; border-radius: 6px; padding: 1rem 1.25rem; display: grid; gap: 0.6rem; align-content: start; }
+  .col.rec { border: 2px solid #16a34a; }
+  .rec-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #16a34a;
+             border: 1px solid #16a34a; border-radius: 4px; padding: 0 5px; margin-left: 0.4rem; }
+  h3 { margin: 0; }
+  .when { font-size: 0.8rem; font-weight: 700; color: #4b5563; margin-top: 0.4rem; }
+  .page { border: 1px solid #ddd; border-radius: 6px; padding: 0.7rem 0.9rem; background: #fff; }
+  .page h4 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .heading { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 0.4rem; color: #9a3412; }
+  .card { border-left: 4px solid #c2410c; background: #ffedd5; border-radius: 0 6px 6px 0; padding: 0.5rem 0.8rem; }
+  .title { font-weight: 600; font-size: 0.88rem; }
+  .detail { font-size: 0.8rem; color: #374151; margin-top: 0.1rem; }
+  .fix { display: inline-block; margin-top: 0.35rem; font-size: 0.76rem; font-weight: 600; background: rgba(255,255,255,.75);
+         border: 1px solid rgba(0,0,0,.15); border-radius: 5px; padding: 0.1rem 0.45rem; margin-right: 0.3rem; }
+  .empty { font-size: 0.85rem; color: #6b7280; font-style: italic; }
+  .decided { background: #dcfce7; border-left: 4px solid #16a34a; padding: 0.5rem 0.8rem; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid #ccc; background: #fff; }
+  .day { border-right: 1px solid #eee; padding: 4px 6px; font-weight: 600; font-size: 0.85rem; color: #555; }
+  .band { grid-column: 4 / span 2; margin: 4px 3px; padding: 3px 6px; border-left: 4px solid #c2410c;
+          background: #fef3c7; border-radius: 5px; color: #7c2d12; }
+  .band .t { font-weight: 600; font-size: 0.82rem; }
+  .band .d { font-size: 0.75rem; }
+  .band .c { display: inline-block; font-size: 0.68rem; font-weight: 700; background: rgba(255,255,255,.85);
+             border: 1px solid rgba(0,0,0,.2); border-radius: 4px; padding: 0 4px; margin: 2px 3px 0 0; }
+  .band.empty-band { background: none; border-left: 0; color: #9ca3af; font-size: 0.78rem; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>D7 · Decision 5: the card's title (decided: like A, in Ted's words)</h1>
+<p class="decided"><b>Decided 2026-12-02 (Ted):</b> decisions 1–4 below, and no "here" in any of the words. The title, in
+  Ted's words, which replace all three options:</p>
+<div class="page" style="max-width:640px">
+  <h4>Schedule Problems</h4>
+  <p class="heading">Hotel Emails Waiting to be Handled</p>
+  <div class="card"><div class="title">Fairfield Westbrook — confirmation from Marriott</div>
+    <div class="detail">Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div></div>
+  <div class="card" style="margin-top:0.5rem"><div class="title">Motel One Altstadt — cancellation from Motel One</div>
+    <div class="detail">Mon, Dec 14 – Wed, Dec 16 · received Dec 2 · stay already marked as cancelled</div></div>
+  <div class="card" style="margin-top:0.5rem"><div class="title">“Your reservation has been cancelled” — not recognized from IHG</div>
+    <div class="detail">received Dec 2</div></div>
+</div>
+<p class="note">The options as they were offered:</p>
+<p class="scenario">Three waiting emails: the Fairfield Westbrook confirmation; the Motel One cancellation for a stay
+  already marked as cancelled; and an IHG email no handler could read, subject "Your reservation has been cancelled".
+  Only the title changes between columns. The lines under it and the fixes are the same in each.</p>
+<div class="cols">
+  <div class="col rec">
+    <h3>A · "… waiting", the Hotel Emails word<span class="rec-tag">Recommended</span></h3>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails Waiting</p>
+      <div class="card"><div class="title">Fairfield Westbrook — Marriott confirmation waiting</div>
+        <div class="detail">Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">Motel One Altstadt — Motel One cancellation waiting</div>
+        <div class="detail">Mon, Dec 14 – Wed, Dec 16 · received Dec 2 · stay already marked as cancelled</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">“Your reservation has been cancelled” — IHG email waiting, not recognized</div>
+        <div class="detail">received Dec 2 · no dates read</div></div>
+    </div>
+    <p class="note">The same word as the Waiting filter on Hotel Emails, so the two pages name the state the same way.
+      It says what's true without guessing why: the stay may be missing from the app, or there and just not matched.</p>
+  </div>
+  <div class="col">
+    <h3>B · "… not accounted for", the plan's words</h3>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card"><div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">Motel One Altstadt — Motel One email not accounted for</div>
+        <div class="detail">Cancellation for Mon, Dec 14 – Wed, Dec 16 · received Dec 2 · stay already marked as cancelled</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">“Your reservation has been cancelled” — IHG email not accounted for</div>
+        <div class="detail">Not recognized · received Dec 2</div></div>
+    </div>
+    <p class="note">Says it's a problem more strongly than "waiting". But it's a phrase no other page uses, and the kind of
+      email moves down to the second line.</p>
+  </div>
+  <div class="col">
+    <h3>C · Says what's missing, per kind</h3>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card"><div class="title">Fairfield Westbrook — confirmed by email, not matched with a stay</div>
+        <div class="detail">Wed, Dec 9 – Fri, Dec 11 · Marriott email received Dec 1</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">Motel One Altstadt — cancelled by email, not matched with the stay</div>
+        <div class="detail">Mon, Dec 14 – Wed, Dec 16 · Motel One email received Dec 2 · stay already marked as cancelled</div></div>
+      <div class="card" style="margin-top:0.5rem"><div class="title">“Your reservation has been cancelled” — IHG email not recognized</div>
+        <div class="detail">received Dec 2</div></div>
+    </div>
+    <p class="note">Reads like the D8 card ("cancelled by email, still booked"). But "not matched" names one fix when
+      Record as new and Dismiss clear it just as well, and the third card reads differently from the first two.</p>
+  </div>
+</div>
+<hr style="margin:2.5rem 0">
+<h2>Decision 4: the problem's fixes (decided: A)</h2>
+<p class="decided"><b>Decided 2026-12-02 (Ted):</b> decisions 1–3 below. Also: a waiting cancellation that already raises
+  the D8 "cancelled by email, still booked" problem raises no D7 problem as well. D8 wins, so the email shows once.</p>
+<p class="scenario">Two waiting emails. <b>1</b>: the Fairfield Westbrook confirmation, Dec 9–11, stay not entered yet.
+  <b>2</b>: a Motel One cancellation for Dec 14–16, a stay you had already cancelled in the app. Only the match is
+  missing. The card wording is still a placeholder.</p>
+<div class="cols">
+  <div class="col rec">
+    <h3>A · The row's own actions, one fix each<span class="rec-tag">Recommended</span></h3>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div>
+        <span class="fix">Match with stay &rarr;</span><span class="fix">Record as new &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+      <div class="card" style="margin-top:0.5rem">
+        <div class="title">Motel One Altstadt — Motel One email not accounted for</div>
+        <div class="detail">Cancellation for Mon, Dec 14 – Wed, Dec 16 · received Dec 2 · stay already marked as cancelled</div>
+        <span class="fix">Match with this cancelled stay &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <div class="week">
+      <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+      <div class="day">10</div><div class="day">11</div><div class="day">12</div>
+      <div class="band">
+        <div class="t">Email not accounted for — Fairfield Westbrook</div>
+        <div class="d">Marriott confirmation · received Dec 1</div>
+        <span class="c">Match with stay &rarr;</span><span class="c">Record as new &rarr;</span><span class="c">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <p class="note">The same words the Hotel Emails row uses, so each fix is one click from the page that does it, as
+      every other problem's fix is: Record as new opens Book Hotel already filled in from the email. Each page shows
+      the problem banner and, once done, returns to Schedule Problems, as the D8 Cancel page now does. That's four
+      pages to wire up (match, dismiss, choose, Book Hotel from an email); Cancel is already done.</p>
+    <p class="note"><b>The one exception:</b> "Match with this cancelled stay" is a one-click button on the row, not a
+      page, so its fix opens Hotel Emails scrolled to that row, where the button is.</p>
+  </div>
+  <div class="col">
+    <h3>B · One fix: open it on Hotel Emails</h3>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div>
+        <span class="fix">Deal with it on Hotel Emails &rarr;</span>
+      </div>
+      <div class="card" style="margin-top:0.5rem">
+        <div class="title">Motel One Altstadt — Motel One email not accounted for</div>
+        <div class="detail">Cancellation for Mon, Dec 14 – Wed, Dec 16 · received Dec 2 · stay already marked as cancelled</div>
+        <span class="fix">Deal with it on Hotel Emails &rarr;</span>
+      </div>
+    </div>
+    <div class="week">
+      <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+      <div class="day">10</div><div class="day">11</div><div class="day">12</div>
+      <div class="band">
+        <div class="t">Email not accounted for — Fairfield Westbrook</div>
+        <div class="d">Marriott confirmation · received Dec 1</div>
+        <span class="c">Deal with it on Hotel Emails &rarr;</span>
+      </div>
+    </div>
+    <p class="note">One link for every email, to the list scrolled to its row, with the banner on top. Much less to build,
+      and the row there is the one place that decides what an email offers. But every fix is two clicks, and once
+      you're done you're on Hotel Emails rather than back on Schedule Problems.</p>
+  </div>
+</div>
+<hr style="margin:2.5rem 0">
+<h2>Decision 3 of 3: a waiting email for a stay that's already over (decided: A)</h2>
+<p class="decided"><b>Decided 2026-12-02 (Ted):</b> this one, A, dropped after checkout; decision 1, A, right away;
+  decision 2, A, the band. The card's wording and fixes are still placeholders.</p>
+<p class="scenario">Wed Dec 2. Backfilling (D9 in the plan), you forward a Marriott confirmation for Fairfield Westbrook,
+  Oct 14–16. That stay never made it into the app, and it's over. The email waits on Hotel Emails either way.</p>
+<div class="cols">
+  <div class="col rec">
+    <h3>A · Dropped once checkout has passed<span class="rec-tag">Recommended</span></h3>
+    <div class="page"><h4>Schedule Problems</h4><p class="empty">Nothing about the October email.</p></div>
+    <div class="page"><h4>Hotel Emails</h4>
+      <div class="card" style="border-left-color:#4f46e5;background:#eef2ff">
+        <div class="title">Fairfield Westbrook · Marriott confirmation</div>
+        <div class="detail">Oct 14 – 16 · received Dec 2 · waiting</div>
+        <span class="fix">Match with stay</span><span class="fix">Record as new</span><span class="fix">Dismiss</span>
+      </div>
+    </div>
+    <p class="note">The same rule the D8 problem and every other problem follow: a problem is about a schedule still to
+      come. A stay that's over can't go wrong anymore, and the email is still on Hotel Emails whenever you want to tidy
+      it up. A Not recognized email has no checkout, so it stays a problem until you deal with it.</p>
+  </div>
+  <div class="col">
+    <h3>B · Stays a problem until you deal with it</h3>
+    <div class="page"><h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Oct 14 – Fri, Oct 16 · received Dec 2</div>
+        <span class="fix">Match with stay &rarr;</span><span class="fix">Record as new &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <p class="note">Nothing slips through: every email is dealt with in the end. But it's the only problem about the past,
+      and it sits on the Calendar view's weeks you've already lived, so a backfill could fill the page with history.</p>
+  </div>
+</div>
+<hr style="margin:2.5rem 0">
+<h2>Decision 2 of 3: on the problem calendar too? (decided: A)</h2>
+<p class="scenario">The same Fairfield Westbrook confirmation, Dec 9–11, waiting, with the stay not yet entered.
+  This only applies to an email the app could read, because that's where the dates come from. A <b>Not recognized</b>
+  email has no dates, so it's in the list only, whichever you pick.</p>
+<div class="cols">
+  <div class="col rec">
+    <h3>A · Yes, a band over the email's nights<span class="rec-tag">Recommended</span></h3>
+    <div class="week">
+      <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+      <div class="day">10</div><div class="day">11</div><div class="day">12</div>
+      <div class="band">
+        <div class="t">Email not accounted for — Fairfield Westbrook</div>
+        <div class="d">Marriott confirmation · received Dec 1</div>
+        <span class="c">Match with stay &rarr;</span><span class="c">Record as new &rarr;</span><span class="c">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <p class="note">In the hotel lane, over the nights the email says a hotel holds. The calendar is where you look at
+      a trip's nights, and that's where "a hotel thinks you're staying here" belongs. The D8 cancellation problem
+      already draws a band the same way. Three fixes become three chips, wrapping inside the band, as any band with
+      three fixes does.</p>
+  </div>
+  <div class="col">
+    <h3>B · No, the list only</h3>
+    <div class="week">
+      <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+      <div class="day">10</div><div class="day">11</div><div class="day">12</div>
+      <div class="band empty-band">(nothing drawn for the email)</div>
+    </div>
+    <p class="note">The calendar view stays about the schedule, and the email shows only in the List view. Simpler, but
+      the Calendar view would then say nothing's wrong on Dec 9–10 when a hotel holds a stay the app doesn't know.</p>
+  </div>
+</div>
+<hr style="margin:2.5rem 0">
+<h2>Decision 1 of 3: when does a waiting email become a problem? (decided: A)</h2>
+<p class="scenario"><b>The same email in every column.</b> Tue Dec 1, 10:02: you book Fairfield Westbrook for Dec 9–11 on
+  Marriott's site. Gmail forwards the confirmation, and it lands on Hotel Emails as a readable confirmation, waiting.
+  You haven't entered the stay in the app yet. Each column shows Schedule Problems at two moments.</p>
+<p class="note">A <b>Not recognized</b> email (no handler for that sender yet) follows the same rule. It has no dates, so
+  option C can only ever give it the 24-hour wait. The card's wording is a placeholder and isn't part of this decision.</p>
+
+<div class="cols">
+  <div class="col rec">
+    <h3>A · Right away<span class="rec-tag">Recommended</span></h3>
+    <div class="when">Tue Dec 1, 10:15</div>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div>
+        <span class="fix">Match with stay &rarr;</span><span class="fix">Record as new &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <div class="when">Wed Dec 2, 10:15</div>
+    <div class="page"><h4>Schedule Problems</h4><p class="empty">The same card, until you deal with it.</p></div>
+    <p class="note">It's the truth from the moment the email lands: the hotel holds a stay the app doesn't. It's also the
+      simplest rule: no clock in the decision, and no "why isn't it showing yet?". The cost is a card that's there for the
+      few minutes between booking and entering the stay. The wait belongs to the reminder <i>email</i> (O9 in the plan),
+      which is the thing that interrupts you.</p>
+  </div>
+
+  <div class="col">
+    <h3>B · After 24 hours</h3>
+    <div class="when">Tue Dec 1, 10:15</div>
+    <div class="page"><h4>Schedule Problems</h4><p class="empty">Nothing about the email yet.</p></div>
+    <div class="when">Wed Dec 2, 10:15</div>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div>
+        <span class="fix">Match with stay &rarr;</span><span class="fix">Record as new &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <p class="note">No card while you're still busy booking. But an email that arrives the evening before a stay
+      isn't a problem until you're already there, and the page disagrees with Hotel Emails for a day.</p>
+  </div>
+
+  <div class="col">
+    <h3>C · Right away if the stay is within 7 days, otherwise after 24 hours</h3>
+    <div class="when">Tue Dec 1, 10:15 (check-in is 8 days away)</div>
+    <div class="page"><h4>Schedule Problems</h4><p class="empty">Nothing about the email yet.</p></div>
+    <div class="when">Wed Dec 2, 10:15</div>
+    <div class="page">
+      <h4>Schedule Problems</h4>
+      <p class="heading">Hotel Emails</p>
+      <div class="card">
+        <div class="title">Fairfield Westbrook — Marriott email not accounted for</div>
+        <div class="detail">Confirmation for Wed, Dec 9 – Fri, Dec 11 · received Dec 1</div>
+        <span class="fix">Match with stay &rarr;</span><span class="fix">Record as new &rarr;</span><span class="fix">Dismiss &rarr;</span>
+      </div>
+    </div>
+    <p class="note">Urgent emails show at once, everything else waits. It's two rules plus a 7-day threshold to pick,
+      and a Not recognized email always waits, even when it's for tomorrow.</p>
+  </div>
+</div>
+</body>
+</html>

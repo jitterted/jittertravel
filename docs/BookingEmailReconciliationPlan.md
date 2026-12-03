@@ -30,7 +30,7 @@ The source of truth is the provider's email, so the app compares itself against 
 
 ### D1 — Reconcile, don't parse
 
-The app never reads a booking out of an email. It recognises that an email *is* a booking or
+The app never reads a booking out of an email. It recognizes that an email *is* a booking or
 cancellation (sender and subject), and lists it until Ted accounts for it. Parsing hotel email means
 one parser per provider (Booking.com, Expedia, every chain, every agency); the flight paste handles
 United alone (`UnitedItineraryParser`), and there is no LLM in app code.
@@ -125,25 +125,25 @@ raise**: a hotel expects Ted within days and the app does not know it. That is h
 found, by luck; this makes it a problem plus D7's email. Extends D3, which named bookings and
 cancellations. Not every hotel sends one, so it is a last net, never the main one.
 
-### D11 — A recognised sender's email is read in full (2026-11-24)
+### D11 — A recognized sender's email is read in full (2026-11-24)
 
 Ted, after D6: each sender's handler gathers **as much as the email carries** — hotel name and
 address, check-in and check-out dates, confirmation number, and whatever else that sender's
 template states, from confirmations, cancellations and pre-arrival emails alike. **This replaces
-D1's "reconcile, don't parse" for recognised senders** and makes D6's address reader one field of a
+D1's "reconcile, don't parse" for recognized senders** and makes D6's address reader one field of a
 fuller handler. Reconciliation stays the point: an email is still listed until it is accounted for
-(D4), and an unrecognised one is still listed, with "not recognised" in place of the fields.
+(D4), and an unrecognized one is still listed, with "not recognized" in place of the fields.
 
-### D12 — An unrecognised email becomes a to-do with a ready-to-paste Claude prompt (2026-11-24)
+### D12 — An unrecognized email becomes a to-do with a ready-to-paste Claude prompt (2026-11-24)
 
 Ted forwards a booking email from a sender no handler knows (or one whose handler no longer reads
 it); the app lists it as usual **and** adds an owner-only to-do item holding a prompt Ted copies into
 Claude Code to write the handler. The handler then ships as ordinary code with ordinary tests. This
 is not an LLM in app code: the app only assembles text, and Ted runs the prompt himself.
 
-### D13 — An unrecognised email's source is kept outside the event log, and deleted later (2026-11-24)
+### D13 — An unrecognized email's source is kept outside the event log, and deleted later (2026-11-24)
 
-Amends D6 ("the body is discarded") for unrecognised emails only. The full source sits in its own
+Amends D6 ("the body is discarded") for unrecognized emails only. The full source sits in its own
 table, not in `event_log`, until a handler reads it or Ted dismisses the email; then it is deleted.
 The event log records that the email arrived and what was done with it, never its text, so no
 booking email lives on in the log or a backup. Accepted cost: the table is not in backups, so a
@@ -173,7 +173,7 @@ as email text. The confirmation number is a booking reference and so on the reda
 it reaches `PublicCalendarProjector`. To settle in design: the exact matching rule behind a
 suggestion, and what the list shows when two stays match.
 
-### D16 — Dismiss deletes an unrecognised email's source at once, with a plain button (2026-11-24)
+### D16 — Dismiss deletes an unrecognized email's source at once, with a plain button (2026-11-24)
 
 **Not destructive, and not an exception to CLAUDE.md's rule** (Ted, 2026-11-24): deleting stored
 data is destructive only when it deletes the **source of truth**. The stored text is a copy of an
@@ -184,7 +184,7 @@ that the email was received and dismissed stays in the event log either way.
 Download JSON (`RecentDeliveries`). Once an email is dealt with, nothing needs its template, and
 holding Ted's name and reservation links longer buys nothing. Both happen in `HotelEmails`, beside
 deleting the stored text, so every path that matches an email (Record as new, and later D8's) does
-it too. Read again does not: a recognised email still waits.
+it too. Read again does not: a recognized email still waits.
 
 ### D17 — The senders (O6, Ted 2026-11-24)
 
@@ -207,7 +207,7 @@ What the list implies:
 ## Slices
 
 **Handlers are not written up front** (agreed, Ted 2026-11-24). Slice 1 builds the pipeline with **no handlers at all**: every
-email is unrecognised, so backfilling (D9) turns each sender's first email into a D12 to-do with its
+email is unrecognized, so backfilling (D9) turns each sender's first email into a D12 to-do with its
 prompt. The ten senders above, and the ones Ted cannot recall, then arrive one handler at a time
 through the mechanism the feature exists to provide, each tested against a redacted real email
 (D14). Writing them first would mean writing them from guesses about templates.
@@ -291,13 +291,13 @@ through the mechanism the feature exists to provide, each tested against a redac
    (both booked on ihg.com / marriott.com directly, so no booking-site template). The no-handlers
    rule existed to avoid writing from guessed templates; with real emails in hand, two working
    handlers shape the handler interface instead of the D12 prompt guessing it. Every other sender
-   still arrives unrecognised and gets the to-do. **Record new is prefilled from what a handler
+   still arrives unrecognized and gets the to-do. **Record new is prefilled from what a handler
    read; there is no suggestion yet** — Link is Ted's own pick of a stay, so O8's matching rule is
    not needed for this slice and stays open for slice 4.
    **UI approved 2026-12-01** (`docs/mockups/BookingEmailList.html`, all recommended options): its
    own OWNER-only page `/hotel-emails` with a nav card showing the waiting count (D1); Link /
    Record new / Dismiss as three links, Dismiss opening a one-button page (D2); Link lists upcoming
-   stays by check-in date with no grouping by the email's nights (D3); an unrecognised row's prompt
+   stays by check-in date with no grouping by the email's nights (D3); an unrecognized row's prompt
    is reached from its sub-line, on its own page with a Copy button (D4). **Record new puts the
    email's address, as one string, into the existing address-paste box** (`fragments/address-paste`)
    and Ted presses Parse (Ted, 2026-12-01). That answers O11 for this slice without a Nominatim
@@ -307,7 +307,7 @@ through the mechanism the feature exists to provide, each tested against a redac
    **Built 2026-12-01.** Events, each with a golden sample: `BookingEmailReceived` (original
    sender, subject and `Message-ID`, `receivedAt`), `HotelConfirmationRead` (what a handler read,
    wall-clock dates and times as the email wrote them, address as one string; a separate event so
-   a handler written later can read an email that arrived unrecognised), `BookingEmailLinked`
+   a handler written later can read an email that arrived unrecognized), `BookingEmailLinked`
    (`linkedAt`) and `BookingEmailDismissed` (`dismissedAt`). A second delivery of the same original
    `Message-ID` records nothing and is not a refusal. The staging table is `booking_email_source`
    (text and HTML bodies), emptied by the Danger Zone truncate with the event log; linking or
@@ -335,7 +335,7 @@ through the mechanism the feature exists to provide, each tested against a redac
      (`BookingEmailLinked` is stored, so renaming it is a migration and not worth one).
      **Built 2026-12-02.**
    - **D8 needs a cancellation handler first, built from a real email.** No handler reads a
-     cancellation today, so one would arrive Not recognised. Ted is cancelling a Marriott stay;
+     cancellation today, so one would arrive Not recognized. Ted is cancelling a Marriott stay;
      its cancellation email is the sample. A cancellation is its own event beside
      `HotelConfirmationRead` (name to settle when the email is seen), carrying the confirmation
      number.
@@ -350,13 +350,13 @@ through the mechanism the feature exists to provide, each tested against a redac
      D8 is built, offers **Dismiss** alone (the other two slots held so Dismiss does not move): it
      cannot be matched by a pick or recorded as new, and the Match page and `/book-hotel?email=`
      refuse one.
-   - **Read again.** A Not recognised email's stored text (D13) is re-read by today's handlers
+   - **Read again.** A Not recognized email's stored text (D13) is re-read by today's handlers
      when Ted clicks **Read again** on its row (on the sub-line beside "Get the prompt", so the row
-     keeps three actions). Recognised, it gains its reading; still not, nothing is recorded. Not
+     keeps three actions). Recognized, it gains its reading; still not, nothing is recorded. Not
      automatic at boot: that would write to the log during startup for little gain.
      **Built 2026-12-02**, a small solid button posting to `/hotel-emails/{id}/read-again`
      (`ReadBookingEmailAgainCommand`). It records the same `HotelConfirmationRead` or
-     `HotelCancellationRead` that arrival would have, deletes the stored text once recognised, and
+     `HotelCancellationRead` that arrival would have, deletes the stored text once recognized, and
      refuses an email already read, matched or dismissed. The email is rebuilt from the stored
      text plus the sender, subject and `Message-ID` on `BookingEmailReceived`, so a hand forward is
      found inside its forwarded block as on arrival. To make the list hold a form, `/hotel-emails`
@@ -442,9 +442,23 @@ through the mechanism the feature exists to provide, each tested against a redac
      List/Calendar toggle got room below it (Ted: the first heading read as its caption), and a
      one-fix calendar band now wraps its chip below the words, as a band of two or three chips
      already did. A long chip had squeezed the title to a letter per line.
-   - Still to decide, one at a time: when a waiting email becomes a D7 problem; whether a
-     recognised one is also drawn on the problem calendar; whether a waiting email for a stay that
-     is over stays a problem. Mockup: `docs/mockups/BookingEmailProblems.html`.
+   - **The D7 problem, decided 2026-12-02 (Ted)**, mockup `docs/mockups/UnhandledEmailProblem.html`:
+     a waiting email is a problem **right away**, not after a delay (the delay belongs to the
+     reminder email, O9); one the app could read is **also drawn as a band** on the problem calendar
+     over the nights it names, in the hotel lane, as D8's is (a Not recognized email has no dates
+     and is in the list only); and it is **dropped once its checkout has passed**, as every problem
+     is, while staying on Hotel Emails (a Not recognized email has no checkout, so it stays a
+     problem until dealt with). **D8 wins**: a waiting cancellation that raises the D8 problem raises
+     no D7 problem too, so an email shows once. **Its fixes are the row's own actions**, one each,
+     in the row's words (Match with stay, Record as new, Dismiss; for a cancellation, its first
+     slot), each page showing the problem banner and returning to Schedule Problems once done; the
+     one-click "Match with this cancelled stay" has no page, so its fix opens Hotel Emails at that
+     row. **No "here"** in the words: "stay already marked as cancelled", never "already cancelled
+     here". **The card's title, in Ted's words**: under the heading **Hotel Emails Waiting to be
+     Handled**, "Fairfield Westbrook — confirmation from Marriott", "Motel One Altstadt —
+     cancellation from Motel One", and for an email no handler read, "“Your reservation has been
+     cancelled” — not recognized from IHG". The nights, the received day and, for a cancellation,
+     the state of the stay it names go on the line beneath.
 3. The reminder email to Ted (D7), its wording approved first.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
    with the first one.

@@ -22,7 +22,7 @@ import dev.ted.jittertravel.domain.TalkWithdrawn;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EventStore;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -117,8 +117,8 @@ class NotifyFamilyConferenceTest {
         return service().notifyOfConference(UUID.randomUUID(), socrates, NOW);
     }
 
-    private FamilyMessage sent() {
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+    private EmailMessage sent() {
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo).send(sent.capture());
         return sent.getValue();
     }
@@ -318,7 +318,7 @@ class NotifyFamilyConferenceTest {
                 .isEqualTo(NotifyFamily.Outcome.SENT);
         verify(persister).saveCommand(commandId,
                 new NotifyFamilyCommand(subject, NotifiedFact.CONFERENCE_NOT_GOING, NOW));
-        FamilyMessage message = sent();
+        EmailMessage message = sent();
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) Ted is no longer going to SoCraTes 2026");
         assertThat(message.textContent())
@@ -335,7 +335,7 @@ class NotifyFamilyConferenceTest {
 
         notifyOfConference();
 
-        FamilyMessage message = sent();
+        EmailMessage message = sent();
         assertThat(message.textContent())
                 .doesNotContain("flooded");
         assertThat(message.subject())
@@ -349,7 +349,7 @@ class NotifyFamilyConferenceTest {
 
         notifyOfConference();
 
-        FamilyMessage message = sent();
+        EmailMessage message = sent();
         assertThat(message.textContent())
                 .contains("Hi, JitterTravel here. The organizers canceled the conference below, so Ted is no longer going, and he wanted to let you know.")
                 .doesNotContain("sponsors")

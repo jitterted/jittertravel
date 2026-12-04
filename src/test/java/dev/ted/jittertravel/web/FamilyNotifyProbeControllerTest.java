@@ -4,7 +4,7 @@ import dev.ted.jittertravel.application.BackupService;
 import dev.ted.jittertravel.application.BackupSource;
 import dev.ted.jittertravel.application.LegacyEventMigration;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Tag;
@@ -148,7 +148,7 @@ class FamilyNotifyProbeControllerTest {
                 .hasStatus3xxRedirection()
                 .hasRedirectedUrl("/admin/settings");
 
-        verify(brevo).send(argThat((FamilyMessage message) ->
+        verify(brevo).send(argThat((EmailMessage message) ->
                 message.subject().equals("JitterTravel test email")
                 && message.textContent().contains("Nothing was booked, and nothing needs doing")));
     }

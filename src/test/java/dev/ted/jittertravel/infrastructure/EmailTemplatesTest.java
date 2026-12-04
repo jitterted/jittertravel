@@ -15,7 +15,7 @@ class EmailTemplatesTest {
 
     @Test
     void theFirstLineIsTheSubjectAndTheRestIsTheBody() {
-        FamilyMessage message = templates.render("test-email", Map.of());
+        EmailMessage message = templates.render("test-email", Map.of());
 
         assertThat(message.subject())
                 .isEqualTo("JitterTravel test email");
@@ -30,7 +30,7 @@ class EmailTemplatesTest {
      */
     @Test
     void anOptionalLinkLineAppearsWhenTheValueIsGiven() {
-        FamilyMessage message = templates.render("with-link",
+        EmailMessage message = templates.render("with-link",
                 Map.of("calendarUrl", "https://jittertravel.com/calendar?day=2026-10-18"));
 
         assertThat(message.textContent())
@@ -41,7 +41,7 @@ class EmailTemplatesTest {
 
     @Test
     void anOptionalLinkLineLeavesNoTraceWhenTheValueIsAbsent() {
-        FamilyMessage message = templates.render("with-link", Map.of());
+        EmailMessage message = templates.render("with-link", Map.of());
 
         assertThat(message.textContent())
                 .doesNotContain("See it here")
@@ -51,7 +51,7 @@ class EmailTemplatesTest {
 
     @Test
     void neverMoreThanOneBlankLineInARowWhateverTheFileAndTheLoopBetweenThemAdd() {
-        FamilyMessage message = templates.render("blank-lines", Map.of("items", List.of("one", "two")));
+        EmailMessage message = templates.render("blank-lines", Map.of("items", List.of("one", "two")));
 
         assertThat(message.textContent().lines().toList())
                 .containsExactly(
@@ -71,7 +71,7 @@ class EmailTemplatesTest {
      */
     @Test
     void theTripChangedEmailSaysWhatChangedThenListsTheNewLegsThenTheOldOnes() {
-        FamilyMessage message = templates.render("trip-changed", Map.of(
+        EmailMessage message = templates.render("trip-changed", Map.of(
                 "chain", "SFO → ORD → YOW",
                 "calendarUrl", "https://jittertravel.com/calendar?day=2026-10-18",
                 "journeys", List.of(new FamilyNotificationMessages.JourneyView(
@@ -123,7 +123,7 @@ class EmailTemplatesTest {
 
     @Test
     void theTripChangedEmailSaysNothingAboutOldFlightsOrChangedJourneysWhenThereAreNone() {
-        FamilyMessage message = templates.render("trip-changed", Map.of(
+        EmailMessage message = templates.render("trip-changed", Map.of(
                 "chain", "SFO → ORD",
                 "journeys", List.of(),
                 "legs", List.of(new FamilyNotificationMessages.LegView(1, "UA2091", "SFO → ORD",

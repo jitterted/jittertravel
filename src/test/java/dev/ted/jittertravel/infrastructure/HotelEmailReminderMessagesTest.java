@@ -32,7 +32,7 @@ class HotelEmailReminderMessagesTest {
 
     @Test
     void twoEmailsReadAsApproved() {
-        FamilyMessage message = messages.reminder(List.of(unread(), cancellation()));
+        EmailMessage message = messages.reminder(List.of(unread(), cancellation()));
 
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) 2 hotel emails waiting to be handled");
@@ -49,7 +49,7 @@ class HotelEmailReminderMessagesTest {
 
     @Test
     void oneEmailIsSingular() {
-        FamilyMessage message = messages.reminder(List.of(confirmation()));
+        EmailMessage message = messages.reminder(List.of(confirmation()));
 
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) 1 hotel email waiting to be handled");
@@ -61,7 +61,7 @@ class HotelEmailReminderMessagesTest {
 
     @Test
     void withNoBaseUrlItNamesThePageInsteadOfLinkingIt() {
-        FamilyMessage message = new HotelEmailReminderMessages("", PACIFIC).reminder(List.of(unread(), cancellation()));
+        EmailMessage message = new HotelEmailReminderMessages("", PACIFIC).reminder(List.of(unread(), cancellation()));
 
         assertThat(message.textContent())
                 .startsWith("2 hotel emails that arrived yesterday or earlier are still waiting to be handled at "

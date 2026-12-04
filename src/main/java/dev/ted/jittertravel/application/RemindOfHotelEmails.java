@@ -7,7 +7,7 @@ import dev.ted.jittertravel.domain.HotelEmailReminderSent;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.DuplicateCommandException;
 import dev.ted.jittertravel.infrastructure.EmailNotSent;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 
@@ -124,7 +124,7 @@ public class RemindOfHotelEmails {
 
     private Outcome send(Send send, int attempt, String address, Instant now) {
         List<BookingEmailId> listed = send.emails().stream().map(HotelEmailView::bookingEmailId).toList();
-        FamilyMessage message = messages.reminder(send.emails());
+        EmailMessage message = messages.reminder(send.emails());
         try {
             commandExecutor.executeExternalAction(commandIdFor(send.day(), attempt),
                     new SendHotelEmailReminderCommand(send.day(), attempt, listed, now), () -> {

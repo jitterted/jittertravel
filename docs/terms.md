@@ -443,7 +443,7 @@ An **upcaster** brings an old stored payload up to the current shape at read tim
 An email telling family about a trip or a conference decision, sent once per fact.
 `FamilyNotified` (event), `NotifiedFact`, `NotifiedSubject`, `NotifyFamily`,
 `NotifyFamilyCommand`, `ExternalAction`, `FamilyNotificationActuator`,
-`FamilyNotificationMessages`, `FamilyMessage`, `EmailTemplates`.
+`FamilyNotificationMessages`, `EmailMessage`, `EmailTemplates`.
 
 ### One-off task
 

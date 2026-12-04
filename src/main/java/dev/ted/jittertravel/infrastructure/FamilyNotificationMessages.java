@@ -66,7 +66,7 @@ public class FamilyNotificationMessages {
      * all of them in departure order for a trip). The {@code switch} is exhaustive over the enum, so
      * a new fact cannot be added without deciding which template it uses.
      */
-    public FamilyMessage messageFor(NotifiedFact fact, List<FlightBooked> legs) {
+    public EmailMessage messageFor(NotifiedFact fact, List<FlightBooked> legs) {
         return switch (fact) {
             case FLIGHT_BOOKED -> templates.render("flight-booked", flightValues(legs));
             case FLIGHT_CANCELLED -> templates.render("flight-cancelled", flightValues(legs));
@@ -88,7 +88,7 @@ public class FamilyNotificationMessages {
      * an unmoved arrival says "same as before" (Ted, 2026-11-16, after HE80PP dropped BER→FRA and
      * nothing said the SFO arrival was unchanged). Approved wording, {@code trip-changed.txt}.
      */
-    public FamilyMessage tripChanged(List<FlightBooked> legs, List<ChangedJourney> journeys,
+    public EmailMessage tripChanged(List<FlightBooked> legs, List<ChangedJourney> journeys,
                                      List<FlightBooked> oldLegs) {
         Map<String, Object> values = tripValues(legs);
         values.put("journeys", journeys.stream().map(this::view).toList());
@@ -98,7 +98,7 @@ public class FamilyNotificationMessages {
     }
 
     /** Ted is going: the conference as planned. */
-    public FamilyMessage conferenceGoing(ConferenceNews news) {
+    public EmailMessage conferenceGoing(ConferenceNews news) {
         return templates.render("conference-going", conferenceValues(news));
     }
 
@@ -107,7 +107,7 @@ public class FamilyNotificationMessages {
      * reaches it</strong>: a decline's or a cancellation's reason is not in {@link ConferenceNews} to
      * be passed (Ted, 2026-09-10).
      */
-    public FamilyMessage conferenceNotGoing(ConferenceNews news, ConferenceNews.Exit exit) {
+    public EmailMessage conferenceNotGoing(ConferenceNews news, ConferenceNews.Exit exit) {
         Map<String, Object> values = conferenceValues(news);
         values.put("exit", exit.name());
         return templates.render("conference-not-going", values);

@@ -34,7 +34,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aSingleFlightHasItsRouteInTheSubject() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.FLIGHT_BOOKED, List.of(sfoOrd));
+        EmailMessage message = messages.messageFor(NotifiedFact.FLIGHT_BOOKED, List.of(sfoOrd));
 
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) Ted booked a new flight: SFO → ORD");
@@ -42,7 +42,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aSingleFlightBodyNamesTheCitiesAndLabelsBothZones() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.FLIGHT_BOOKED, List.of(sfoOrd));
+        EmailMessage message = messages.messageFor(NotifiedFact.FLIGHT_BOOKED, List.of(sfoOrd));
 
         assertThat(message.textContent().lines().toList())
                 .containsExactly(
@@ -59,7 +59,7 @@ class FamilyNotificationMessagesTest {
     /** {@code flight-cancelled.txt}, the approved wording (Ted, 2026-11-16), line for line. */
     @Test
     void aCancelledFlightIsTheApprovedText() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.FLIGHT_CANCELLED, List.of(sfoOrd));
+        EmailMessage message = messages.messageFor(NotifiedFact.FLIGHT_CANCELLED, List.of(sfoOrd));
 
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) Ted canceled a flight: SFO → ORD");
@@ -75,7 +75,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aTripSubjectChainsTheAirportsOfEveryLeg() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED,
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED,
                 List.of(sfoOrd, ordYow, yowOrd, ordSfo));
 
         assertThat(message.subject())
@@ -87,7 +87,7 @@ class FamilyNotificationMessagesTest {
         FlightBooked frankfurtHamburg = leg("LH100", "FRA", at(ZoneId.of("Europe/Berlin"), 20, 9, 0),
                 "HAM", at(ZoneId.of("Europe/Berlin"), 20, 10, 0));
 
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED,
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED,
                 List.of(sfoOrd, frankfurtHamburg));
 
         assertThat(message.subject())
@@ -97,7 +97,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aTripBodyListsEveryLegNumberedAndSeparatedByABlankLine() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED, List.of(sfoOrd, ordYow));
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED, List.of(sfoOrd, ordYow));
 
         assertThat(message.textContent().lines().toList())
                 .containsExactly(
@@ -118,7 +118,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aCancelledTripSaysSoInTheSubjectWithTheSameAirportChain() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED,
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED,
                 List.of(sfoOrd, ordYow, yowOrd, ordSfo));
 
         assertThat(message.subject())
@@ -127,7 +127,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aCancelledTripBodySaysWhatHappenedAndListsEachLegAsNoLongerHappening() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED, List.of(sfoOrd, ordYow));
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED, List.of(sfoOrd, ordYow));
 
         assertThat(message.textContent().lines().toList())
                 .containsExactly(
@@ -146,7 +146,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void aCancelledTripSaysWhatHappenedAndNotWhyAndNamesNoCodeOrAirline() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED, List.of(sfoOrd, ordYow));
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_CANCELLED, List.of(sfoOrd, ordYow));
 
         assertThat(message.subject() + "\n" + message.textContent())
                 .doesNotContain("MD7LKB")
@@ -208,7 +208,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void noTripMessageNamesTheConfirmationCodeAnAirlineOrAPassenger() {
-        FamilyMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED, List.of(sfoOrd, ordYow));
+        EmailMessage message = messages.messageFor(NotifiedFact.ITINERARY_BOOKED, List.of(sfoOrd, ordYow));
 
         assertThat(message.subject() + "\n" + message.textContent())
                 .doesNotContain("MD7LKB")
@@ -231,7 +231,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void theGoingEmailIsTheApprovedText() {
-        FamilyMessage message = messages.conferenceGoing(socrates(ConferenceNews.SpeakingLine.TALK_ACCEPTED));
+        EmailMessage message = messages.conferenceGoing(socrates(ConferenceNews.SpeakingLine.TALK_ACCEPTED));
 
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) Ted is going to a conference: SoCraTes 2026");
@@ -301,8 +301,8 @@ class FamilyNotificationMessagesTest {
     void theDeclinedAndRejectedExitsEndTheApprovedWay() {
         ConferenceNews news = socrates(ConferenceNews.SpeakingLine.NONE);
 
-        FamilyMessage declined = messages.conferenceNotGoing(news, ConferenceNews.Exit.DECLINED);
-        FamilyMessage rejected = messages.conferenceNotGoing(news, ConferenceNews.Exit.REJECTED);
+        EmailMessage declined = messages.conferenceNotGoing(news, ConferenceNews.Exit.DECLINED);
+        EmailMessage rejected = messages.conferenceNotGoing(news, ConferenceNews.Exit.REJECTED);
 
         assertThat(declined.subject())
                 .isEqualTo("(JitterTravel) Ted is no longer going to SoCraTes 2026");
@@ -325,7 +325,7 @@ class FamilyNotificationMessagesTest {
 
     @Test
     void anOrganizerCancellationEndsTheApprovedWay() {
-        FamilyMessage cancelled = messages.conferenceNotGoing(socrates(ConferenceNews.SpeakingLine.NONE),
+        EmailMessage cancelled = messages.conferenceNotGoing(socrates(ConferenceNews.SpeakingLine.NONE),
                 ConferenceNews.Exit.CANCELLED);
 
         assertThat(cancelled.subject())
@@ -368,7 +368,7 @@ class FamilyNotificationMessagesTest {
                 new JourneyEnds(AirportCode.of("FRA"), fraSfo.departureDateTime(), AirportCode.of("SFO"), fraSfo.arrivalDateTime()));
         FlightBooked berFra = leg("UA8786", "BER", atNov(BERLIN, 26, 10, 40), "FRA", atNov(BERLIN, 26, 11, 50));
 
-        FamilyMessage message = messages.tripChanged(List.of(fraSfo), List.of(home), List.of(berFra));
+        EmailMessage message = messages.tripChanged(List.of(fraSfo), List.of(home), List.of(berFra));
 
         assertThat(message.textContent().lines().toList())
                 .containsExactly(
@@ -403,7 +403,7 @@ class FamilyNotificationMessagesTest {
                 new JourneyEnds(AirportCode.of("YOW"), yowOrd.departureDateTime(), AirportCode.of("SFO"), ordSfo.arrivalDateTime()),
                 new JourneyEnds(AirportCode.of("YOW"), at(OTTAWA, 25, 10, 30), AirportCode.of("SFO"), ordSfo.arrivalDateTime()));
 
-        FamilyMessage message = messages.tripChanged(List.of(ordSfo), List.of(home), List.of());
+        EmailMessage message = messages.tripChanged(List.of(ordSfo), List.of(home), List.of());
 
         assertThat(message.textContent())
                 .as("no 'is now' when only the times moved; the shorter time is padded to the longer")
@@ -420,7 +420,7 @@ class FamilyNotificationMessagesTest {
                 new JourneyEnds(AirportCode.of("YOW"), yowOrd.departureDateTime(), AirportCode.of("SFO"), ordSfo.arrivalDateTime()),
                 new JourneyEnds(AirportCode.of("YOW"), yowOrd.departureDateTime(), AirportCode.of("OAK"), ordSfo.arrivalDateTime()));
 
-        FamilyMessage message = messages.tripChanged(List.of(ordSfo), List.of(home), List.of());
+        EmailMessage message = messages.tripChanged(List.of(ordSfo), List.of(home), List.of());
 
         assertThat(message.textContent())
                 .contains("""

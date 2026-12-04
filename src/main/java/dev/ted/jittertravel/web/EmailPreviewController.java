@@ -5,7 +5,7 @@ import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.domain.NotifiedFact;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
 import org.springframework.beans.factory.annotation.Value;
@@ -95,10 +95,10 @@ public class EmailPreviewController {
         if (!brevo.hasKey() || address == null || address.isBlank()) {
             return render(model, zoneCookie, Map.of());
         }
-        List<FamilyMessage> emails = emailsToSend(group);
+        List<EmailMessage> emails = emailsToSend(group);
         int sent = 0;
         try {
-            for (FamilyMessage message : emails) {
+            for (EmailMessage message : emails) {
                 brevo.sendTo(address, message);
                 sent++;
             }
@@ -136,7 +136,7 @@ public class EmailPreviewController {
     }
 
     /** What a group's button sends: the same messages the page shows. */
-    private List<FamilyMessage> emailsToSend(EmailGroup group) {
+    private List<EmailMessage> emailsToSend(EmailGroup group) {
         return switch (group) {
             case FLIGHTS -> List.of(
                     messages.messageFor(NotifiedFact.FLIGHT_BOOKED, samples.singleFlight()),
@@ -157,7 +157,7 @@ public class EmailPreviewController {
 
     /** The cards under a group's panel, in the order the button sends them. */
     private List<PreviewEmail> previewEmails(EmailGroup group) {
-        List<FamilyMessage> sent = emailsToSend(group);
+        List<EmailMessage> sent = emailsToSend(group);
         return switch (group) {
             case FLIGHTS -> List.of(
                     preview("Flight booked", "flight-booked.txt", sent.get(0)),
@@ -173,7 +173,7 @@ public class EmailPreviewController {
         };
     }
 
-    private PreviewEmail preview(String label, String file, FamilyMessage message) {
+    private PreviewEmail preview(String label, String file, EmailMessage message) {
         return new PreviewEmail(label, "email/" + file, message.subject(), message.textContent());
     }
 }

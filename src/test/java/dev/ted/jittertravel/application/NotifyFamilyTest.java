@@ -13,7 +13,7 @@ import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EventStore;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -117,7 +117,7 @@ class NotifyFamilyTest {
         InOrder inOrder = inOrder(persister, brevo, eventStore);
         inOrder.verify(persister).saveCommand(COMMAND_ID,
                 new NotifyFamilyCommand(subject, NotifiedFact.FLIGHT_BOOKED, NOW));
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         inOrder.verify(brevo).send(sent.capture());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Stream<? extends Event>> appended = ArgumentCaptor.forClass(Stream.class);
@@ -208,7 +208,7 @@ class NotifyFamilyTest {
         NotifyFamily.Outcome outcome = cancelled(Set.of(sfoOrd.flightId(), ordSfo.flightId()));
 
         assertThat(outcome).isEqualTo(NotifyFamily.Outcome.SENT);
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         InOrder inOrder = inOrder(persister, brevo, eventStore);
         inOrder.verify(persister).saveCommand(COMMAND_ID,
                 new NotifyFamilyCommand(NotifiedSubject.itinerary(trip), NotifiedFact.ITINERARY_CANCELLED, NOW));
@@ -260,7 +260,7 @@ class NotifyFamilyTest {
 
         cancelled(Set.of(sfoOrd.flightId()));
 
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo).send(sent.capture());
         assertThat(sent.getValue().subject()).isEqualTo("(JitterTravel) Ted canceled a trip: SFO → ORD");
         assertThat(sent.getValue().textContent())

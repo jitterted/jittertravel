@@ -14,7 +14,7 @@ import dev.ted.jittertravel.domain.NotifiedFact;
 import dev.ted.jittertravel.domain.NotifiedSubject;
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 
@@ -306,7 +306,7 @@ public class NotifyFamily {
             return Outcome.NEVER_TOLD;
         }
         ConferenceStanding told = standing.orElseThrow();
-        FamilyMessage message = fact.get() == NotifiedFact.CONFERENCE_GOING
+        EmailMessage message = fact.get() == NotifiedFact.CONFERENCE_GOING
                 ? messages.conferenceGoing(told.news())
                 : messages.conferenceNotGoing(told.news(), told.endedBy());
         send(commandId, subject, fact.get(), message, now);
@@ -329,7 +329,7 @@ public class NotifyFamily {
         return Optional.empty();
     }
 
-    private void send(UUID commandId, NotifiedSubject subject, NotifiedFact fact, FamilyMessage message,
+    private void send(UUID commandId, NotifiedSubject subject, NotifiedFact fact, EmailMessage message,
                       Instant now) {
         commandExecutor.executeExternalAction(commandId, new NotifyFamilyCommand(subject, fact, now), () -> {
             brevo.send(message);

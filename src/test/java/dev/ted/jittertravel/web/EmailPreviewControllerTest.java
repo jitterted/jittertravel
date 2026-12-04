@@ -2,7 +2,7 @@ package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Tag;
@@ -237,11 +237,11 @@ class EmailPreviewControllerTest {
                 .hasStatus3xxRedirection()
                 .hasRedirectedUrl("/admin/email-preview");
 
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo, times(5)).sendTo(eq("ted@example.com"), sent.capture());
         verify(brevo, never()).send(any());
         assertThat(sent.getAllValues())
-                .extracting(FamilyMessage::subject)
+                .extracting(EmailMessage::subject)
                 .containsExactly(
                         "(JitterTravel) Ted booked a new flight: SFO → ORD",
                         "(JitterTravel) Ted booked a new trip: SFO → ORD → YOW → ORD → SFO",
@@ -345,11 +345,11 @@ class EmailPreviewControllerTest {
                 .flash()
                 .containsEntry("justSentCONFERENCES", true);
 
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo, times(4)).sendTo(eq("ted@example.com"), sent.capture());
         verify(brevo, never()).send(any());
         assertThat(sent.getAllValues())
-                .extracting(FamilyMessage::subject)
+                .extracting(EmailMessage::subject)
                 .containsExactly(
                         "(JitterTravel) Ted is going to a conference: SoCraTes 2026",
                         "(JitterTravel) Ted is no longer going to SoCraTes 2026",

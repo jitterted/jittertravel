@@ -40,7 +40,7 @@ public class EmailTemplates {
     }
 
     /** Renders {@code email/<name>.txt} with the given values into a subject and a body. */
-    public FamilyMessage render(String name, Map<String, Object> values) {
+    public EmailMessage render(String name, Map<String, Object> values) {
         // Never more than one blank line in a row: the engine's own line breaks around a loop add to the
         // blank lines written in the file, so what is typed and what is sent would otherwise differ.
         String text = engine.process(name, new Context(Locale.US, values)).strip().replaceAll("\n{3,}", "\n\n");
@@ -50,6 +50,6 @@ public class EmailTemplates {
             throw new IllegalStateException("email/" + name + ".txt must start with \"" + SUBJECT_PREFIX + "\"");
         }
         String body = firstLineEnd < 0 ? "" : text.substring(firstLineEnd).strip();
-        return new FamilyMessage(firstLine.substring(SUBJECT_PREFIX.length()).strip(), body);
+        return new EmailMessage(firstLine.substring(SUBJECT_PREFIX.length()).strip(), body);
     }
 }

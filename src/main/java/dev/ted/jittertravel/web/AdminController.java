@@ -6,7 +6,7 @@ import dev.ted.jittertravel.application.LegacyEventMigration;
 import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,7 +42,7 @@ public class AdminController {
     private static final String JUST_TESTED = "justTested";
 
     /** The test email's words live in {@code src/main/resources/email/test-email.txt}, with the rest. */
-    private static final FamilyMessage FAMILY_PROBE_MESSAGE = new EmailTemplates().render("test-email", Map.of());
+    private static final EmailMessage FAMILY_PROBE_MESSAGE = new EmailTemplates().render("test-email", Map.of());
 
     private final BackupService backupService;
     private final PostgresPersister persister;

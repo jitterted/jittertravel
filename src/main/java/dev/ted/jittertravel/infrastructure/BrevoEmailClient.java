@@ -90,7 +90,7 @@ public class BrevoEmailClient {
     }
 
     /** Sends to the configured family recipient. */
-    public void send(FamilyMessage message) {
+    public void send(EmailMessage message) {
         if (!configured()) {
             throw new IllegalStateException("Family notification is not configured: no API key or recipient");
         }
@@ -102,7 +102,7 @@ public class BrevoEmailClient {
      * and must never be able to reach the family address; a caller picks the address, so a preview
      * cannot be sent to family by accident of configuration.
      */
-    public void sendTo(String address, FamilyMessage message) {
+    public void sendTo(String address, EmailMessage message) {
         if (!hasKey() || address == null || address.isBlank()) {
             throw new IllegalStateException("Cannot send: no API key or no address to send to");
         }

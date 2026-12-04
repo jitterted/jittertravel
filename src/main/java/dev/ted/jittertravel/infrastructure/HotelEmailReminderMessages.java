@@ -40,7 +40,7 @@ public class HotelEmailReminderMessages {
     }
 
     /** @param waiting the emails to list, oldest first; at least one */
-    public FamilyMessage reminder(List<HotelEmailView> waiting) {
+    public EmailMessage reminder(List<HotelEmailView> waiting) {
         Map<String, Object> values = new HashMap<>();
         values.put("count", waiting.size());
         values.put("lines", waiting.stream().map(this::line).toList());

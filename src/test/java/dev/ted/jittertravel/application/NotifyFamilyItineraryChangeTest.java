@@ -17,7 +17,7 @@ import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EventStore;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -90,7 +90,7 @@ class NotifyFamilyItineraryChangeTest {
         assertThat(outcome)
                 .as("told although family were never told it was booked (D8)")
                 .isEqualTo(NotifyFamily.Outcome.SENT);
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo).send(sent.capture());
         assertThat(sent.getValue().subject())
                 .as("only the flights still to come")
@@ -123,7 +123,7 @@ class NotifyFamilyItineraryChangeTest {
 
         service(true).notifyOfChangedItinerary(COMMAND_ID, HE80PP, REBOOKING, Instant.parse("2026-11-01T00:00:00Z"));
 
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo).send(sent.capture());
         String text = sent.getValue().textContent();
         assertThat(text)

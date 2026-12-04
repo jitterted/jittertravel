@@ -9,7 +9,7 @@ import dev.ted.jittertravel.domain.HotelEmailReminderSent;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.DuplicateCommandException;
 import dev.ted.jittertravel.infrastructure.EmailNotSent;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 import org.junit.jupiter.api.Test;
@@ -85,7 +85,7 @@ class RemindOfHotelEmailsTest {
         assertThat(brevo.addresses)
                 .containsExactly("ted@example.com");
         assertThat(brevo.messages)
-                .extracting(FamilyMessage::subject)
+                .extracting(EmailMessage::subject)
                 .containsExactly("(JitterTravel) 2 hotel emails waiting to be handled");
         assertThat(executor.appended)
                 .containsExactly(new HotelEmailReminderSent(DEC_3, List.of(OLDER, YESTERDAYS), EIGHT_THIRTY));
@@ -254,7 +254,7 @@ class RemindOfHotelEmailsTest {
     /** A real client's configuration, recording what it is asked to send instead of sending it. */
     private static final class SpyBrevo extends BrevoEmailClient {
         final List<String> addresses = new ArrayList<>();
-        final List<FamilyMessage> messages = new ArrayList<>();
+        final List<EmailMessage> messages = new ArrayList<>();
         private RuntimeException failure;
 
         SpyBrevo(String apiKey, String replyTo) {
@@ -266,7 +266,7 @@ class RemindOfHotelEmailsTest {
         }
 
         @Override
-        public void sendTo(String address, FamilyMessage message) {
+        public void sendTo(String address, EmailMessage message) {
             if (failure != null) {
                 throw failure;
             }

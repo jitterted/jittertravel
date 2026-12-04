@@ -16,7 +16,7 @@ import dev.ted.jittertravel.domain.StaticAirportCityResolver;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EventStore;
-import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
@@ -162,7 +162,7 @@ class NotifyFamilyFlightCancelledTest {
 
         assertThat(outcome)
                 .isEqualTo(NotifyFamily.Outcome.SENT);
-        FamilyMessage message = sentMessage();
+        EmailMessage message = sentMessage();
         assertThat(message.subject())
                 .isEqualTo("(JitterTravel) Ted canceled a trip: FRA → SFO");
         assertThat(message.textContent())
@@ -251,8 +251,8 @@ class NotifyFamilyFlightCancelledTest {
         return stored(new FlightCancelled(leg.flightId(), "Not going", NOW), CANCELLING);
     }
 
-    private FamilyMessage sentMessage() {
-        ArgumentCaptor<FamilyMessage> sent = ArgumentCaptor.forClass(FamilyMessage.class);
+    private EmailMessage sentMessage() {
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(brevo).send(sent.capture());
         return sent.getValue();
     }

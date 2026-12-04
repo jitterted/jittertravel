@@ -727,7 +727,7 @@ Registration checklist for the new event (each has a test that fails until done)
 than the code, never more useful.
 
 `FamilyNotificationMessages.messageFor(...)` is a `switch` over `NotifiedFact` (compiler-exhaustive,
-because it is an enum) returning a `FamilyMessage`. **The `switch` over the triggering event is a
+because it is an enum) returning a `EmailMessage`. **The `switch` over the triggering event is a
 separate thing and is *not* compiler-exhaustive** — `Event` is deliberately not sealed (CLAUDE.md:
 guard exhaustiveness with scenario tests, not by sealing `Event`), so that one ends in a
 `default -> Optional.empty()` and the forcing function is a test, not the compiler. An earlier draft
@@ -744,7 +744,7 @@ then cannot be added without someone writing down whether family hears about it.
 email body is presentation, and CLAUDE.md keeps formatting out of `domain` and prefers it in a
 presentation-layer collaborator. `infrastructure` is where this app's non-web presentation already
 lives (the iCal feed), and it keeps `application` free of display strings. The alternative — build
-the message in the translator and pass a `FamilyMessage` into `NotifyFamily` — is cleaner on paper
+the message in the translator and pass a `EmailMessage` into `NotifyFamily` — is cleaner on paper
 and was rejected because the conference message needs the event-stream fold, which arrives through
 `CommandExecutor.eventsForDecision()` and belongs to the service, not the reactor.
 

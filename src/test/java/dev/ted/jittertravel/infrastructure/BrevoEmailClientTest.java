@@ -26,7 +26,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 class BrevoEmailClientTest {
 
-    private static final FamilyMessage MESSAGE = new FamilyMessage("Ted booked a flight: SFO → LHR", "UA 195\nSFO → LHR");
+    private static final EmailMessage MESSAGE = new EmailMessage("Ted booked a flight: SFO → LHR", "UA 195\nSFO → LHR");
 
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

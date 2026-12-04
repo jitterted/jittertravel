@@ -612,21 +612,28 @@ public class EventSourcingConfig {
      * is, and the home zone is the one "today" falls back to.
      */
     @Bean
+    public HotelEmailReminderDecider hotelEmailReminderDecider(
+            @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone) {
+        return new HotelEmailReminderDecider(ZoneId.of(homeZone));
+    }
+
+    @Bean
     public RemindOfHotelEmails remindOfHotelEmails(CommandExecutor commandExecutor,
                                                    BrevoEmailClient brevoEmailClient,
                                                    HotelEmailsProjector hotelEmailsProjector,
+                                                   HotelEmailReminderDecider hotelEmailReminderDecider,
                                                    @Value("${jittertravel.base-url:}") String baseUrl,
                                                    @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone,
                                                    @Value("${jittertravel.hotel-email-reminder.enabled:false}") boolean enabled) {
-        ZoneId zone = ZoneId.of(homeZone);
         return new RemindOfHotelEmails(commandExecutor, brevoEmailClient, hotelEmailsProjector,
-                new HotelEmailReminderMessages(baseUrl, zone), zone, enabled);
+                new HotelEmailReminderMessages(baseUrl, ZoneId.of(homeZone)), hotelEmailReminderDecider, enabled);
     }
 
     @Bean
     public HotelEmailReminderActuator hotelEmailReminderActuator(RemindOfHotelEmails remindOfHotelEmails,
+                                                                 HotelEmailReminderDecider hotelEmailReminderDecider,
                                                                  MeterRegistry meterRegistry) {
-        return new HotelEmailReminderActuator(remindOfHotelEmails, meterRegistry);
+        return new HotelEmailReminderActuator(remindOfHotelEmails, hotelEmailReminderDecider, meterRegistry);
     }
 
     /** One rule, two callers: the change page's preview and the family email (FlightItineraryRebookingPlan D5). */

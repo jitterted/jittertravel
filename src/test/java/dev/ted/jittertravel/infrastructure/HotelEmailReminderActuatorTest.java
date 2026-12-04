@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.infrastructure;
 
+import dev.ted.jittertravel.application.HotelEmailReminderDecider;
 import dev.ted.jittertravel.application.RemindOfHotelEmails;
 import dev.ted.jittertravel.application.RemindOfHotelEmails.Outcome;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -32,7 +33,8 @@ class HotelEmailReminderActuatorTest {
 
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final ScriptedReminder reminder = new ScriptedReminder();
-    private final HotelEmailReminderActuator actuator = new HotelEmailReminderActuator(reminder, meters);
+    private final HotelEmailReminderActuator actuator = new HotelEmailReminderActuator(reminder,
+            new HotelEmailReminderDecider(PACIFIC), meters);
 
     @Test
     void aSentReminderFinishesTheDay() {
@@ -192,7 +194,7 @@ class HotelEmailReminderActuatorTest {
         final List<Instant> askedAt = new ArrayList<>();
 
         ScriptedReminder() {
-            super(null, null, null, null, PACIFIC, true);
+            super(null, null, null, null, null, true);
         }
 
         void answers(Outcome... outcomes) {

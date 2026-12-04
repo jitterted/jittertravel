@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.infrastructure;
 
+import dev.ted.jittertravel.application.HotelEmailReminderDecider;
 import dev.ted.jittertravel.application.RemindOfHotelEmails;
 import dev.ted.jittertravel.application.RemindOfHotelEmails.Outcome;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -49,6 +50,8 @@ public class HotelEmailReminderActuator {
     }
 
     private final RemindOfHotelEmails remind;
+    /** For the day a tick falls on, in the home zone: the same rule the reminder itself is decided by. */
+    private final HotelEmailReminderDecider decider;
     private final MeterRegistry meterRegistry;
 
     private LocalDate day;
@@ -57,8 +60,10 @@ public class HotelEmailReminderActuator {
     private boolean finished;
     private volatile LastOutcome last;
 
-    public HotelEmailReminderActuator(RemindOfHotelEmails remind, MeterRegistry meterRegistry) {
+    public HotelEmailReminderActuator(RemindOfHotelEmails remind, HotelEmailReminderDecider decider,
+                                      MeterRegistry meterRegistry) {
         this.remind = remind;
+        this.decider = decider;
         this.meterRegistry = meterRegistry;
     }
 
@@ -87,7 +92,7 @@ public class HotelEmailReminderActuator {
     }
 
     private void startTheDayFor(Instant now) {
-        LocalDate today = remind.dayOf(now);
+        LocalDate today = decider.dayOf(now);
         if (!today.equals(day)) {
             day = today;
             attempt = 1;

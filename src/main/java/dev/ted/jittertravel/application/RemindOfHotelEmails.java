@@ -1,5 +1,7 @@
 package dev.ted.jittertravel.application;
 
+import dev.ted.jittertravel.application.HotelEmailReminderDecider.Decision;
+import dev.ted.jittertravel.application.HotelEmailReminderDecider.Send;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.HotelEmailReminderSent;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
@@ -7,44 +9,35 @@ import dev.ted.jittertravel.infrastructure.DuplicateCommandException;
 import dev.ted.jittertravel.infrastructure.EmailNotSent;
 import dev.ted.jittertravel.infrastructure.FamilyMessage;
 import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
+import dev.ted.jittertravel.infrastructure.StoredEvent;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
  * The morning reminder to Ted about hotel emails still waiting ({@code docs/BookingEmailReconciliationPlan.md},
- * O9 and slice 3). Asked on every tick; it decides whether one is due, sends it, and says what
- * happened, and the caller — {@code HotelEmailReminderActuator} — keeps the day's retry state.
+ * O9 and slice 3). Asked on every tick, it reads what {@link HotelEmailReminderDecider} needs, carries
+ * out a {@link HotelEmailReminderDecider.Send}, and says what happened; the caller —
+ * {@code HotelEmailReminderActuator} — keeps the day's retry state.
  * <p>
- * <strong>Due</strong> means at or after 8:30 in the home zone and today's not yet sent. Catch-up
- * after a late start and skipping a missed day once midnight passes both fall out of that rule.
- * Whether today's went out is folded from the event stream (R1), so a restart after 8:30 sees it.
- * <p>
- * <strong>What it lists</strong> is every email still waiting that arrived before today in the home
- * zone, oldest first — the Hotel Emails list, not the Schedule Problems one, which leaves out a
- * cancellation D8 reports and an email whose checkout has passed. Read from
- * {@link HotelEmailsProjector}, a synchronous read model, so it is never behind the log.
+ * This is the shell around the decider: every rule about <em>when</em> and <em>what</em> is there,
+ * and is tested there with plain values. Whether today's went out is read from the event stream
+ * (R1), so a restart after 8:30 sees it; the waiting emails come from {@link HotelEmailsProjector},
+ * a synchronous read model, so they are never behind the log.
  * <p>
  * <strong>At most once a day.</strong> The command id is a name-based UUID of the day
  * ({@code hotel-email-reminder:2026-12-03}, then {@code …:2026-12-03:2} for a second attempt), so
  * the write-ahead row is the claim, held by the database's primary key across the two instances a
  * deploy runs side by side. A collision is {@link Outcome#CLAIMED}: someone has it, stop.
  * <p>
- * Three things happen before a command exists and write nothing, as in {@link NotifyFamily}: the
- * switch, the means to send, and there being nothing to say.
+ * Two things are checked before anything is read, and write nothing, as in {@link NotifyFamily}:
+ * the switch, and the means to send.
  */
 public class RemindOfHotelEmails {
-
-    /** When the reminder is due each day, in the home zone (Ted, 2026-12-03). */
-    public static final LocalTime SEND_AT = LocalTime.of(8, 30);
 
     /** What happened on one tick, so the caller can keep the day's state and count. */
     public enum Outcome {
@@ -65,30 +58,39 @@ public class RemindOfHotelEmails {
         /** The command id is already in the log: another attempt has it. Stop for the day. */
         CLAIMED,
         /** Nothing was written — read-only mode, or the database could not be reached — so try again. */
-        NOT_WRITTEN
+        NOT_WRITTEN;
+
+        /**
+         * What a failed send means. A failure that is none of these is not an outcome but a fault,
+         * and is thrown again for the caller to log.
+         */
+        public static Outcome after(RuntimeException failure) {
+            return switch (failure) {
+                case DuplicateCommandException _ -> CLAIMED;
+                case EmailNotSent notSent -> notSent.worthRetrying() ? NOT_DELIVERED : REFUSED;
+                case ExternalActionOutcomeUnknown _ -> UNCONFIRMED;
+                case ReadOnlyModeException _ -> NOT_WRITTEN;
+                default -> throw failure;
+            };
+        }
     }
 
     private final CommandExecutor commandExecutor;
     private final BrevoEmailClient brevo;
     private final HotelEmailsProjector hotelEmails;
     private final HotelEmailReminderMessages messages;
-    private final ZoneId homeZone;
+    private final HotelEmailReminderDecider decider;
     private final boolean enabled;
 
     public RemindOfHotelEmails(CommandExecutor commandExecutor, BrevoEmailClient brevo,
                                HotelEmailsProjector hotelEmails, HotelEmailReminderMessages messages,
-                               ZoneId homeZone, boolean enabled) {
+                               HotelEmailReminderDecider decider, boolean enabled) {
         this.commandExecutor = commandExecutor;
         this.brevo = brevo;
         this.hotelEmails = hotelEmails;
         this.messages = messages;
-        this.homeZone = homeZone;
+        this.decider = decider;
         this.enabled = enabled;
-    }
-
-    /** The day {@code now} falls on in the home zone: the day a reminder sent now is for. */
-    public LocalDate dayOf(Instant now) {
-        return now.atZone(homeZone).toLocalDate();
     }
 
     /** @param attempt 1 for the day's first, then 2 and 3, each under an id of its own */
@@ -100,19 +102,15 @@ public class RemindOfHotelEmails {
         if (!brevo.hasKey() || address.isBlank()) {
             return Outcome.NOT_CONFIGURED;
         }
-        ZonedDateTime local = now.atZone(homeZone);
-        if (local.toLocalTime().isBefore(SEND_AT)) {
-            return Outcome.NOT_YET;
-        }
-        LocalDate today = local.toLocalDate();
-        if (sentFor(today)) {
-            return Outcome.ALREADY_SENT;
-        }
-        List<HotelEmailView> waiting = waitingFromBefore(today);
-        if (waiting.isEmpty()) {
-            return Outcome.NOTHING_WAITING;
-        }
-        return send(commandIdFor(today, attempt), today, attempt, waiting, address, now);
+        Decision decision = decider.decide(now,
+                commandExecutor.eventsForDecision().map(StoredEvent::payload),
+                hotelEmails.waiting());
+        return switch (decision) {
+            case HotelEmailReminderDecider.NotYet _ -> Outcome.NOT_YET;
+            case HotelEmailReminderDecider.AlreadySent _ -> Outcome.ALREADY_SENT;
+            case HotelEmailReminderDecider.NothingWaiting _ -> Outcome.NOTHING_WAITING;
+            case Send send -> send(send, attempt, address, now);
+        };
     }
 
     /**
@@ -124,37 +122,18 @@ public class RemindOfHotelEmails {
         return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
     }
 
-    private Outcome send(UUID commandId, LocalDate today, int attempt, List<HotelEmailView> waiting, String address,
-                         Instant now) {
-        List<BookingEmailId> listed = waiting.stream().map(HotelEmailView::bookingEmailId).toList();
-        FamilyMessage message = messages.reminder(waiting);
+    private Outcome send(Send send, int attempt, String address, Instant now) {
+        List<BookingEmailId> listed = send.emails().stream().map(HotelEmailView::bookingEmailId).toList();
+        FamilyMessage message = messages.reminder(send.emails());
         try {
-            commandExecutor.executeExternalAction(commandId,
-                    new SendHotelEmailReminderCommand(today, attempt, listed, now), () -> {
+            commandExecutor.executeExternalAction(commandIdFor(send.day(), attempt),
+                    new SendHotelEmailReminderCommand(send.day(), attempt, listed, now), () -> {
                         brevo.sendTo(address, message);
-                        return Stream.of(new HotelEmailReminderSent(today, listed, now));
+                        return Stream.of(new HotelEmailReminderSent(send.day(), listed, now));
                     });
             return Outcome.SENT;
-        } catch (DuplicateCommandException claimed) {
-            return Outcome.CLAIMED;
-        } catch (EmailNotSent notSent) {
-            return notSent.worthRetrying() ? Outcome.NOT_DELIVERED : Outcome.REFUSED;
-        } catch (ExternalActionOutcomeUnknown unknown) {
-            return Outcome.UNCONFIRMED;
-        } catch (ReadOnlyModeException readOnly) {
-            return Outcome.NOT_WRITTEN;
+        } catch (RuntimeException failure) {
+            return Outcome.after(failure);
         }
-    }
-
-    private boolean sentFor(LocalDate day) {
-        return commandExecutor.eventsForDecision()
-                .anyMatch(stored -> stored.payload() instanceof HotelEmailReminderSent sent && sent.day().equals(day));
-    }
-
-    private List<HotelEmailView> waitingFromBefore(LocalDate today) {
-        return hotelEmails.waiting().stream()
-                .filter(email -> email.receivedAt().atZone(homeZone).toLocalDate().isBefore(today))
-                .sorted(Comparator.comparing(HotelEmailView::receivedAt))
-                .toList();
     }
 }

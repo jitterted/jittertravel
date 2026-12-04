@@ -5,11 +5,9 @@ import dev.ted.jittertravel.application.RemindOfHotelEmails.Outcome;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -20,33 +18,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The day's retry state around the reminder ({@code docs/BookingEmailReconciliationPlan.md}, O9):
  * three attempts at most, 5 then 15 minutes apart, parked for the day on a refusal or an unknown
- * outcome, and a fresh start each day. The service is a stub that answers each tick from a script
- * and records the attempt and time it was asked with.
+ * outcome, and a fresh start each day in the home zone.
+ * <p>
+ * Each tick is called with the time it happens at, as the scheduler's boundary would. The service
+ * is a stub that answers from a script and records every time it was asked; asked beyond its
+ * script, it says so by throwing (which the actuator logs and swallows) — so {@link
+ * ScriptedReminder#askedAt} is the record of what the actuator actually asked, and a tick that
+ * should have been skipped shows up there.
  */
 class HotelEmailReminderActuatorTest {
 
-    private static final Instant EIGHT_THIRTY = Instant.parse("2026-12-03T16:30:00Z");
-    private static final Duration TICK = Duration.ofMinutes(5);
+    private static final ZoneId PACIFIC = ZoneId.of("America/Los_Angeles");
 
-    private final MutableClock clock = new MutableClock(EIGHT_THIRTY);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final ScriptedReminder reminder = new ScriptedReminder();
-    private final HotelEmailReminderActuator actuator = new HotelEmailReminderActuator(reminder, clock, meters);
+    private final HotelEmailReminderActuator actuator = new HotelEmailReminderActuator(reminder, meters);
 
     @Test
     void aSentReminderFinishesTheDay() {
         reminder.answers(Outcome.SENT);
 
-        tickEvery5MinutesFor(Duration.ofHours(2));
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
 
-        assertThat(reminder.attempts)
-                .containsExactly(1);
+        assertThat(reminder.askedAt)
+                .as("Asked once; the second tick finds the day finished")
+                .containsExactly(pacific(3, 8, 30));
         assertThat(actuator.last())
                 .as("The last outcome, for Settings")
-                .isPresent()
-                .map(HotelEmailReminderActuator.LastOutcome::outcome)
-                .as("Sent")
-                .hasValue(Outcome.SENT);
+                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.SENT, pacific(3, 8, 30), 1, false));
         assertThat(meters.counter("hotel.email.reminder.sent").count())
                 .isEqualTo(1.0);
     }
@@ -55,18 +55,19 @@ class HotelEmailReminderActuatorTest {
     void notDeliveredIsTriedThreeTimes5Then15MinutesApartThenParked() {
         reminder.answers(Outcome.NOT_DELIVERED, Outcome.NOT_DELIVERED, Outcome.NOT_DELIVERED);
 
-        tickEvery5MinutesFor(Duration.ofHours(2));
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
+        actuator.tick(pacific(3, 8, 49));
+        actuator.tick(pacific(3, 8, 50));
+        actuator.tick(pacific(3, 8, 55));
 
+        assertThat(reminder.askedAt)
+                .as("8:49 is before the third attempt is allowed, and after the third the day is parked")
+                .containsExactly(pacific(3, 8, 30), pacific(3, 8, 35), pacific(3, 8, 50));
         assertThat(reminder.attempts)
                 .containsExactly(1, 2, 3);
-        assertThat(reminder.askedAt)
-                .containsExactly(EIGHT_THIRTY, EIGHT_THIRTY.plus(Duration.ofMinutes(5)),
-                        EIGHT_THIRTY.plus(Duration.ofMinutes(20)));
         assertThat(actuator.last())
-                .isPresent()
-                .map(HotelEmailReminderActuator.LastOutcome::parked)
-                .as("Parked after the third")
-                .hasValue(true);
+                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 50), 3, true));
         assertThat(meters.counter("hotel.email.reminder.retried").count())
                 .isEqualTo(2.0);
         assertThat(meters.counter("hotel.email.reminder.parked").count())
@@ -74,63 +75,65 @@ class HotelEmailReminderActuatorTest {
     }
 
     @Test
+    void betweenAttemptsSettingsSaysItIsRetryingNotParked() {
+        reminder.answers(Outcome.NOT_DELIVERED);
+
+        actuator.tick(pacific(3, 8, 30));
+
+        assertThat(actuator.last())
+                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 30), 1, false));
+    }
+
+    @Test
     void aRetryThatGoesThroughFinishesTheDay() {
         reminder.answers(Outcome.NOT_DELIVERED, Outcome.SENT);
 
-        tickEvery5MinutesFor(Duration.ofHours(2));
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
+        actuator.tick(pacific(3, 8, 40));
 
         assertThat(reminder.attempts)
                 .containsExactly(1, 2);
     }
 
     @Test
-    void betweenAttemptsSettingsSaysItIsRetryingNotParked() {
-        reminder.answers(Outcome.NOT_DELIVERED);
+    void aRefusalParksTheDayAtOnce() {
+        reminder.answers(Outcome.REFUSED);
 
-        actuator.tick();
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
 
-        assertThat(actuator.last())
-                .as("A last outcome after the first attempt")
-                .isPresent()
-                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, EIGHT_THIRTY, 1, false));
+        assertThat(reminder.askedAt)
+                .containsExactly(pacific(3, 8, 30));
+        assertThat(meters.counter("hotel.email.reminder.parked").count())
+                .isEqualTo(1.0);
     }
 
     @Test
-    void aRefusalOrAnUnknownOutcomeParksTheDayAtOnce() {
-        reminder.answers(Outcome.REFUSED);
-        tickEvery5MinutesFor(Duration.ofHours(2));
-        assertThat(reminder.attempts)
-                .as("Refused")
-                .containsExactly(1);
-
-        HotelEmailReminderActuator other = new HotelEmailReminderActuator(reminder, clock, meters);
-        reminder.attempts.clear();
+    void anUnknownOutcomeIsNeverRetried() {
         reminder.answers(Outcome.UNCONFIRMED);
-        for (int tick = 0; tick < 24; tick++) {
-            other.tick();
-            clock.advance(TICK);
-        }
-        assertThat(reminder.attempts)
-                .as("Unconfirmed: a retry is the duplicate at-most-once rules out")
-                .containsExactly(1);
+
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
+
+        assertThat(reminder.askedAt)
+                .as("A retry is the duplicate at-most-once rules out")
+                .containsExactly(pacific(3, 8, 30));
+        assertThat(actuator.last())
+                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.UNCONFIRMED, pacific(3, 8, 30), 1, true));
         assertThat(meters.counter("hotel.email.reminder.unconfirmed").count())
                 .isEqualTo(1.0);
-        assertThat(other.last())
-                .as("Settings shows the unconfirmed send")
-                .isPresent()
-                .map(HotelEmailReminderActuator.LastOutcome::outcome)
-                .as("Unconfirmed")
-                .hasValue(Outcome.UNCONFIRMED);
     }
 
     @Test
-    void aClaimedIdStopsTheDayWithoutCountingAnything() {
+    void aClaimedIdStopsTheDayWithoutRecordingAnOutcome() {
         reminder.answers(Outcome.CLAIMED);
 
-        tickEvery5MinutesFor(Duration.ofHours(1));
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
 
-        assertThat(reminder.attempts)
-                .containsExactly(1);
+        assertThat(reminder.askedAt)
+                .containsExactly(pacific(3, 8, 30));
         assertThat(actuator.last())
                 .isEmpty();
     }
@@ -141,7 +144,9 @@ class HotelEmailReminderActuatorTest {
         reminder.throwsNext();
         reminder.answers(Outcome.SENT);
 
-        tickEvery5MinutesFor(Duration.ofMinutes(30));
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 8, 35));
+        actuator.tick(pacific(3, 8, 40));
 
         assertThat(reminder.attempts)
                 .containsExactly(1, 1, 1);
@@ -149,43 +154,45 @@ class HotelEmailReminderActuatorTest {
 
     @Test
     void beforeItIsDueItKeepsAsking() {
-        reminder.answers(Outcome.NOT_YET, Outcome.NOT_YET, Outcome.SENT);
+        reminder.answers(Outcome.NOT_YET, Outcome.SENT);
 
-        tickEvery5MinutesFor(Duration.ofMinutes(30));
+        actuator.tick(pacific(3, 8, 25));
+        actuator.tick(pacific(3, 8, 30));
 
-        assertThat(reminder.attempts)
-                .containsExactly(1, 1, 1);
+        assertThat(reminder.askedAt)
+                .containsExactly(pacific(3, 8, 25), pacific(3, 8, 30));
     }
 
     @Test
-    void aParkedDayStartsAgainAtAttemptOneTheNextDay() {
-        reminder.answers(Outcome.REFUSED);
-        tickEvery5MinutesFor(Duration.ofHours(1));
+    void aFinishedDayStartsAgainAtAttemptOneAfterMidnightInTheHomeZone() {
+        reminder.answers(Outcome.REFUSED, Outcome.SENT);
 
-        clock.set(EIGHT_THIRTY.plus(Duration.ofDays(1)));
-        reminder.answers(Outcome.SENT);
-        actuator.tick();
+        actuator.tick(pacific(3, 8, 30));
+        actuator.tick(pacific(3, 23, 59));
+        actuator.tick(pacific(4, 0, 0));
 
+        assertThat(reminder.askedAt)
+                .as("11:59 pm is still the parked day; midnight Pacific is a new one, though not in UTC")
+                .containsExactly(pacific(3, 8, 30), pacific(4, 0, 0));
         assertThat(reminder.attempts)
                 .containsExactly(1, 1);
     }
 
-    private void tickEvery5MinutesFor(Duration span) {
-        Instant end = clock.instant().plus(span);
-        while (clock.instant().isBefore(end)) {
-            actuator.tick();
-            clock.advance(TICK);
-        }
+    private static Instant pacific(int decemberDay, int hour, int minute) {
+        return LocalDateTime.of(2026, 12, decemberDay, hour, minute).atZone(PACIFIC).toInstant();
     }
 
-    /** Answers each call from a script, then {@code NOT_YET} once the script runs out. */
+    /**
+     * Answers each call from a script, recording the attempt and the time it was asked with. Asked
+     * once its script is used up, it throws: an unscripted answer is never a silent default.
+     */
     private static final class ScriptedReminder extends RemindOfHotelEmails {
         private final Deque<Object> script = new ArrayDeque<>();
         final List<Integer> attempts = new ArrayList<>();
         final List<Instant> askedAt = new ArrayList<>();
 
         ScriptedReminder() {
-            super(null, null, null, null, ZoneId.of("America/Los_Angeles"), true);
+            super(null, null, null, null, PACIFIC, true);
         }
 
         void answers(Outcome... outcomes) {
@@ -200,42 +207,14 @@ class HotelEmailReminderActuatorTest {
         public Outcome remind(int attempt, Instant now) {
             attempts.add(attempt);
             askedAt.add(now);
-            Object next = script.isEmpty() ? Outcome.NOT_YET : script.poll();
+            Object next = script.poll();
+            if (next == null) {
+                throw new IllegalStateException("Asked at " + now + " with nothing scripted");
+            }
             if (next instanceof RuntimeException failure) {
                 throw failure;
             }
             return (Outcome) next;
-        }
-    }
-
-    private static final class MutableClock extends Clock {
-        private Instant now;
-
-        MutableClock(Instant start) {
-            this.now = start;
-        }
-
-        void advance(Duration by) {
-            now = now.plus(by);
-        }
-
-        void set(Instant to) {
-            now = to;
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
         }
     }
 }

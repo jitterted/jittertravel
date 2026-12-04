@@ -625,9 +625,8 @@ public class EventSourcingConfig {
 
     @Bean
     public HotelEmailReminderActuator hotelEmailReminderActuator(RemindOfHotelEmails remindOfHotelEmails,
-                                                                 Clock clock,
                                                                  MeterRegistry meterRegistry) {
-        return new HotelEmailReminderActuator(remindOfHotelEmails, clock, meterRegistry);
+        return new HotelEmailReminderActuator(remindOfHotelEmails, meterRegistry);
     }
 
     /** One rule, two callers: the change page's preview and the family email (FlightItineraryRebookingPlan D5). */

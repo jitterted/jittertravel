@@ -6,7 +6,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,7 +31,7 @@ import java.util.Optional;
  * </ul>
  * The last outcome that mattered is kept for the settings page, and counted as
  * {@code hotel.email.reminder.sent}, {@code .retried}, {@code .parked} and {@code .unconfirmed}.
- * Nothing escapes {@link #tick()}: a scheduler thread that dies stops every later morning.
+ * Nothing escapes {@link #tick}: a scheduler thread that dies stops every later morning.
  */
 public class HotelEmailReminderActuator {
 
@@ -50,7 +49,6 @@ public class HotelEmailReminderActuator {
     }
 
     private final RemindOfHotelEmails remind;
-    private final Clock clock;
     private final MeterRegistry meterRegistry;
 
     private LocalDate day;
@@ -59,14 +57,16 @@ public class HotelEmailReminderActuator {
     private boolean finished;
     private volatile LastOutcome last;
 
-    public HotelEmailReminderActuator(RemindOfHotelEmails remind, Clock clock, MeterRegistry meterRegistry) {
+    public HotelEmailReminderActuator(RemindOfHotelEmails remind, MeterRegistry meterRegistry) {
         this.remind = remind;
-        this.clock = clock;
         this.meterRegistry = meterRegistry;
     }
 
-    public synchronized void tick() {
-        Instant now = Instant.now(clock);
+    /**
+     * @param now the time of this tick, read from the clock by the caller: the boundary captures
+     *            it and passes it inward, so a test states each tick's time where it calls this
+     */
+    public synchronized void tick(Instant now) {
         startTheDayFor(now);
         if (finished || (notBefore != null && now.isBefore(notBefore))) {
             return;

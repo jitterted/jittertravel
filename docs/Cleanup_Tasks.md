@@ -43,6 +43,11 @@ down when it is created does not get written down later.
 
 ## Open
 
+- [ ] **`FamilyNotificationActuator` reads the clock itself.** It takes a `Clock` and calls
+      `Instant.now(clock)` in `react`, so it is not a boundary, and `ClockOnlyAtTheBoundaryTest`
+      exempts it by name (2026-12-03). The fix is for the boundary that calls it — `EventStore`,
+      handing a batch to its reactors — to pass the time in, e.g. `react(events, now)`, which
+      changes `EventReactor` for every reactor (there is one today). Then drop the exemption.
 - [ ] **Delete `PostgresPersister.existingCommandIds` — it has no callers.** Its javadoc says it lets
       import skip commands already written; that was the command-replay import, retired with
       event-oriented backup (`docs/archived/EventOrientedBackupRestorePlan.md`). Dead code, not a

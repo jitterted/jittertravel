@@ -304,6 +304,17 @@ nothing. Tests may read the wall clock freely; the rule is about production code
 `Clock.fixed(...)`; use an advancing clock only when the behaviour under test genuinely
 depends on time passing (see `PostgresPersisterTest`, where command ordering does).
 
+**Only a boundary holds the `Clock`; everything inward is handed `now`** (Ted, 2026-12-03). A class
+that takes a `Clock` and asks it the time obeys the rule above and still cannot be tested by stating
+a time: its test has to wind a clock forward between calls. That is how the morning reminder's
+actuator first shipped, and its test needed a hand-written mutable `Clock` and 24 ticks to say
+"asked once"; given `tick(now)`, it is two calls with their times written at the call. The
+boundaries are controllers and controller advice, a class with a `@Scheduled` method, the
+configuration that makes the clock, and `EventStore` and `PostgresPersister`, which stamp a stored
+row's own time. Enforced by `ClockOnlyAtTheBoundaryTest`, which also forbids a hand-written `Clock`
+subclass in tests. Each side has one named exemption: `FamilyNotificationActuator` (open in
+`docs/Cleanup_Tasks.md`) and `PostgresPersisterTest`'s advancing clock.
+
 ### Destructive actions: red, and gated behind a typed word
 
 Colour carries meaning, and it is not decorative (Ted, 2026-08-19):

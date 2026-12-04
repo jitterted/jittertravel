@@ -141,7 +141,7 @@
             <span class="command-timestamp"
                   th:text="${#temporals.format(command.timestamp(), 'yyyy-MM-dd HH:mm:ss.SSS z')}">ts</span>
             <span class="command-id" th:text="${command.commandId()}">command-uuid</span>
-            <span th:if="${command.failed()}" class="command-status"
+            <span th:if="${command.notSucceeded()}" class="command-status"
                   th:text="${command.statusLabel()}">Failed: send</span>
         </header>
         <pre class="payload" th:text="${command.payloadJson()}">{}</pre>

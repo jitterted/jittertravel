@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailWords;
 import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import j2html.tags.DomContent;
@@ -19,6 +20,7 @@ public class ScheduleProblemsRenderer {
     private static final String TIME_FORMAT = "h:mm a";
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH);
+    private static final HotelEmailWords WORDS = new HotelEmailWords();
 
     /**
      * Why a scheduling clash has no link: neither side carries an id to edit. Specified as F6 of
@@ -346,10 +348,8 @@ public class ScheduleProblemsRenderer {
     /** "Wed, Dec 9 – Fri, Dec 11 · received Dec 1 · stay already marked as cancelled". */
     private static DomContent emailWaitingDetail(ScheduleProblem.EmailWaiting waiting) {
         String nights = switch (waiting.reading()) {
-            case ScheduleProblem.EmailWaiting.Confirmation read ->
-                    read.checkIn().format(DATE) + " – " + read.checkOut().format(DATE) + " · ";
-            case ScheduleProblem.EmailWaiting.Cancellation read ->
-                    read.checkIn().format(DATE) + " – " + read.checkOut().format(DATE) + " · ";
+            case ScheduleProblem.EmailWaiting.Confirmation read -> WORDS.nights(read.checkIn(), read.checkOut()) + " · ";
+            case ScheduleProblem.EmailWaiting.Cancellation read -> WORDS.nights(read.checkIn(), read.checkOut()) + " · ";
             case ScheduleProblem.EmailWaiting.NotRecognized ignored -> "";
         };
         return span(

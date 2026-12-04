@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
+import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
 import dev.ted.jittertravel.web.SettingsReport.Button;
 import dev.ted.jittertravel.web.SettingsReport.Group;
 import dev.ted.jittertravel.web.SettingsReport.Level;
@@ -65,7 +66,8 @@ final class SettingsReporter {
             SecureCookieProbe cookies,
             SecretSetting tedPassword, SecretSetting familyPassword, SecretSetting rememberMeKey,
             SecretSetting calendarToken, String baseUrl, SecretSetting aeroDataBoxKey,
-            SecretSetting inboundEmailToken, String homeCities, String fallbackZone, String environment) {
+            SecretSetting inboundEmailToken, String homeCities, String fallbackZone, String environment,
+            boolean reminderEnabled, Optional<HotelEmailReminderActuator.LastOutcome> reminderLast) {
 
         static Builder builder() {
             return new Builder();
@@ -91,6 +93,8 @@ final class SettingsReporter {
             private String homeCities = "";
             private String fallbackZone = "";
             private String environment = "";
+            private boolean reminderEnabled;
+            private Optional<HotelEmailReminderActuator.LastOutcome> reminderLast = Optional.empty();
 
             Builder familyEnabled(boolean value) { this.familyEnabled = value; return this; }
             Builder familyConfigured(boolean value) { this.familyConfigured = value; return this; }
@@ -111,11 +115,14 @@ final class SettingsReporter {
             Builder homeCities(String value) { this.homeCities = value; return this; }
             Builder fallbackZone(String value) { this.fallbackZone = value; return this; }
             Builder environment(String value) { this.environment = value; return this; }
+            Builder reminderEnabled(boolean value) { this.reminderEnabled = value; return this; }
+            Builder reminderLast(Optional<HotelEmailReminderActuator.LastOutcome> value) { this.reminderLast = value; return this; }
 
             Inputs build() {
                 return new Inputs(familyEnabled, familyConfigured, recipient, replyTo, brevoKey, lastTest, justTested, zone,
                         cookies, tedPassword, familyPassword, rememberMeKey, calendarToken, baseUrl,
-                        aeroDataBoxKey, inboundEmailToken, homeCities, fallbackZone, environment);
+                        aeroDataBoxKey, inboundEmailToken, homeCities, fallbackZone, environment,
+                        reminderEnabled, reminderLast);
             }
         }
     }
@@ -123,12 +130,70 @@ final class SettingsReporter {
     SettingsReport report(Inputs in) {
         return new SettingsReport(List.of(
                 familyEmail(in),
+                hotelEmailReminder(in),
                 cookies(in.cookies()),
                 signIn(in),
                 calendarFeed(in),
                 flightLookup(in),
                 inboundEmail(in),
                 whereItRuns(in)));
+    }
+
+    // ---- hotel email reminder ------------------------------------------------------------------
+
+    /**
+     * The morning reminder to Ted ({@code docs/BookingEmailReconciliationPlan.md}, O9): beside the
+     * Brevo key it sends with, because a parked or unconfirmed reminder is the app reporting on
+     * itself and has no place on Schedule Problems. Amber for a reminder given up on today, or for
+     * the switch being on without the means to send; both are recoverable, so never red.
+     */
+    private Group hotelEmailReminder(Inputs in) {
+        boolean cannotSend = in.reminderEnabled() && (!in.brevoKey().set() || in.replyTo().isBlank());
+        Row flip = in.reminderEnabled()
+                ? (cannotSend
+                    ? new Row("HOTEL_EMAIL_REMINDER_ENABLED", "The switch", Level.PROBLEM, "On, cannot send", null,
+                            null, "The switch is on but the Brevo key or TED_REPLY_EMAIL is missing, so no "
+                                  + "reminder can be sent.")
+                    : new Row("HOTEL_EMAIL_REMINDER_ENABLED", "The switch", Level.OK, "On", null, null,
+                            "At 8:30 each morning (" + in.fallbackZone() + "), hotel emails from before today "
+                            + "that are still waiting are emailed to " + in.replyTo() + "."))
+                : new Row("HOTEL_EMAIL_REMINDER_ENABLED", "The switch", Level.NEUTRAL, "Off", null, null,
+                        "No reminder is sent. Waiting hotel emails are still on Schedule Problems.");
+        Row last = reminderLast(in);
+        List<Row> rows = List.of(flip, last);
+        if (rows.stream().anyMatch(row -> row.level() == Level.PROBLEM)) {
+            return new Group("Hotel email reminder", null, Level.PROBLEM, "Needs attention", rows);
+        }
+        return in.reminderEnabled()
+                ? new Group("Hotel email reminder", null, Level.OK, "On", rows)
+                : new Group("Hotel email reminder", null, Level.NEUTRAL, "Off", rows);
+    }
+
+    private Row reminderLast(Inputs in) {
+        String label = "Since the app started";
+        if (in.reminderLast().isEmpty()) {
+            return new Row("Last reminder", label, Level.NEUTRAL, "None", null, null,
+                    "No reminder has been sent or attempted since the app started.");
+        }
+        HotelEmailReminderActuator.LastOutcome last = in.reminderLast().get();
+        String when = time.when(last.at(), in.zone());
+        return switch (last.outcome()) {
+            case SENT -> new Row("Last reminder", label, Level.OK, "Sent", when, null,
+                    "Brevo accepted it. Forgotten when the app restarts.");
+            case UNCONFIRMED -> new Row("Last reminder", label, Level.PROBLEM, "Unconfirmed", when, null,
+                    "The request reached Brevo and no answer came back, so it may or may not have been "
+                    + "delivered. Not retried today, so it cannot arrive twice.");
+            case REFUSED -> new Row("Last reminder", label, Level.PROBLEM, "Parked for today", when, null,
+                    "Brevo refused it, so it is not retried today. Check the Brevo key; tomorrow's tries again.");
+            case NOT_DELIVERED -> last.parked()
+                    ? new Row("Last reminder", label, Level.PROBLEM, "Parked for today", when, null,
+                            "Brevo could not be reached or was busy, " + last.attempt() + " times. Not retried "
+                            + "again today; tomorrow's tries again.")
+                    : new Row("Last reminder", label, Level.NEUTRAL, "Retrying", when, null,
+                            "Brevo could not be reached or was busy on attempt " + last.attempt()
+                            + ", so it is tried again shortly.");
+            default -> new Row("Last reminder", label, Level.NEUTRAL, last.outcome().toString(), when, null, "");
+        };
     }
 
     // ---- inbound email -------------------------------------------------------------------------
@@ -172,7 +237,7 @@ final class SettingsReporter {
                 ? new Row("TED_REPLY_EMAIL", "Reply-to", Level.NEUTRAL, "Not set", null, null,
                         "Replies reach the unattended sender mailbox and nobody.")
                 : new Row("TED_REPLY_EMAIL", "Reply-to", Level.OK, null, in.replyTo(), null,
-                        "Where a family reply lands.");
+                        "Where a family reply lands, and where the hotel email reminder goes.");
 
         Row key = in.brevoKey().set()
                 ? new Row("JITTERTRAVEL_BREVO_API_KEY", "Brevo key", Level.OK, "Set", null, in.brevoKey().hint(),

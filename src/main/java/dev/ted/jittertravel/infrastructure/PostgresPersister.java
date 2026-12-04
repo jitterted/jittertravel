@@ -1,6 +1,7 @@
 package dev.ted.jittertravel.infrastructure;
 
 import dev.ted.jittertravel.domain.Event;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,8 @@ public class PostgresPersister {
                     .param("type", dto.getClass().getName())
                     .param("payload", payload)
                     .update();
+        } catch (DuplicateKeyException duplicate) {
+            throw new DuplicateCommandException(commandId, duplicate);
         } catch (Exception e) {
             throw new RuntimeException("Failed to save command to WAL", e);
         }
@@ -258,7 +261,9 @@ public class PostgresPersister {
      * Loads every PENDING command and every FAILED one (oldest first) with their payloads
      * pretty-printed, for the admin pending-commands review page. A failed row is listed so a lost
      * external send (FAILED_SEND) is findable somewhere a person looks; it is for the record, and
-     * unlike a pending one it cannot be abandoned.
+     * unlike a pending one it cannot be abandoned. A SEND_UNCONFIRMED row is listed with them: it
+     * does not start with FAILED, because the send may have gone out, but it is the same kind of
+     * record of a send nobody can vouch for.
      * <p>
      * <strong>{@link #countPendingCommands()} is deliberately narrower and stays on PENDING.</strong>
      * It feeds the admin home badge and the boot warning, and counting failed rows would raise a
@@ -273,7 +278,7 @@ public class PostgresPersister {
                                payload::text AS payloadJson,
                                status
                         FROM command_log
-                        WHERE status = 'PENDING' OR status LIKE 'FAILED%'
+                        WHERE status = 'PENDING' OR status LIKE 'FAILED%' OR status = 'SEND_UNCONFIRMED'
                         ORDER BY timestamp ASC, command_id ASC
                         """)
                 .query(TimelineCommand.class)
@@ -288,8 +293,8 @@ public class PostgresPersister {
      * Within the returned page, an entry is marked {@code outOfOrder} if its events'
      * sequence numbers start before the running max sequence of previously-listed
      * commands (i.e. its events are interleaved with an earlier command's events).
-     * Pass null or blank {@code status} to load all commands; "FAILED" matches both
-     * FAILED_DOMAIN and FAILED_PERSIST.
+     * Pass null or blank {@code status} to load all commands; "FAILED" matches every FAILED_*
+     * status and SEND_UNCONFIRMED, a send whose outcome is unknown.
      */
     public List<TimelineEntry> loadTimelinePage(int offset, int limit, String status) {
         String where = statusWhereClause(status);
@@ -354,7 +359,7 @@ public class PostgresPersister {
         long runningMaxSeq = Long.MIN_VALUE;
         for (TimelineCommand command : commands) {
             List<TimelineEvent> events = eventsByCommand.getOrDefault(command.commandId(), List.of());
-            boolean failed = command.failed();
+            boolean failed = command.notSucceeded();
             boolean outOfOrder = false;
             if (!events.isEmpty()) {
                 long minSeq = events.getFirst().sequence();
@@ -373,7 +378,7 @@ public class PostgresPersister {
 
     private String statusWhereClause(String status) {
         if (status == null || status.isBlank()) return "";
-        if ("FAILED".equals(status)) return "WHERE status LIKE 'FAILED%'";
+        if ("FAILED".equals(status)) return "WHERE status LIKE 'FAILED%' OR status = 'SEND_UNCONFIRMED'";
         return "WHERE status = :status";
     }
 

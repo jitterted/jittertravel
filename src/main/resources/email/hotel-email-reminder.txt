@@ -1,0 +1,11 @@
+Subject: (JitterTravel) [[${count}]] hotel [[${count == 1 ? 'email' : 'emails'}]] waiting to be handled
+
+[[${count}]] hotel [[${count == 1 ? 'email that arrived yesterday or earlier is' : 'emails that arrived yesterday or earlier are'}]] still waiting to be handled at[# th:if="${hotelEmailsUrl != null}"]: [[${hotelEmailsUrl}]][/][# th:if="${hotelEmailsUrl == null}"] Hotel Emails in JitterTravel.[/]
+
+
+[# th:each="line : ${lines}"]
+[[${line}]]
+
+[/]
+
+(Note: this reminder gets sent every morning at 8:30 as long as there is a hotel email received before today that needs to be handled.)

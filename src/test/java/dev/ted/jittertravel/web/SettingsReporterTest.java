@@ -1,5 +1,7 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.RemindOfHotelEmails;
+import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
 import dev.ted.jittertravel.web.SettingsReport.Group;
 import dev.ted.jittertravel.web.SettingsReport.Level;
 import dev.ted.jittertravel.web.SettingsReport.Row;
@@ -353,5 +355,70 @@ class SettingsReporterTest {
                 .doesNotContain("calendar-token-abcdef1234")
                 .doesNotContain("aerodatabox-key-0000-81c0")
                 .doesNotContain("a-remember-me-key-value");
+    }
+
+    // ---- hotel email reminder ------------------------------------------------------------------
+
+    @Test
+    void theReminderIsOffUntilItsSwitchIsOn() {
+        SettingsReport report = report(healthy());
+
+        assertThat(group(report, "Hotel email reminder").level())
+                .isEqualTo(Level.NEUTRAL);
+        assertThat(row(report, "HOTEL_EMAIL_REMINDER_ENABLED").pill())
+                .isEqualTo("Off");
+    }
+
+    @Test
+    void switchedOnItSaysWhenAndToWhom() {
+        Row flip = row(report(healthy().reminderEnabled(true)), "HOTEL_EMAIL_REMINDER_ENABLED");
+
+        assertThat(flip.level())
+                .isEqualTo(Level.OK);
+        assertThat(flip.what())
+                .isEqualTo("At 8:30 each morning (America/Los_Angeles), hotel emails from before today that are "
+                           + "still waiting are emailed to ted@example.com.");
+    }
+
+    @Test
+    void switchedOnWithoutTheMeansToSendIsAProblem() {
+        SettingsReport noAddress = report(healthy().reminderEnabled(true).replyTo(""));
+        SettingsReport noKey = report(healthy().reminderEnabled(true).brevoKey(reporter.secret("", true)));
+
+        assertThat(group(noAddress, "Hotel email reminder").level())
+                .isEqualTo(Level.PROBLEM);
+        assertThat(group(noKey, "Hotel email reminder").level())
+                .isEqualTo(Level.PROBLEM);
+    }
+
+    @Test
+    void aParkedOrUnconfirmedReminderIsAProblemAndASentOneIsNot() {
+        Instant at = Instant.parse("2026-12-03T16:30:00Z");
+
+        assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
+                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.SENT, at, 1, false)))),
+                "Last reminder").level())
+                .as("Sent")
+                .isEqualTo(Level.OK);
+        assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
+                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.REFUSED, at, 1, true)))),
+                "Last reminder").pill())
+                .as("Refused")
+                .isEqualTo("Parked for today");
+        assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
+                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.UNCONFIRMED, at, 1, true)))),
+                "Last reminder").level())
+                .as("Unconfirmed")
+                .isEqualTo(Level.PROBLEM);
+        assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
+                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 1, false)))),
+                "Last reminder").pill())
+                .as("Between attempts, nothing is wrong yet")
+                .isEqualTo("Retrying");
+        assertThat(group(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
+                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 3, true)))),
+                "Hotel email reminder").level())
+                .as("Parked after the third attempt")
+                .isEqualTo(Level.PROBLEM);
     }
 }

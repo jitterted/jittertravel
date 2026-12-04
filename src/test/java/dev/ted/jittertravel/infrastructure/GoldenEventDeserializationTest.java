@@ -19,6 +19,7 @@ import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FamilyNotified;
+import dev.ted.jittertravel.domain.HotelEmailReminderSent;
 import dev.ted.jittertravel.domain.FlightCancellationCause;
 import dev.ted.jittertravel.domain.NotifiedFact;
 import dev.ted.jittertravel.domain.NotifiedSubject;
@@ -65,6 +66,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -2027,6 +2029,29 @@ class GoldenEventDeserializationTest {
                 .isEqualTo(new BookingEmailDismissed(
                         BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
                         Instant.parse("2026-12-01T20:00:00Z")));
+    }
+
+    @Test
+    void hotelEmailReminderSentDeserializes() {
+        String json = """
+                {
+                  "day": "2026-12-03",
+                  "bookingEmailIds": [
+                    {"id": "44444444-4444-4444-4444-444444444444"},
+                    {"id": "11111111-1111-1111-1111-111111111111"}
+                  ],
+                  "sentAt": "2026-12-03T16:30:00Z"
+                }
+                """;
+
+        HotelEmailReminderSent event = deserialize(json, HotelEmailReminderSent.class);
+
+        assertThat(event)
+                .isEqualTo(new HotelEmailReminderSent(
+                        LocalDate.of(2026, 12, 3),
+                        List.of(BookingEmailId.of(UUID.fromString("44444444-4444-4444-4444-444444444444")),
+                                BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"))),
+                        Instant.parse("2026-12-03T16:30:00Z")));
     }
 
     private static <T> T deserialize(String json, Class<T> type) {

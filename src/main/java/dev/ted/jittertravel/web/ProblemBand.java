@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailWords;
 import dev.ted.jittertravel.application.OutdatedTransferEndpoint;
 import dev.ted.jittertravel.application.ScheduleProblem;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
@@ -48,6 +49,7 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
     /** What a gap's home end is called on the problem displays; see {@link #route}. */
     private static final String HOME = "Home";
+    private static final HotelEmailWords WORDS = new HotelEmailWords();
     private static final DateTimeFormatter ZONE_ABBREVIATION = DateTimeFormatter.ofPattern("z", Locale.ENGLISH);
 
     /**
@@ -133,13 +135,10 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
      */
     static String emailWaitingTitle(ScheduleProblem.EmailWaiting waiting) {
         return switch (waiting.reading()) {
-            case ScheduleProblem.EmailWaiting.Confirmation read ->
-                    hotelOf(read.hotelName()) + " — confirmation from " + HotelEmailCard.senderName(read.sender());
-            case ScheduleProblem.EmailWaiting.Cancellation read ->
-                    hotelOf(read.hotelName()) + " — cancellation from " + HotelEmailCard.senderName(read.sender());
+            case ScheduleProblem.EmailWaiting.Confirmation read -> WORDS.confirmation(read.sender(), read.hotelName());
+            case ScheduleProblem.EmailWaiting.Cancellation read -> WORDS.cancellation(read.sender(), read.hotelName());
             case ScheduleProblem.EmailWaiting.NotRecognized read ->
-                    "“" + (read.subject().isBlank() ? "(no subject)" : read.subject()) + "” — not recognized from "
-                    + senderOf(read);
+                    WORDS.notRecognized(read.subject(), read.senderName(), read.senderAddress());
         };
     }
 
@@ -157,18 +156,6 @@ public record ProblemBand(Marker marker, LocalDate firstDay, LocalDate lastDay, 
             case ScheduleProblem.EmailWaiting.OneCancelled ignored -> "stay already marked as cancelled";
             case ScheduleProblem.EmailWaiting.SeveralStays several -> several.count() + " stays have these nights";
         });
-    }
-
-    private static String hotelOf(String hotelName) {
-        return hotelName.isBlank() ? "A hotel" : hotelName;
-    }
-
-    /** The display name the email came with, else its address, as an unread email has nothing else. */
-    private static String senderOf(ScheduleProblem.EmailWaiting.NotRecognized read) {
-        if (!read.senderName().isBlank()) {
-            return read.senderName();
-        }
-        return read.senderAddress().isBlank() ? "an unknown sender" : read.senderAddress();
     }
 
     /**

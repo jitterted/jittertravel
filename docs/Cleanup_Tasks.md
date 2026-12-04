@@ -898,6 +898,8 @@ error lands. A UI item that is waiting on a trigger stays in **Deferred**.
       the one place those counts show, and he mostly doesn't see them. An idea to design, not yet
       decided: counts or a warning state on the nav bar's own links. `/hotel-emails` also has no nav
       bar link at all today. Needs a mockup first; it touches every view page.
+      **Promoted to a plan, `docs/NavStatusBarPlan.md` (2026-12-03)** — it is now also where
+      operational state goes (a parked reminder email), so Schedule Problems stays about the schedule.
 
 **Use the `modern-web-guidance` skill before writing CSS for any of these.** `/booked-flights` was
 redone with it on 2026-10-08 (`ed28779`, `eb0c47f`), and it is the worked example for the first item.

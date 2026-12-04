@@ -7,6 +7,7 @@ import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
 import dev.ted.jittertravel.infrastructure.FamilyMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
+import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -50,6 +51,7 @@ public class EmailPreviewController {
     private final EmailPreviewPanels panels = new EmailPreviewPanels();
     private final SendFailureText failureText = new SendFailureText();
     private final EmailTemplates templates = new EmailTemplates();
+    private final HotelEmailReminderMessages reminderMessages;
 
     public EmailPreviewController(FamilyNotificationMessages messages, BrevoEmailClient brevo,
                                   EmailPreviewMemory memory, Clock clock,
@@ -61,6 +63,7 @@ public class EmailPreviewController {
         this.clock = clock;
         this.baseUrl = baseUrl == null ? "" : baseUrl.strip();
         this.viewerZone = new ViewerTodayZone(ZoneId.of(fallbackZone));
+        this.reminderMessages = new HotelEmailReminderMessages(this.baseUrl, ZoneId.of(fallbackZone));
     }
 
     @GetMapping("")
@@ -116,6 +119,8 @@ public class EmailPreviewController {
                 group(EmailGroup.CONFERENCES, model, zone, justSent)));
         model.addAttribute("testEmail", preview("Test email", "test-email.txt",
                 templates.render("test-email", Map.of())));
+        model.addAttribute("reminderEmail", preview("Hotel emails waiting", "hotel-email-reminder.txt",
+                reminderMessages.reminder(samples.waitingHotelEmails())));
         model.addAttribute("linkNote", baseUrl.isEmpty()
                 ? "No JITTERTRAVEL_BASE_URL is set, so these emails have no calendar link."
                 : "The calendar link uses the sample's date and your JITTERTRAVEL_BASE_URL (" + baseUrl + ").");

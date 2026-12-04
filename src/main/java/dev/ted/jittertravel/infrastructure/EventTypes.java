@@ -14,6 +14,7 @@ import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.DifferentCityConflictCleared;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.FamilyNotified;
+import dev.ted.jittertravel.domain.HotelEmailReminderSent;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightCancelled;
 import dev.ted.jittertravel.domain.FlightItineraryBooked;
@@ -176,6 +177,8 @@ public final class EventTypes {
         register("HotelCancellationRead", HotelCancellationRead.class);
         register("BookingEmailLinked", BookingEmailLinked.class);
         register("BookingEmailDismissed", BookingEmailDismissed.class);
+        // The morning reminder to Ted (slice 3, O9). Born with its time in the payload, so version 1.
+        register("HotelEmailReminderSent", HotelEmailReminderSent.class);
 
         // Renamed 2026-08-19: ConferenceTentativelyPlanned → ConferencePlanned. "Tentative" became a
         // *derived* attendance status (WATCHING/GOING), so the old name asserted a state the model no

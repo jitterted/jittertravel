@@ -1,10 +1,19 @@
 package dev.ted.jittertravel.infrastructure;
 
+import dev.ted.jittertravel.application.ExternalActionOutcomeUnknown;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
+import java.net.http.HttpConnectTimeoutException;
+import java.nio.channels.UnresolvedAddressException;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +30,12 @@ import java.util.Map;
  * failed send.
  * <p>
  * {@link #send} throws on anything but a 2xx. The exception is what fails the command
- * ({@code FAILED_SEND}); there is no retry here and no result object to forget to check.
+ * ({@code FAILED_SEND}); there is no retry here and no result object to forget to check. It says
+ * which kind of failure it was (O9 of {@code docs/BookingEmailReconciliationPlan.md}): an
+ * {@link EmailNotSent} when the email certainly did not go, saying whether another try is worth it,
+ * and an {@link ExternalActionOutcomeUnknown} when the request went out and no answer came back,
+ * which the command records as {@code SEND_UNCONFIRMED}. The timeouts that end a wait for an answer
+ * are {@code spring.http.clients.*} in {@code application.properties}.
  * <p>
  * Plain text only: the body is a few lines, renders the same everywhere, and Apple Mail links a bare
  * URL, so there is no email-CSS discipline to take on.
@@ -101,12 +115,40 @@ public class BrevoEmailClient {
         body.put("subject", message.subject());
         body.put("textContent", message.textContent());
 
-        restClient.post()
-                .uri(SEND_URL)
-                .header("api-key", apiKey)
-                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .body(body)
-                .retrieve()
-                .toBodilessEntity();
+        try {
+            restClient.post()
+                    .uri(SEND_URL)
+                    .header("api-key", apiKey)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException answered) {
+            int status = answered.getStatusCode().value();
+            throw new EmailNotSent(status == 429 || answered.getStatusCode().is5xxServerError(), answered);
+        } catch (ResourceAccessException noAnswer) {
+            if (neverConnected(noAnswer)) {
+                throw new EmailNotSent(true, noAnswer);
+            }
+            throw new ExternalActionOutcomeUnknown(noAnswer.getMessage(), noAnswer);
+        }
+    }
+
+    /**
+     * Whether the I/O failure happened before a connection opened, so nothing reached Brevo.
+     * {@code RestClient} reports a refused connection and a read timeout alike as a
+     * {@link ResourceAccessException}; its cause tells them apart. Anything not recognized as a
+     * failure to connect is treated as the request having gone out, because a retry of a send that
+     * did arrive is the duplicate the morning reminder rules out (O9).
+     */
+    private static boolean neverConnected(ResourceAccessException failure) {
+        for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException
+                || cause instanceof UnknownHostException || cause instanceof NoRouteToHostException
+                || cause instanceof UnresolvedAddressException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -27,6 +27,20 @@ public record TimelineCommand(
         return status != null && status.startsWith("FAILED");
     }
 
+    /**
+     * A send whose outcome is unknown: the request went out and no answer came back, so it may have
+     * been delivered. Not {@link #failed()}, because "failed" is wrong in exactly the case someone
+     * would look it up ({@code docs/BookingEmailReconciliationPlan.md}, O9).
+     */
+    public boolean unconfirmed() {
+        return "SEND_UNCONFIRMED".equals(status);
+    }
+
+    /** Failed or unconfirmed: a command that produced no events and is worth a look. */
+    public boolean notSucceeded() {
+        return failed() || unconfirmed();
+    }
+
     public boolean abandoned() {
         return "ABANDONED".equals(status);
     }
@@ -38,6 +52,7 @@ public record TimelineCommand(
             case "FAILED_DOMAIN" -> "Failed: domain";
             case "FAILED_PERSIST" -> "Failed: persist";
             case "FAILED_SEND" -> "Failed: send";
+            case "SEND_UNCONFIRMED" -> "Unconfirmed: send";
             case "ABANDONED" -> "Abandoned";
             case null -> "Unknown";
             default -> status;

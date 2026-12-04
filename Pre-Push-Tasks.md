@@ -2,7 +2,12 @@
 
 ## Open
 
-_nothing open_
+- [ ] **Switch on the morning hotel email reminder.** On the Railway **app** service, add
+  `HOTEL_EMAIL_REMINDER_ENABLED=true`. `TED_REPLY_EMAIL` and `JITTERTRAVEL_BREVO_API_KEY` must
+  already be set there (they are, for family email). Then **redeploy from Railway** and confirm on
+  `/admin/settings` that the "Hotel email reminder" card reads **On**. Can be done before or after
+  the push: skipped, the app is healthy and simply sends no reminder (the default is off). Commit:
+  the slice 3 reminder commit ("Hotel emails slice 3: the morning reminder").
 
 ---
 

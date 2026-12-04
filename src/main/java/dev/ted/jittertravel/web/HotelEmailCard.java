@@ -1,5 +1,6 @@
 package dev.ted.jittertravel.web;
 
+import dev.ted.jittertravel.application.HotelEmailWords;
 import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.StayChoice;
 import dev.ted.jittertravel.domain.HotelCancellationRead;
@@ -137,11 +138,10 @@ public record HotelEmailCard(
 
     /** The sender as every hotel-email surface names it: {@code IHG}, {@code Marriott}. */
     static String senderName(HotelEmailSender sender) {
-        return switch (sender) {
-            case IHG -> "IHG";
-            case MARRIOTT -> "Marriott";
-        };
+        return WORDS.sender(sender);
     }
+
+    private static final HotelEmailWords WORDS = new HotelEmailWords();
 
     private static String sender(HotelEmailView view) {
         if (!view.senderAddress().isBlank()) {

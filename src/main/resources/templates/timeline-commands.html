@@ -354,9 +354,9 @@
 
         <header class="command-header">
             <span class="badge command">Command</span>
-            <span th:if="${entry.command().failed()}" class="badge failed"
+            <span th:if="${entry.command().notSucceeded()}" class="badge failed"
                   th:text="${entry.command().statusLabel()}"
-                  title="Command produced no events — the domain rejected it or event persistence failed">Failed</span>
+                  title="Command produced no events — the domain rejected it, event persistence failed, or a send failed or went unconfirmed">Failed</span>
             <span th:if="${entry.command().pending()}" class="badge pending"
                   title="Command persisted but not yet completed — in progress, or stuck if it never finished">Pending</span>
             <span th:if="${entry.command().abandoned()}" class="badge abandoned"

@@ -2,7 +2,7 @@
 
 **Status: `partial` — requirement and first decisions 2026-11-23 (Ted); slice 0 (probe) live
 2026-11-28; slice 1 built 2026-12-01, with IHG and Marriott confirmation handlers and the prompt
-wording approved (O10). Slices 2–3 unbuilt.**
+wording approved (O10). Slice 2 under way; slice 3, the morning reminder, built 2026-12-03.**
 
 ## The requirement
 
@@ -465,7 +465,66 @@ through the mechanism the feature exists to provide, each tested against a redac
      ("1 hotel email waiting to be handled has no dates, so it is only on the List view", linking
      there), so the calendar never reads "No problems found" while the list holds one. Hotel
      Emails rows now carry an `id`, which is what the one-click fix opens at.
-3. The reminder email to Ted (D7), its wording approved first.
+3. The reminder email to Ted (D7), its wording approved first. When and how often settled as O9.
+   **Built 2026-12-03.**
+   - **The wording, approved 2026-12-03 (Ted).** Sent to `TED_REPLY_EMAIL`. Shown with two emails
+     waiting (stand-in names):
+
+     ```
+     Subject: (JitterTravel) 2 hotel emails waiting to be handled
+
+     2 hotel emails that arrived yesterday or earlier are still waiting to be handled at: https://<base-url>/hotel-emails
+
+
+     Nov 30: “Your reservation has been cancelled” — not recognized from IHG
+
+     Dec 1: Fairfield Westbrook — cancellation from Marriott (for Wed, Dec 9 – Fri, Dec 11)
+
+
+     (Note: this reminder gets sent every morning at 8:30 as long as there is a hotel email received before today that needs to be handled.)
+     ```
+
+     - **One email:** the subject reads "1 hotel email waiting to be handled", and the first line
+       "1 hotel email that arrived yesterday or earlier is still waiting to be handled at: …".
+     - **Each email is one line, a blank line between them, oldest first:** the received day in
+       the home zone, a colon, then its title in the Schedule Problems card's own words (curly
+       quotes included), then its nights in brackets — "(for Wed, Dec 9 – Fri, Dec 11)" — when it
+       has dates. An email with none, a Not recognized one, has no brackets.
+     - **A cancellation's stay state is left out** (Ted): the nights only. Hotel Emails, one click
+       away, shows it.
+     - **No greeting, no separate link line, no sign-off** (Ted: "the rest is fluff for me").
+     - **Without `JITTERTRAVEL_BASE_URL`** (a local run or a test; production always has it) the
+       first line ends "…still waiting to be handled at Hotel Emails in JitterTravel." instead of
+       the link, the same `th:if` arrangement the family templates use. Not a startup failure.
+     - Not sent on a morning when nothing qualifies (O9).
+     - Brevo now carries hotel names in an outbound email for the first time: not a concern for
+       an email to Ted (Ted, 2026-12-03).
+   - **Built 2026-12-03**, as O9 describes, in these pieces:
+     - `RemindOfHotelEmails` (application) decides and sends on each tick: due at or after 8:30
+       in the home zone, today's `HotelEmailReminderSent` not in the log, and at least one email
+       from before today waiting on `HotelEmailsProjector` (a synchronous read model). The
+       command id is `UUID.nameUUIDFromBytes("hotel-email-reminder:<day>[:<attempt>]")`.
+     - `HotelEmailReminderActuator` (infrastructure) keeps the day's retry state in memory and the
+       last outcome for Settings, and counts `hotel.email.reminder.sent/.retried/.parked/.unconfirmed`.
+       `HotelEmailReminderTick` calls it every 5 minutes, the first at startup (`@EnableScheduling`
+       on `EventSourcingConfig`: the app's first timer).
+     - `BrevoEmailClient` now says how a send failed, for family email too: `EmailNotSent` with
+       `worthRetrying()` (5xx, 429, a connection that never opened) or not (other 4xx), and
+       `ExternalActionOutcomeUnknown` when the request went out and no answer came back.
+       `CommandExecutor` records the last as `SEND_UNCONFIRMED`. **Timeouts were added for every
+       outgoing HTTP call** (`spring.http.clients.connect-timeout=10s`, `read-timeout=30s`):
+       there were none, so a Brevo or AeroDataBox call that never answered held its thread for ever.
+     - `PostgresPersister.saveCommand` throws `DuplicateCommandException` for a duplicate id.
+     - `SEND_UNCONFIRMED` is listed on `/admin/pending-commands` and under the command log's
+       **Failed** filter (which keeps its name), badged "Unconfirmed: send".
+     - The titles moved to `HotelEmailWords` (application), which the Schedule Problems card, its
+       band and the email all read, so the two cannot drift.
+     - **A switch, `HOTEL_EMAIL_REMINDER_ENABLED`, default off**, not in the decisions above: a local
+       run from the IDE loads the real Brevo key from DevTools (CLAUDE.md), and without a switch it
+       would mail Ted from the laptop's database every morning it was running. Settings has a
+       "Hotel email reminder" card: the switch, and the last outcome since the app started.
+     - `/admin/email-preview` has a card for it, "Reminder to you", with no send button: the
+       buttons there send family's emails to Ted.
 4. Per sender, as the to-dos arrive: a handler (D11), with suggestion and prefill (D15) arriving
    with the first one.
 
@@ -478,7 +537,65 @@ through the mechanism the feature exists to provide, each tested against a redac
 - **O6 — settled as D17.**
 - **O7 — The Gmail filter's exact senders and subject words**, taken from Ted's archive.
 - **O8 — The matching rule behind a suggestion** (D15), and what the list shows when two stays match.
-- **O9 — The reminder email's delay and whether it repeats** (D7).
+- **O9 — settled 2026-12-03 (Ted).** The reminder is sent **at 8:30 am in the home zone**
+  (`jittertravel.today.fallback-zone`), once a day, not after a per-email delay: a reminder lands at
+  the start of a day, when the desktop is where it gets handled, and never at 9:40 pm on a phone.
+  It lists every email **received before today** in that zone and still waiting — "yesterday or
+  earlier", a rule the message can state and Ted can check against Hotel Emails without
+  arithmetic. It **repeats every morning** while anything qualifies and stops the first morning
+  nothing does: an email that goes quiet after one mention is the Mannheim failure this plan
+  exists to prevent. Nothing in the app ran on a timer before this, so slice 3 brings the first
+  scheduled job, and it must remember that today's reminder went out, so a restart or redeploy
+  after 8:30 does not send a second one. **A missed 8:30 is caught up the same day** (Ted,
+  2026-12-03): if the app comes up past 8:30 and today's reminder has not gone out, it goes out
+  then; once midnight passes, a missed day is skipped, never sent late.
+  **The mechanics, agreed 2026-12-03 (Ted).** A tick **every 5 minutes**, the first at startup,
+  reads `Instant.now(clock)` and asks one plain function whether the reminder is due: at or after
+  8:30 in the home zone, and today's not yet sent. Catch-up and the midnight skip fall out of that
+  rule with no second code path, and a fixed `Clock` pins every case. Not a cron trigger, which
+  fires off the server's clock where no test can reach it. The send goes through
+  `CommandExecutor.executeExternalAction`, and a new event records it once Brevo accepts.
+  **At most once a day, never a duplicate:** the command id is a name-based UUID of the day
+  (`hotel-email-reminder:2026-12-03`), so the write-ahead `command_log` row is the claim. During a
+  deploy two instances run side by side, each with an in-memory event list loaded before the
+  other's send, so the check must be in the database, and the primary key is it. An outbox was
+  considered and rejected: it is at-least-once, which is what produces duplicates. Accepted in
+  return: a crash between the row and Brevo's acceptance loses that morning's reminder, which the
+  next morning's and Schedule Problems cover.
+  **When Brevo does not accept it (Ted, 2026-12-03)**, three cases, not two:
+  - **Refused for good** — a 4xx other than 429, or no API key configured: **park for the day**.
+  - **Definitely not delivered** — a 5xx, a 429, or a connection that never opened: **retry**, up
+    to three attempts in all, 5 then 15 minutes apart, each under its own id derived from the day
+    and the attempt number (`…:2026-12-03:2`). The attempt count is held in memory by the
+    Actuator; failures stay `FAILED_SEND` rows in `command_log`, never events.
+  - **Unknown** — a read timeout or a reset after the request went out, when Brevo may have
+    accepted it: **park for the day without appending the sent event**. The event log never
+    claims an email went out that Brevo did not confirm, and the Actuator stops retrying, because a
+    retry is the duplicate at-most-once rules out. `RestClient` reports a refused connection and a
+    read timeout alike as `ResourceAccessException`; the cause tells them apart.
+  - **A `command_log` collision stops the day**, because the row may be another instance mid-send,
+    so a restart ends that day's retries and a fixed API key takes effect the next morning. **A
+    collision must be told apart from a database outage**, which leaves the id unused and is retried
+    on the next tick: `PostgresPersister.saveCommand` wraps every failure in one
+    `RuntimeException("Failed to save command to WAL")`, so it throws a typed duplicate-command
+    exception for SQLState 23505 instead, keeping Spring's `DuplicateKeyException` out of
+    `application`.
+  - **An unknown outcome gets its own status, `SEND_UNCONFIRMED`** (Ted, 2026-12-03), not
+    `FAILED_SEND`: the row is the only record of what happened, and "failed" is wrong in exactly
+    the case someone would look it up. Set by `CommandExecutor.executeExternalAction`, so family
+    emails gain it too. It does not start with `FAILED`, so everything that prefix-matches has to
+    learn it: the widened `/admin/pending-commands` list (`FamilyEmailNotificationsPlan.md` §4.3a),
+    `TimelineCommand.failed()` and `statusLabel()`.
+  - **Where a parked or unconfirmed reminder is seen** (Ted, 2026-12-03): **on Settings**, beside
+    the Brevo key it already shows, from an in-memory "last outcome" the Actuator keeps, plus
+    Micrometer counters (`hotel.email.reminder.sent`, `.retried`, `.parked`, `.unconfirmed`) after
+    the family-email convention. **Not on Schedule Problems**, which is for the schedule: the
+    reminder's delivery is the app reporting on itself. Its real home is the nav status bar,
+    `docs/NavStatusBarPlan.md`, which reads the same "last outcome" once it exists. Until then a
+    broken key is quiet but harmless: the waiting emails stay on Schedule Problems.
+  - Rejected: a failure event in `event_log` (an infrastructure failure is not a domain fact), and
+    a "morning window" for retries (it would reverse the catch-up decision above; the retry cap
+    already ends retries within the hour).
 - **O10 — settled 2026-12-01 (Ted).** The D12 prompt's wording is in `web/HandlerPrompt`, pinned
   word for word by `HandlerPromptTest`.
 - **O11 — Whether the found address goes through `AddressParseService`** to get a comparable city

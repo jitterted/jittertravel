@@ -146,6 +146,20 @@ class CommandExecutorTest {
     }
 
     @Test
+    void anExternalActionWhoseOutcomeIsUnknownLeavesAnUnconfirmedRowNotAFailedOne() {
+        CommandExecutor executor = new CommandExecutor(persister, eventStore);
+        ExternalAction noAnswer = () -> {
+            throw new ExternalActionOutcomeUnknown("Read timed out", null);
+        };
+
+        assertThatThrownBy(() -> executor.executeExternalAction(COMMAND_ID, "record", noAnswer))
+                .isInstanceOf(ExternalActionOutcomeUnknown.class);
+
+        verify(persister).markCommandFailed(COMMAND_ID, "SEND_UNCONFIRMED", "Read timed out");
+        verify(eventStore, never()).append(any(), any());
+    }
+
+    @Test
     void anAppendFailureAfterASuccessfulExternalActionIsMarkedFailedPersist() {
         CommandExecutor executor = new CommandExecutor(persister, eventStore);
         willThrow(new RuntimeException("db down"))

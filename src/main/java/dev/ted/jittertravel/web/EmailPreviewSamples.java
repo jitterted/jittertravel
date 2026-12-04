@@ -1,13 +1,19 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.ConferenceNews;
+import dev.ted.jittertravel.application.HotelEmailView;
 import dev.ted.jittertravel.application.ItineraryChangeNews.ChangedJourney;
 import dev.ted.jittertravel.application.ItineraryChangeNews.JourneyEnds;
 import dev.ted.jittertravel.domain.AirportCode;
+import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightId;
+import dev.ted.jittertravel.domain.HotelCancellationRead;
+import dev.ted.jittertravel.domain.HotelEmailSender;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -82,6 +88,24 @@ final class EmailPreviewSamples {
                              String to, ZonedTimestamp arrives) {
         return new FlightBooked(FlightId.of(new UUID(0L, number)), "United Airlines", flightNumber,
                 AirportCode.of(from), departs, AirportCode.of(to), arrives);
+    }
+
+    /**
+     * The two waiting hotel emails the morning reminder's preview lists, oldest first, as in the
+     * wording Ted approved (2026-12-03): one no handler read, one cancellation with its nights.
+     * Stand-in names only.
+     */
+    List<HotelEmailView> waitingHotelEmails() {
+        BookingEmailId unread = BookingEmailId.of(UUID.fromString("00000000-0000-0000-0000-00000000e001"));
+        BookingEmailId cancellation = BookingEmailId.of(UUID.fromString("00000000-0000-0000-0000-00000000e002"));
+        return List.of(
+                new HotelEmailView(unread, "IHG", "reservations@example.com", "Your reservation has been cancelled",
+                        Instant.parse("2026-11-30T17:00:00Z"), null, null, new HotelEmailView.Waiting()),
+                new HotelEmailView(cancellation, "Marriott", "reservations@example.com", "Reservation cancelled",
+                        Instant.parse("2026-12-01T17:00:00Z"), null,
+                        new HotelCancellationRead(cancellation, HotelEmailSender.MARRIOTT, "Fairfield Westbrook",
+                                "", "", LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 11)),
+                        new HotelEmailView.Waiting()));
     }
 
     private ZonedTimestamp at(ZoneId zone, int day, int hour, int minute) {

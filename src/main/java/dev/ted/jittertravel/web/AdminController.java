@@ -7,8 +7,10 @@ import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
 import dev.ted.jittertravel.infrastructure.FamilyMessage;
+import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.http.ContentDisposition;
@@ -29,6 +31,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
@@ -55,12 +58,15 @@ public class AdminController {
     private final SendFailureText failureText = new SendFailureText();
     private final FamilyTestMemory testMemory;
     private final Environment environment;
+    /** Absent in a web slice, which builds no scheduler; the row then says nothing has been sent. */
+    private final ObjectProvider<HotelEmailReminderActuator> reminderActuator;
     private final String fallbackZone;
 
     public AdminController(BackupService backupService, PostgresPersister persister,
                            LegacyEventMigration legacyEventMigration,
                            BackupSource backupSource, Clock clock,
                            BrevoEmailClient brevo, FamilyTestMemory testMemory, Environment environment,
+                           ObjectProvider<HotelEmailReminderActuator> reminderActuator,
                            @Value("${jittertravel.calendar-feed.token:}") String feedToken,
                            @Value("${jittertravel.base-url:}") String baseUrl,
                            @Value("${jittertravel.family-notify.enabled:false}") boolean familyNotifyEnabled,
@@ -68,6 +74,7 @@ public class AdminController {
         this.viewerZone = new ViewerTodayZone(ZoneId.of(fallbackZone));
         this.fallbackZone = fallbackZone;
         this.environment = environment;
+        this.reminderActuator = reminderActuator;
         this.testMemory = testMemory;
         this.backupService = backupService;
         this.persister = persister;
@@ -164,6 +171,10 @@ public class AdminController {
                 .homeCities(orEmpty(environment.getProperty("jittertravel.home-cities")))
                 .fallbackZone(fallbackZone)
                 .environment(backupSource.label())
+                .reminderEnabled(Boolean.parseBoolean(
+                        environment.getProperty("jittertravel.hotel-email-reminder.enabled", "false")))
+                .reminderLast(Optional.ofNullable(reminderActuator.getIfAvailable())
+                        .flatMap(HotelEmailReminderActuator::last))
                 .build());
     }
 

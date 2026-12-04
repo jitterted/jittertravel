@@ -31,6 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("spring")
 @JdbcTest
@@ -429,13 +430,30 @@ class PostgresPersisterTest extends AbstractTestcontainerIntegrationTest {
         persister.saveCommand(succeeded, succeededReq);
         persister.appendEvents(List.of(storedEvent(1L, succeeded, "Done Conf", succeededReq)), succeeded);
 
+        UUID unconfirmed = UUID.randomUUID();
+        persister.saveCommand(unconfirmed, newRequest(unconfirmed, "Unconfirmed Send"));
+        persister.markCommandFailed(unconfirmed, "SEND_UNCONFIRMED", "request timed out");
+
         assertThat(persister.findPendingCommands())
                 .extracting(TimelineCommand::commandId)
-                .as("failed rows are listed; a succeeded one is not")
-                .containsExactlyInAnyOrder(failedSend, failedDomain);
+                .as("failed and unconfirmed rows are listed; a succeeded one is not")
+                .containsExactlyInAnyOrder(failedSend, failedDomain, unconfirmed);
         assertThat(persister.countPendingCommands())
                 .as("the badge and the boot warning stay on PENDING, or every old failure would warn on every boot")
                 .isZero();
+        assertThat(persister.countCommands("FAILED"))
+                .as("the command log's Failed filter shows an unconfirmed send with the failures")
+                .isEqualTo(3);
+    }
+
+    @Test
+    void aCommandIdAlreadyInTheLogIsADuplicateNotAnOutage() {
+        UUID claimed = UUID.randomUUID();
+        persister.saveCommand(claimed, newRequest(claimed, "First"));
+
+        assertThatThrownBy(() -> persister.saveCommand(claimed, newRequest(claimed, "Second")))
+                .as("The reminder reads a collision as someone else having the day, and an outage as try again")
+                .isInstanceOf(DuplicateCommandException.class);
     }
 
     @Test

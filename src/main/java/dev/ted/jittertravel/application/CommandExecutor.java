@@ -87,7 +87,13 @@ public class CommandExecutor {
      * Runs work that reaches an outside system, with the same write-ahead order as
      * {@link #execute}: the command is persisted PENDING, then the action runs (the I/O), then its
      * events are appended and the row flips to SUCCEEDED. A throwing action leaves a
-     * {@code FAILED_SEND} row and appends nothing.
+     * {@code FAILED_SEND} row and appends nothing, except one that throws
+     * {@link ExternalActionOutcomeUnknown}, which leaves {@code SEND_UNCONFIRMED}: the work may have
+     * happened, and the row must not say it failed.
+     * <p>
+     * A {@code commandId} already in the log throws {@code DuplicateCommandException} from the
+     * write-ahead, before the action runs; a caller whose id is its claim on the work reads that as
+     * "someone else has it".
      * <p>
      * <strong>What is written before the action is a command row and no event</strong>, so this is
      * not an outbox: nothing a projector or a backup could see exists until the work succeeded.
@@ -104,6 +110,9 @@ public class CommandExecutor {
         List<? extends Event> events;
         try {
             events = action.perform().toList();
+        } catch (ExternalActionOutcomeUnknown unknown) {
+            persister.markCommandFailed(commandId, "SEND_UNCONFIRMED", unknown.getMessage());
+            throw unknown;
         } catch (RuntimeException actionFailed) {
             persister.markCommandFailed(commandId, "FAILED_SEND", actionFailed.getMessage());
             throw actionFailed;

@@ -98,6 +98,11 @@
         <th:block th:each="email : ${group.emails()}"><th:block th:replace="~{fragments/email-card :: card(${email})}"></th:block></th:block>
     </th:block>
 
+    <h2 class="group-title">Reminder to you</h2>
+    <!--/* The morning reminder goes to TED_REPLY_EMAIL only, never to family, so it has no send
+           button in the groups above: those exist to show family's emails to Ted. */-->
+    <th:block th:replace="~{fragments/email-card :: card(${reminderEmail})}"></th:block>
+
     <h2 class="group-title">Test email</h2>
     <th:block th:replace="~{fragments/email-card :: card(${testEmail})}"></th:block>
 </main>

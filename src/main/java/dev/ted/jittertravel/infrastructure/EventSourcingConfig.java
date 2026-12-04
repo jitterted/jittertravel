@@ -9,6 +9,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,6 +22,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
+@EnableScheduling
 public class EventSourcingConfig {
 
     @Bean
@@ -602,6 +604,30 @@ public class EventSourcingConfig {
                                      @Value("${jittertravel.family-notify.enabled:false}") boolean enabled) {
         return new NotifyFamily(commandExecutor, brevoEmailClient, familyNotificationMessages,
                 itineraryChangeNews, enabled);
+    }
+
+    /**
+     * The morning reminder to Ted (slice 3, O9 of {@code docs/BookingEmailReconciliationPlan.md}).
+     * The switch is read here and passed in as a plain {@code boolean}, as {@link #notifyFamily}'s
+     * is, and the home zone is the one "today" falls back to.
+     */
+    @Bean
+    public RemindOfHotelEmails remindOfHotelEmails(CommandExecutor commandExecutor,
+                                                   BrevoEmailClient brevoEmailClient,
+                                                   HotelEmailsProjector hotelEmailsProjector,
+                                                   @Value("${jittertravel.base-url:}") String baseUrl,
+                                                   @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone,
+                                                   @Value("${jittertravel.hotel-email-reminder.enabled:false}") boolean enabled) {
+        ZoneId zone = ZoneId.of(homeZone);
+        return new RemindOfHotelEmails(commandExecutor, brevoEmailClient, hotelEmailsProjector,
+                new HotelEmailReminderMessages(baseUrl, zone), zone, enabled);
+    }
+
+    @Bean
+    public HotelEmailReminderActuator hotelEmailReminderActuator(RemindOfHotelEmails remindOfHotelEmails,
+                                                                 Clock clock,
+                                                                 MeterRegistry meterRegistry) {
+        return new HotelEmailReminderActuator(remindOfHotelEmails, clock, meterRegistry);
     }
 
     /** One rule, two callers: the change page's preview and the family email (FlightItineraryRebookingPlan D5). */

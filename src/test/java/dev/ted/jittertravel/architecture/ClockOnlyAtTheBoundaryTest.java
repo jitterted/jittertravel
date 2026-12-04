@@ -9,7 +9,6 @@ import dev.ted.jittertravel.infrastructure.EventStore;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationActuator;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import org.junit.jupiter.api.Test;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,9 +38,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Two rules, one each side:
  * <ul>
  *   <li><strong>Production:</strong> only a boundary may depend on {@code Clock} — a controller or
- *       controller advice, a class with a {@code @Scheduled} method, the configuration that makes
- *       the clock, and the two classes that stamp a stored row's own time ({@link EventStore},
- *       {@link PostgresPersister}).</li>
+ *       controller advice, the configuration that makes the clock and registers the timers, and
+ *       the two classes that stamp a stored row's own time ({@link EventStore},
+ *       {@link PostgresPersister}). A timed task implements {@code TickReceiver} and is handed
+ *       {@code now}; it is never a boundary itself.</li>
  *   <li><strong>Tests:</strong> no hand-written {@code Clock} subclass. Use {@code Clock.fixed}, or
  *       call the code with the {@code now} it should see.</li>
  * </ul>
@@ -98,9 +98,9 @@ class ClockOnlyAtTheBoundaryTest {
     }
 
     @Test
-    void aScheduledBoundaryMayTakeAClockAndAServiceHandedNowNeedsNone() {
+    void aControllerMayTakeAClockAndAServiceHandedNowNeedsNone() {
         assertThat(CLOCK_ONLY_AT_THE_BOUNDARY.evaluate(new ClassFileImporter().importClasses(
-                        ReadsTheClockOnSchedule.class, IsHandedNow.class))
+                        ReadsTheClockInAController.class, IsHandedNow.class))
                                              .hasViolation())
                 .isFalse();
     }
@@ -130,16 +130,16 @@ class ClockOnlyAtTheBoundaryTest {
         }
     }
 
-    static class ReadsTheClockOnSchedule {
+    @Controller
+    static class ReadsTheClockInAController {
         private final Clock clock;
         private final IsHandedNow inward = new IsHandedNow();
 
-        ReadsTheClockOnSchedule(Clock clock) {
+        ReadsTheClockInAController(Clock clock) {
             this.clock = clock;
         }
 
-        @Scheduled(fixedDelay = 1000)
-        void tick() {
+        void handle() {
             inward.due(Instant.now(clock));
         }
     }
@@ -180,7 +180,6 @@ class ClockOnlyAtTheBoundaryTest {
         return javaClass.isAnnotatedWith(Controller.class)
                || javaClass.isAnnotatedWith(RestController.class)
                || javaClass.isAnnotatedWith(ControllerAdvice.class)
-               || javaClass.getMethods().stream().anyMatch(method -> method.isAnnotatedWith(Scheduled.class))
                || javaClass.isEquivalentTo(EventSourcingConfig.class)
                || javaClass.isEquivalentTo(EventStore.class)
                || javaClass.isEquivalentTo(PostgresPersister.class)

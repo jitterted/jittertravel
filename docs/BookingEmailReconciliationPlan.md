@@ -500,14 +500,17 @@ through the mechanism the feature exists to provide, each tested against a redac
      - Brevo now carries hotel names in an outbound email for the first time: not a concern for
        an email to Ted (Ted, 2026-12-03).
    - **Built 2026-12-03**, as O9 describes, in these pieces:
-     - `RemindOfHotelEmails` (application) decides and sends on each tick: due at or after 8:30
-       in the home zone, today's `HotelEmailReminderSent` not in the log, and at least one email
-       from before today waiting on `HotelEmailsProjector` (a synchronous read model). The
-       command id is `UUID.nameUUIDFromBytes("hotel-email-reminder:<day>[:<attempt>]")`.
+     - `HotelEmailReminderDecider` (application, pure) decides on each tick: due at or after 8:30
+       in the home zone, today's `HotelEmailReminderSent` not in the history, and at least one
+       email from before today waiting. `RemindOfHotelEmails` is its shell (2026-12-04): it reads
+       the history and `HotelEmailsProjector` (a synchronous read model), sends, and maps a
+       failure with `Outcome.after`. The command id is
+       `UUID.nameUUIDFromBytes("hotel-email-reminder:<day>[:<attempt>]")`.
      - `HotelEmailReminderActuator` (infrastructure) keeps the day's retry state in memory and the
        last outcome for Settings, and counts `hotel.email.reminder.sent/.retried/.parked/.unconfirmed`.
-       `HotelEmailReminderTick` calls it every 5 minutes, the first at startup (`@EnableScheduling`
-       on `EventSourcingConfig`: the app's first timer).
+       It is a `TickReceiver`, called every 5 minutes from the app being ready by
+       `EventSourcingConfig.registerTicks`, which reads the clock and hands it `now` (2026-12-04;
+       the app's first timer, and no `@EnableScheduling`).
      - `BrevoEmailClient` now says how a send failed, for family email too: `EmailNotSent` with
        `worthRetrying()` (5xx, 429, a connection that never opened) or not (other 4xx), and
        `ExternalActionOutcomeUnknown` when the request went out and no answer came back.

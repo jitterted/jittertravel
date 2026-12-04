@@ -34,7 +34,7 @@ import java.util.Optional;
  * {@code hotel.email.reminder.sent}, {@code .retried}, {@code .parked} and {@code .unconfirmed}.
  * Nothing escapes {@link #tick}: a scheduler thread that dies stops every later morning.
  */
-public class HotelEmailReminderActuator {
+public class HotelEmailReminderActuator implements TickReceiver {
 
     private static final Logger log = LoggerFactory.getLogger(HotelEmailReminderActuator.class);
 
@@ -71,6 +71,7 @@ public class HotelEmailReminderActuator {
      * @param now the time of this tick, read from the clock by the caller: the boundary captures
      *            it and passes it inward, so a test states each tick's time where it calls this
      */
+    @Override
     public synchronized void tick(Instant now) {
         startTheDayFor(now);
         if (finished || (notBefore != null && now.isBefore(notBefore))) {

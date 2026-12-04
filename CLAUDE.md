@@ -309,9 +309,12 @@ that takes a `Clock` and asks it the time obeys the rule above and still cannot 
 a time: its test has to wind a clock forward between calls. That is how the morning reminder's
 actuator first shipped, and its test needed a hand-written mutable `Clock` and 24 ticks to say
 "asked once"; given `tick(now)`, it is two calls with their times written at the call. The
-boundaries are controllers and controller advice, a class with a `@Scheduled` method, the
-configuration that makes the clock, and `EventStore` and `PostgresPersister`, which stamp a stored
-row's own time. Enforced by `ClockOnlyAtTheBoundaryTest`, which also forbids a hand-written `Clock`
+boundaries are controllers and controller advice, the configuration that makes the clock and
+registers the timers, and `EventStore` and `PostgresPersister`, which stamp a stored row's own
+time. **A timer is a `TickReceiver`, registered in `EventSourcingConfig.registerTicks`** with the
+app's `TaskScheduler`, which reads the clock on each tick and hands the receiver `now` (Ted,
+2026-12-04). There is no `@EnableScheduling`, so a `@Scheduled` method silently never runs —
+which is the point: nothing gets to read the clock for itself on a timer. Enforced by `ClockOnlyAtTheBoundaryTest`, which also forbids a hand-written `Clock`
 subclass in tests. Each side has one named exemption: `FamilyNotificationActuator` (open in
 `docs/Cleanup_Tasks.md`) and `PostgresPersisterTest`'s advancing clock.
 

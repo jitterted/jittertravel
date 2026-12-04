@@ -9,11 +9,17 @@ import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
+import org.springframework.context.ApplicationListener;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -22,7 +28,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
-@EnableScheduling
 public class EventSourcingConfig {
 
     @Bean
@@ -634,6 +639,34 @@ public class EventSourcingConfig {
                                                                  HotelEmailReminderDecider hotelEmailReminderDecider,
                                                                  MeterRegistry meterRegistry) {
         return new HotelEmailReminderActuator(remindOfHotelEmails, hotelEmailReminderDecider, meterRegistry);
+    }
+
+    /**
+     * The app's scheduler, built by Boot's builder so {@code spring.task.scheduling.*} and graceful
+     * shutdown apply. Declared here because Boot creates its own only under {@code @EnableScheduling},
+     * which this app does not use: timers are registered in {@link #registerTicks}, never by
+     * {@code @Scheduled}.
+     */
+    @Bean
+    public ThreadPoolTaskScheduler taskScheduler(ThreadPoolTaskSchedulerBuilder builder) {
+        return builder.build();
+    }
+
+    /**
+     * The app's one timer: every 5 minutes, the first as soon as the app is ready, the morning
+     * reminder is asked whether anything is due ({@code docs/BookingEmailReconciliationPlan.md}, O9).
+     * A fixed delay rather than a cron trigger, because cron fires off the server's clock where no
+     * test can reach it.
+     * <p>
+     * The boundary: the clock is read here, once per tick, and the receiver is handed the time.
+     * Registered on {@link ApplicationReadyEvent}, so the boot replay has filled the event store and
+     * the read models before the first tick.
+     */
+    @Bean
+    public ApplicationListener<ApplicationReadyEvent> registerTicks(TaskScheduler taskScheduler, Clock clock,
+                                                                    TickReceiver hotelEmailReminderActuator) {
+        return _ -> taskScheduler.scheduleWithFixedDelay(
+                () -> hotelEmailReminderActuator.tick(Instant.now(clock)), Duration.ofMinutes(5));
     }
 
     /** One rule, two callers: the change page's preview and the family email (FlightItineraryRebookingPlan D5). */

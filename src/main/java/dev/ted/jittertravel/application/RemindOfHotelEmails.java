@@ -1,14 +1,14 @@
 package dev.ted.jittertravel.application;
 
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.Decision;
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.Send;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.Decision;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.Send;
 import dev.ted.jittertravel.domain.BookingEmailId;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.DuplicateCommandException;
 import dev.ted.jittertravel.infrastructure.EmailNotSent;
 import dev.ted.jittertravel.infrastructure.EmailMessage;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderMessages;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 
 import java.nio.charset.StandardCharsets;
@@ -20,9 +20,9 @@ import java.util.stream.Stream;
 
 /**
  * The morning reminder to Ted about hotel emails still waiting ({@code docs/BookingEmailReconciliationPlan.md},
- * O9 and slice 3). Asked on every tick, it reads what {@link HotelEmailReminderDecider} needs, carries
- * out a {@link HotelEmailReminderDecider.Send}, and says what happened; the caller —
- * {@code HotelEmailReminderActuator} — keeps the day's retry state.
+ * O9 and slice 3). Asked on every tick, it reads what {@link UnhandledBookingEmailReminderDecider} needs, carries
+ * out a {@link UnhandledBookingEmailReminderDecider.Send}, and says what happened; the caller —
+ * {@code UnhandledBookingEmailReminderActuator} — keeps the day's retry state.
  * <p>
  * This is the shell around the decider: every rule about <em>when</em> and <em>what</em> is there,
  * and is tested there with plain values. Whether today's went out is read from the event stream
@@ -78,13 +78,13 @@ public class RemindOfHotelEmails {
     private final CommandExecutor commandExecutor;
     private final BrevoEmailClient brevo;
     private final HotelEmailsProjector hotelEmails;
-    private final HotelEmailReminderMessages messages;
-    private final HotelEmailReminderDecider decider;
+    private final UnhandledBookingEmailReminderMessages messages;
+    private final UnhandledBookingEmailReminderDecider decider;
     private final boolean enabled;
 
     public RemindOfHotelEmails(CommandExecutor commandExecutor, BrevoEmailClient brevo,
-                               HotelEmailsProjector hotelEmails, HotelEmailReminderMessages messages,
-                               HotelEmailReminderDecider decider, boolean enabled) {
+                               HotelEmailsProjector hotelEmails, UnhandledBookingEmailReminderMessages messages,
+                               UnhandledBookingEmailReminderDecider decider, boolean enabled) {
         this.commandExecutor = commandExecutor;
         this.brevo = brevo;
         this.hotelEmails = hotelEmails;
@@ -106,9 +106,9 @@ public class RemindOfHotelEmails {
                 commandExecutor.eventsForDecision().map(StoredEvent::payload),
                 hotelEmails.waiting());
         return switch (decision) {
-            case HotelEmailReminderDecider.NotYet _ -> Outcome.NOT_YET;
-            case HotelEmailReminderDecider.AlreadySent _ -> Outcome.ALREADY_SENT;
-            case HotelEmailReminderDecider.NothingWaiting _ -> Outcome.NOTHING_WAITING;
+            case UnhandledBookingEmailReminderDecider.NotYet _ -> Outcome.NOT_YET;
+            case UnhandledBookingEmailReminderDecider.AlreadySent _ -> Outcome.ALREADY_SENT;
+            case UnhandledBookingEmailReminderDecider.NothingWaiting _ -> Outcome.NOTHING_WAITING;
             case Send send -> send(send, attempt, address, now);
         };
     }
@@ -127,9 +127,9 @@ public class RemindOfHotelEmails {
         EmailMessage message = messages.reminder(send.emails());
         try {
             commandExecutor.executeExternalAction(commandIdFor(send.day(), attempt),
-                    new SendHotelEmailReminderCommand(send.day(), attempt, listed, now), () -> {
+                    new SendUnhandledBookingEmailReminderCommand(send.day(), attempt, listed, now), () -> {
                         brevo.sendTo(address, message);
-                        return Stream.of(new HotelEmailReminderSent(send.day(), listed, now));
+                        return Stream.of(new UnhandledBookingEmailReminderSent(send.day(), listed, now));
                     });
             return Outcome.SENT;
         } catch (RuntimeException failure) {

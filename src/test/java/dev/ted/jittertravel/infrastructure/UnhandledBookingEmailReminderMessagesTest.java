@@ -20,15 +20,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ({@code docs/BookingEmailReconciliationPlan.md}, slice 3). These pin that the code matches what he
  * saw; they are not the approval.
  */
-class HotelEmailReminderMessagesTest {
+class UnhandledBookingEmailReminderMessagesTest {
 
     private static final ZoneId PACIFIC = ZoneId.of("America/Los_Angeles");
     private static final BookingEmailId UNREAD = BookingEmailId.of(UUID.fromString("44444444-4444-4444-4444-444444444444"));
     private static final BookingEmailId CANCELLATION = BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
     private static final BookingEmailId CONFIRMATION = BookingEmailId.of(UUID.fromString("22222222-2222-2222-2222-222222222222"));
 
-    private final HotelEmailReminderMessages messages =
-            new HotelEmailReminderMessages("https://travel.example.com/", PACIFIC);
+    private final UnhandledBookingEmailReminderMessages messages =
+            new UnhandledBookingEmailReminderMessages("https://travel.example.com/", PACIFIC);
 
     @Test
     void twoEmailsReadAsApproved() {
@@ -61,7 +61,7 @@ class HotelEmailReminderMessagesTest {
 
     @Test
     void withNoBaseUrlItNamesThePageInsteadOfLinkingIt() {
-        EmailMessage message = new HotelEmailReminderMessages("", PACIFIC).reminder(List.of(unread(), cancellation()));
+        EmailMessage message = new UnhandledBookingEmailReminderMessages("", PACIFIC).reminder(List.of(unread(), cancellation()));
 
         assertThat(message.textContent())
                 .startsWith("2 hotel emails that arrived yesterday or earlier are still waiting to be handled at "

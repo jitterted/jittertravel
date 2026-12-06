@@ -12,7 +12,7 @@ import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.DifferentCityConflictCleared;
 import dev.ted.jittertravel.domain.Event;
 import dev.ted.jittertravel.domain.FamilyNotified;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FlightCancelled;
 import dev.ted.jittertravel.domain.FlightChanged;
@@ -161,7 +161,7 @@ class FamilyNotificationTriggerCompletenessTest {
                 silent, BookingEmailReceived.class, HotelConfirmationRead.class, HotelCancellationRead.class,
                 BookingEmailLinked.class, BookingEmailDismissed.class);
         because("a reminder to Ted himself about those same emails",
-                silent, HotelEmailReminderSent.class);
+                silent, UnhandledBookingEmailReminderSent.class);
         return Map.copyOf(silent);
     }
 

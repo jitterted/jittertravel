@@ -500,13 +500,13 @@ through the mechanism the feature exists to provide, each tested against a redac
      - Brevo now carries hotel names in an outbound email for the first time: not a concern for
        an email to Ted (Ted, 2026-12-03).
    - **Built 2026-12-03**, as O9 describes, in these pieces:
-     - `HotelEmailReminderDecider` (application, pure) decides on each tick: due at or after 8:30
-       in the home zone, today's `HotelEmailReminderSent` not in the history, and at least one
+     - `UnhandledBookingEmailReminderDecider` (application, pure) decides on each tick: due at or after 8:30
+       in the home zone, today's `UnhandledBookingEmailReminderSent` not in the history, and at least one
        email from before today waiting. `RemindOfHotelEmails` is its shell (2026-12-04): it reads
        the history and `HotelEmailsProjector` (a synchronous read model), sends, and maps a
        failure with `Outcome.after`. The command id is
        `UUID.nameUUIDFromBytes("hotel-email-reminder:<day>[:<attempt>]")`.
-     - `HotelEmailReminderActuator` (infrastructure) keeps the day's retry state in memory and the
+     - `UnhandledBookingEmailReminderActuator` (infrastructure) keeps the day's retry state in memory and the
        last outcome for Settings, and counts `hotel.email.reminder.sent/.retried/.parked/.unconfirmed`.
        It is a `TickReceiver`, called every 5 minutes from the app being ready by
        `EventSourcingConfig.registerTicks`, which reads the clock and hands it `now` (2026-12-04;

@@ -5,12 +5,12 @@ import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.BookingEmailReceived;
 import dev.ted.jittertravel.domain.EmailMessageId;
 import dev.ted.jittertravel.domain.Event;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.DuplicateCommandException;
 import dev.ted.jittertravel.infrastructure.EmailNotSent;
 import dev.ted.jittertravel.infrastructure.EmailMessage;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderMessages;
 import dev.ted.jittertravel.infrastructure.StoredEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The shell around {@link HotelEmailReminderDecider}: that it reads the decider's inputs, carries out
+ * The shell around {@link UnhandledBookingEmailReminderDecider}: that it reads the decider's inputs, carries out
  * a send under the day's command id, records it, and turns each failure into its {@link Outcome}.
  * When the reminder is due and what it lists are the decider's, and tested there.
  * <p>
@@ -81,14 +81,14 @@ class RemindOfHotelEmailsTest {
                 .isEqualTo(Outcome.SENT);
         assertThat(executor.commands)
                 .containsExactly(new Written(RemindOfHotelEmails.commandIdFor(DEC_3, 1),
-                        new SendHotelEmailReminderCommand(DEC_3, 1, List.of(OLDER, YESTERDAYS), EIGHT_THIRTY)));
+                        new SendUnhandledBookingEmailReminderCommand(DEC_3, 1, List.of(OLDER, YESTERDAYS), EIGHT_THIRTY)));
         assertThat(brevo.addresses)
                 .containsExactly("ted@example.com");
         assertThat(brevo.messages)
                 .extracting(EmailMessage::subject)
                 .containsExactly("(JitterTravel) 2 hotel emails waiting to be handled");
         assertThat(executor.appended)
-                .containsExactly(new HotelEmailReminderSent(DEC_3, List.of(OLDER, YESTERDAYS), EIGHT_THIRTY));
+                .containsExactly(new UnhandledBookingEmailReminderSent(DEC_3, List.of(OLDER, YESTERDAYS), EIGHT_THIRTY));
     }
 
     @Test
@@ -99,7 +99,7 @@ class RemindOfHotelEmailsTest {
 
         assertThat(executor.commands)
                 .containsExactly(new Written(RemindOfHotelEmails.commandIdFor(DEC_3, 2),
-                        new SendHotelEmailReminderCommand(DEC_3, 2, List.of(YESTERDAYS), EIGHT_THIRTY)));
+                        new SendUnhandledBookingEmailReminderCommand(DEC_3, 2, List.of(YESTERDAYS), EIGHT_THIRTY)));
     }
 
     @Test
@@ -115,7 +115,7 @@ class RemindOfHotelEmailsTest {
     @Test
     void todaysReminderInTheLogWritesNothing() {
         received(YESTERDAYS, pacific(2, 10, 0));
-        executor.history.add(new HotelEmailReminderSent(DEC_3, List.of(YESTERDAYS), EIGHT_THIRTY));
+        executor.history.add(new UnhandledBookingEmailReminderSent(DEC_3, List.of(YESTERDAYS), EIGHT_THIRTY));
 
         assertThat(service(true, new SpyBrevo("key", "ted@example.com")).remind(1, pacific(3, 9, 30)))
                 .isEqualTo(Outcome.ALREADY_SENT);
@@ -196,8 +196,8 @@ class RemindOfHotelEmailsTest {
     }
 
     private RemindOfHotelEmails service(boolean enabled, SpyBrevo brevo) {
-        return new RemindOfHotelEmails(executor, brevo, hotelEmails, new HotelEmailReminderMessages("", PACIFIC),
-                new HotelEmailReminderDecider(PACIFIC), enabled);
+        return new RemindOfHotelEmails(executor, brevo, hotelEmails, new UnhandledBookingEmailReminderMessages("", PACIFIC),
+                new UnhandledBookingEmailReminderDecider(PACIFIC), enabled);
     }
 
     private void received(BookingEmailId id, Instant at) {

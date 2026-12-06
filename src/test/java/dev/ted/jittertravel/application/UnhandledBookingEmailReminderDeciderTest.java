@@ -1,12 +1,12 @@
 package dev.ted.jittertravel.application;
 
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.AlreadySent;
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.NotYet;
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.NothingWaiting;
-import dev.ted.jittertravel.application.HotelEmailReminderDecider.Send;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.AlreadySent;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.NotYet;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.NothingWaiting;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider.Send;
 import dev.ted.jittertravel.domain.BookingEmailId;
 import dev.ted.jittertravel.domain.Event;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -24,12 +24,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * O9): plain values in, a decision out. Times are written in the home zone, Pacific, where the rule
  * is stated; where UTC would answer differently, the assertion says so.
  */
-class HotelEmailReminderDeciderTest {
+class UnhandledBookingEmailReminderDeciderTest {
 
     private static final ZoneId PACIFIC = ZoneId.of("America/Los_Angeles");
     private static final LocalDate DEC_3 = LocalDate.of(2026, 12, 3);
 
-    private final HotelEmailReminderDecider decider = new HotelEmailReminderDecider(PACIFIC);
+    private final UnhandledBookingEmailReminderDecider decider = new UnhandledBookingEmailReminderDecider(PACIFIC);
 
     @Test
     void itIsDueFrom830InTheHomeZone() {
@@ -89,7 +89,7 @@ class HotelEmailReminderDeciderTest {
     void aDayWhoseReminderIsInTheHistoryIsDone() {
         HotelEmailView yesterdays = waiting(1, pacific(2, 10, 0));
         Stream<Event> history = Stream.of(
-                new HotelEmailReminderSent(DEC_3, List.of(yesterdays.bookingEmailId()), pacific(3, 8, 30)));
+                new UnhandledBookingEmailReminderSent(DEC_3, List.of(yesterdays.bookingEmailId()), pacific(3, 8, 30)));
 
         assertThat(decider.decide(pacific(3, 9, 30), history, List.of(yesterdays)))
                 .isEqualTo(new AlreadySent());
@@ -99,7 +99,7 @@ class HotelEmailReminderDeciderTest {
     void yesterdaysReminderDoesNotStopTodays() {
         HotelEmailView yesterdays = waiting(1, pacific(2, 10, 0));
         Stream<Event> history = Stream.of(
-                new HotelEmailReminderSent(DEC_3.minusDays(1), List.of(yesterdays.bookingEmailId()), pacific(2, 8, 30)));
+                new UnhandledBookingEmailReminderSent(DEC_3.minusDays(1), List.of(yesterdays.bookingEmailId()), pacific(2, 8, 30)));
 
         assertThat(decider.decide(pacific(3, 8, 30), history, List.of(yesterdays)))
                 .isEqualTo(new Send(DEC_3, List.of(yesterdays)));

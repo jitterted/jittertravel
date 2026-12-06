@@ -617,28 +617,28 @@ public class EventSourcingConfig {
      * is, and the home zone is the one "today" falls back to.
      */
     @Bean
-    public HotelEmailReminderDecider hotelEmailReminderDecider(
+    public UnhandledBookingEmailReminderDecider unhandledBookingEmailReminderDecider(
             @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone) {
-        return new HotelEmailReminderDecider(ZoneId.of(homeZone));
+        return new UnhandledBookingEmailReminderDecider(ZoneId.of(homeZone));
     }
 
     @Bean
     public RemindOfHotelEmails remindOfHotelEmails(CommandExecutor commandExecutor,
                                                    BrevoEmailClient brevoEmailClient,
                                                    HotelEmailsProjector hotelEmailsProjector,
-                                                   HotelEmailReminderDecider hotelEmailReminderDecider,
+                                                   UnhandledBookingEmailReminderDecider unhandledBookingEmailReminderDecider,
                                                    @Value("${jittertravel.base-url:}") String baseUrl,
                                                    @Value("${jittertravel.today.fallback-zone:America/Los_Angeles}") String homeZone,
                                                    @Value("${jittertravel.hotel-email-reminder.enabled:false}") boolean enabled) {
         return new RemindOfHotelEmails(commandExecutor, brevoEmailClient, hotelEmailsProjector,
-                new HotelEmailReminderMessages(baseUrl, ZoneId.of(homeZone)), hotelEmailReminderDecider, enabled);
+                new UnhandledBookingEmailReminderMessages(baseUrl, ZoneId.of(homeZone)), unhandledBookingEmailReminderDecider, enabled);
     }
 
     @Bean
-    public HotelEmailReminderActuator hotelEmailReminderActuator(RemindOfHotelEmails remindOfHotelEmails,
-                                                                 HotelEmailReminderDecider hotelEmailReminderDecider,
-                                                                 MeterRegistry meterRegistry) {
-        return new HotelEmailReminderActuator(remindOfHotelEmails, hotelEmailReminderDecider, meterRegistry);
+    public UnhandledBookingEmailReminderActuator unhandledBookingEmailReminderActuator(RemindOfHotelEmails remindOfHotelEmails,
+                                                                            UnhandledBookingEmailReminderDecider unhandledBookingEmailReminderDecider,
+                                                                            MeterRegistry meterRegistry) {
+        return new UnhandledBookingEmailReminderActuator(remindOfHotelEmails, unhandledBookingEmailReminderDecider, meterRegistry);
     }
 
     /**
@@ -664,9 +664,9 @@ public class EventSourcingConfig {
      */
     @Bean
     public ApplicationListener<ApplicationReadyEvent> registerTicks(TaskScheduler taskScheduler, Clock clock,
-                                                                    TickReceiver hotelEmailReminderActuator) {
+                                                                    TickReceiver unhandledBookingEmailReminderActuator) {
         return _ -> taskScheduler.scheduleWithFixedDelay(
-                () -> hotelEmailReminderActuator.tick(Instant.now(clock)), Duration.ofMinutes(5));
+                () -> unhandledBookingEmailReminderActuator.tick(Instant.now(clock)), Duration.ofMinutes(5));
     }
 
     /** One rule, two callers: the change page's preview and the family email (FlightItineraryRebookingPlan D5). */

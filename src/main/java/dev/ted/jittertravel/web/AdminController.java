@@ -7,7 +7,7 @@ import dev.ted.jittertravel.application.ViewerTodayZone;
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
 import dev.ted.jittertravel.infrastructure.EmailMessage;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderActuator;
 import dev.ted.jittertravel.infrastructure.PostgresPersister;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,7 +32,6 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin")
@@ -59,14 +58,14 @@ public class AdminController {
     private final FamilyTestMemory testMemory;
     private final Environment environment;
     /** Absent in a web slice, which builds no scheduler; the row then says nothing has been sent. */
-    private final ObjectProvider<HotelEmailReminderActuator> reminderActuator;
+    private final ObjectProvider<UnhandledBookingEmailReminderActuator> reminderActuator;
     private final String fallbackZone;
 
     public AdminController(BackupService backupService, PostgresPersister persister,
                            LegacyEventMigration legacyEventMigration,
                            BackupSource backupSource, Clock clock,
                            BrevoEmailClient brevo, FamilyTestMemory testMemory, Environment environment,
-                           ObjectProvider<HotelEmailReminderActuator> reminderActuator,
+                           ObjectProvider<UnhandledBookingEmailReminderActuator> reminderActuator,
                            @Value("${jittertravel.calendar-feed.token:}") String feedToken,
                            @Value("${jittertravel.base-url:}") String baseUrl,
                            @Value("${jittertravel.family-notify.enabled:false}") boolean familyNotifyEnabled,
@@ -174,7 +173,7 @@ public class AdminController {
                 .reminderEnabled(Boolean.parseBoolean(
                         environment.getProperty("jittertravel.hotel-email-reminder.enabled", "false")))
                 .reminderLast(Optional.ofNullable(reminderActuator.getIfAvailable())
-                        .flatMap(HotelEmailReminderActuator::last))
+                        .flatMap(UnhandledBookingEmailReminderActuator::last))
                 .build());
     }
 

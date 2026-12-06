@@ -1,6 +1,6 @@
 package dev.ted.jittertravel.infrastructure;
 
-import dev.ted.jittertravel.application.HotelEmailReminderDecider;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider;
 import dev.ted.jittertravel.application.RemindOfHotelEmails;
 import dev.ted.jittertravel.application.RemindOfHotelEmails.Outcome;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -27,14 +27,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ScriptedReminder#askedAt} is the record of what the actuator actually asked, and a tick that
  * should have been skipped shows up there.
  */
-class HotelEmailReminderActuatorTest {
+class UnhandledBookingEmailReminderActuatorTest {
 
     private static final ZoneId PACIFIC = ZoneId.of("America/Los_Angeles");
 
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final ScriptedReminder reminder = new ScriptedReminder();
-    private final HotelEmailReminderActuator actuator = new HotelEmailReminderActuator(reminder,
-            new HotelEmailReminderDecider(PACIFIC), meters);
+    private final UnhandledBookingEmailReminderActuator actuator = new UnhandledBookingEmailReminderActuator(reminder,
+            new UnhandledBookingEmailReminderDecider(PACIFIC), meters);
 
     @Test
     void aSentReminderFinishesTheDay() {
@@ -48,7 +48,7 @@ class HotelEmailReminderActuatorTest {
                 .containsExactly(pacific(3, 8, 30));
         assertThat(actuator.last())
                 .as("The last outcome, for Settings")
-                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.SENT, pacific(3, 8, 30), 1, false));
+                .hasValue(new UnhandledBookingEmailReminderActuator.LastOutcome(Outcome.SENT, pacific(3, 8, 30), 1, false));
         assertThat(meters.counter("hotel.email.reminder.sent").count())
                 .isEqualTo(1.0);
     }
@@ -69,7 +69,7 @@ class HotelEmailReminderActuatorTest {
         assertThat(reminder.attempts)
                 .containsExactly(1, 2, 3);
         assertThat(actuator.last())
-                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 50), 3, true));
+                .hasValue(new UnhandledBookingEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 50), 3, true));
         assertThat(meters.counter("hotel.email.reminder.retried").count())
                 .isEqualTo(2.0);
         assertThat(meters.counter("hotel.email.reminder.parked").count())
@@ -83,7 +83,7 @@ class HotelEmailReminderActuatorTest {
         actuator.tick(pacific(3, 8, 30));
 
         assertThat(actuator.last())
-                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 30), 1, false));
+                .hasValue(new UnhandledBookingEmailReminderActuator.LastOutcome(Outcome.NOT_DELIVERED, pacific(3, 8, 30), 1, false));
     }
 
     @Test
@@ -122,7 +122,7 @@ class HotelEmailReminderActuatorTest {
                 .as("A retry is the duplicate at-most-once rules out")
                 .containsExactly(pacific(3, 8, 30));
         assertThat(actuator.last())
-                .hasValue(new HotelEmailReminderActuator.LastOutcome(Outcome.UNCONFIRMED, pacific(3, 8, 30), 1, true));
+                .hasValue(new UnhandledBookingEmailReminderActuator.LastOutcome(Outcome.UNCONFIRMED, pacific(3, 8, 30), 1, true));
         assertThat(meters.counter("hotel.email.reminder.unconfirmed").count())
                 .isEqualTo(1.0);
     }

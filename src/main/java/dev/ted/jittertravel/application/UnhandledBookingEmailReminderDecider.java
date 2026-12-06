@@ -1,7 +1,7 @@
 package dev.ted.jittertravel.application;
 
 import dev.ted.jittertravel.domain.Event;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * oldest first — the Hotel Emails list, not the Schedule Problems one, which leaves out a
  * cancellation D8 reports and an email whose checkout has passed.
  */
-public class HotelEmailReminderDecider {
+public class UnhandledBookingEmailReminderDecider {
 
     /** When the reminder is due each day, in the home zone (Ted, 2026-12-03). */
     public static final LocalTime SEND_AT = LocalTime.of(8, 30);
@@ -54,7 +54,7 @@ public class HotelEmailReminderDecider {
 
     private final ZoneId homeZone;
 
-    public HotelEmailReminderDecider(ZoneId homeZone) {
+    public UnhandledBookingEmailReminderDecider(ZoneId homeZone) {
         this.homeZone = homeZone;
     }
 
@@ -73,7 +73,7 @@ public class HotelEmailReminderDecider {
             return new NotYet();
         }
         LocalDate today = local.toLocalDate();
-        if (history.anyMatch(event -> event instanceof HotelEmailReminderSent sent && sent.day().equals(today))) {
+        if (history.anyMatch(event -> event instanceof UnhandledBookingEmailReminderSent sent && sent.day().equals(today))) {
             return new AlreadySent();
         }
         List<HotelEmailView> listed = waiting.stream()

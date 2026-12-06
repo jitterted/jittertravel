@@ -1,7 +1,7 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderActuator;
 import dev.ted.jittertravel.web.SettingsReport.Button;
 import dev.ted.jittertravel.web.SettingsReport.Group;
 import dev.ted.jittertravel.web.SettingsReport.Level;
@@ -67,7 +67,7 @@ final class SettingsReporter {
             SecretSetting tedPassword, SecretSetting familyPassword, SecretSetting rememberMeKey,
             SecretSetting calendarToken, String baseUrl, SecretSetting aeroDataBoxKey,
             SecretSetting inboundEmailToken, String homeCities, String fallbackZone, String environment,
-            boolean reminderEnabled, Optional<HotelEmailReminderActuator.LastOutcome> reminderLast) {
+            boolean reminderEnabled, Optional<UnhandledBookingEmailReminderActuator.LastOutcome> reminderLast) {
 
         static Builder builder() {
             return new Builder();
@@ -94,7 +94,7 @@ final class SettingsReporter {
             private String fallbackZone = "";
             private String environment = "";
             private boolean reminderEnabled;
-            private Optional<HotelEmailReminderActuator.LastOutcome> reminderLast = Optional.empty();
+            private Optional<UnhandledBookingEmailReminderActuator.LastOutcome> reminderLast = Optional.empty();
 
             Builder familyEnabled(boolean value) { this.familyEnabled = value; return this; }
             Builder familyConfigured(boolean value) { this.familyConfigured = value; return this; }
@@ -116,7 +116,7 @@ final class SettingsReporter {
             Builder fallbackZone(String value) { this.fallbackZone = value; return this; }
             Builder environment(String value) { this.environment = value; return this; }
             Builder reminderEnabled(boolean value) { this.reminderEnabled = value; return this; }
-            Builder reminderLast(Optional<HotelEmailReminderActuator.LastOutcome> value) { this.reminderLast = value; return this; }
+            Builder reminderLast(Optional<UnhandledBookingEmailReminderActuator.LastOutcome> value) { this.reminderLast = value; return this; }
 
             Inputs build() {
                 return new Inputs(familyEnabled, familyConfigured, recipient, replyTo, brevoKey, lastTest, justTested, zone,
@@ -175,7 +175,7 @@ final class SettingsReporter {
             return new Row("Last reminder", label, Level.NEUTRAL, "None", null, null,
                     "No reminder has been sent or attempted since the app started.");
         }
-        HotelEmailReminderActuator.LastOutcome last = in.reminderLast().get();
+        UnhandledBookingEmailReminderActuator.LastOutcome last = in.reminderLast().get();
         String when = time.when(last.at(), in.zone());
         return switch (last.outcome()) {
             case SENT -> new Row("Last reminder", label, Level.OK, "Sent", when, null,

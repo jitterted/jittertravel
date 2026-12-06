@@ -1,7 +1,7 @@
 package dev.ted.jittertravel.web;
 
 import dev.ted.jittertravel.application.RemindOfHotelEmails;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderActuator;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderActuator;
 import dev.ted.jittertravel.web.SettingsReport.Group;
 import dev.ted.jittertravel.web.SettingsReport.Level;
 import dev.ted.jittertravel.web.SettingsReport.Row;
@@ -396,27 +396,27 @@ class SettingsReporterTest {
         Instant at = Instant.parse("2026-12-03T16:30:00Z");
 
         assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
-                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.SENT, at, 1, false)))),
+                new UnhandledBookingEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.SENT, at, 1, false)))),
                 "Last reminder").level())
                 .as("Sent")
                 .isEqualTo(Level.OK);
         assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
-                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.REFUSED, at, 1, true)))),
+                new UnhandledBookingEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.REFUSED, at, 1, true)))),
                 "Last reminder").pill())
                 .as("Refused")
                 .isEqualTo("Parked for today");
         assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
-                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.UNCONFIRMED, at, 1, true)))),
+                new UnhandledBookingEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.UNCONFIRMED, at, 1, true)))),
                 "Last reminder").level())
                 .as("Unconfirmed")
                 .isEqualTo(Level.PROBLEM);
         assertThat(row(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
-                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 1, false)))),
+                new UnhandledBookingEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 1, false)))),
                 "Last reminder").pill())
                 .as("Between attempts, nothing is wrong yet")
                 .isEqualTo("Retrying");
         assertThat(group(report(healthy().reminderEnabled(true).reminderLast(Optional.of(
-                new HotelEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 3, true)))),
+                new UnhandledBookingEmailReminderActuator.LastOutcome(RemindOfHotelEmails.Outcome.NOT_DELIVERED, at, 3, true)))),
                 "Hotel email reminder").level())
                 .as("Parked after the third attempt")
                 .isEqualTo(Level.PROBLEM);

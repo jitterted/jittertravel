@@ -1,6 +1,6 @@
 package dev.ted.jittertravel.infrastructure;
 
-import dev.ted.jittertravel.application.HotelEmailReminderDecider;
+import dev.ted.jittertravel.application.UnhandledBookingEmailReminderDecider;
 import dev.ted.jittertravel.application.RemindOfHotelEmails;
 import dev.ted.jittertravel.application.RemindOfHotelEmails.Outcome;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -34,9 +34,9 @@ import java.util.Optional;
  * {@code hotel.email.reminder.sent}, {@code .retried}, {@code .parked} and {@code .unconfirmed}.
  * Nothing escapes {@link #tick}: a scheduler thread that dies stops every later morning.
  */
-public class HotelEmailReminderActuator implements TickReceiver {
+public class UnhandledBookingEmailReminderActuator implements TickReceiver {
 
-    private static final Logger log = LoggerFactory.getLogger(HotelEmailReminderActuator.class);
+    private static final Logger log = LoggerFactory.getLogger(UnhandledBookingEmailReminderActuator.class);
 
     static final int MAX_ATTEMPTS = 3;
     private static final Duration SECOND_ATTEMPT_AFTER = Duration.ofMinutes(5);
@@ -51,7 +51,7 @@ public class HotelEmailReminderActuator implements TickReceiver {
 
     private final RemindOfHotelEmails remind;
     /** For the day a tick falls on, in the home zone: the same rule the reminder itself is decided by. */
-    private final HotelEmailReminderDecider decider;
+    private final UnhandledBookingEmailReminderDecider decider;
     private final MeterRegistry meterRegistry;
 
     private LocalDate day;
@@ -60,8 +60,8 @@ public class HotelEmailReminderActuator implements TickReceiver {
     private boolean finished;
     private volatile LastOutcome last;
 
-    public HotelEmailReminderActuator(RemindOfHotelEmails remind, HotelEmailReminderDecider decider,
-                                      MeterRegistry meterRegistry) {
+    public UnhandledBookingEmailReminderActuator(RemindOfHotelEmails remind, UnhandledBookingEmailReminderDecider decider,
+                                                 MeterRegistry meterRegistry) {
         this.remind = remind;
         this.decider = decider;
         this.meterRegistry = meterRegistry;

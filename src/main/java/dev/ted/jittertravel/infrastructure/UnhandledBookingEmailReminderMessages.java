@@ -25,7 +25,7 @@ import java.util.Optional;
  * {@code hotelEmailsUrl} is absent, not a guess, when no {@code JITTERTRAVEL_BASE_URL} is set, and
  * the template then names the page instead of linking it.
  */
-public class HotelEmailReminderMessages {
+public class UnhandledBookingEmailReminderMessages {
 
     private static final DateTimeFormatter RECEIVED = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
@@ -34,7 +34,7 @@ public class HotelEmailReminderMessages {
     private final String baseUrl;
     private final ZoneId homeZone;
 
-    public HotelEmailReminderMessages(String baseUrl, ZoneId homeZone) {
+    public UnhandledBookingEmailReminderMessages(String baseUrl, ZoneId homeZone) {
         this.baseUrl = baseUrl == null ? "" : baseUrl.strip();
         this.homeZone = homeZone;
     }

@@ -7,7 +7,7 @@ import dev.ted.jittertravel.infrastructure.BrevoEmailClient;
 import dev.ted.jittertravel.infrastructure.EmailTemplates;
 import dev.ted.jittertravel.infrastructure.EmailMessage;
 import dev.ted.jittertravel.infrastructure.FamilyNotificationMessages;
-import dev.ted.jittertravel.infrastructure.HotelEmailReminderMessages;
+import dev.ted.jittertravel.infrastructure.UnhandledBookingEmailReminderMessages;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -51,7 +51,7 @@ public class EmailPreviewController {
     private final EmailPreviewPanels panels = new EmailPreviewPanels();
     private final SendFailureText failureText = new SendFailureText();
     private final EmailTemplates templates = new EmailTemplates();
-    private final HotelEmailReminderMessages reminderMessages;
+    private final UnhandledBookingEmailReminderMessages reminderMessages;
 
     public EmailPreviewController(FamilyNotificationMessages messages, BrevoEmailClient brevo,
                                   EmailPreviewMemory memory, Clock clock,
@@ -63,7 +63,7 @@ public class EmailPreviewController {
         this.clock = clock;
         this.baseUrl = baseUrl == null ? "" : baseUrl.strip();
         this.viewerZone = new ViewerTodayZone(ZoneId.of(fallbackZone));
-        this.reminderMessages = new HotelEmailReminderMessages(this.baseUrl, ZoneId.of(fallbackZone));
+        this.reminderMessages = new UnhandledBookingEmailReminderMessages(this.baseUrl, ZoneId.of(fallbackZone));
     }
 
     @GetMapping("")

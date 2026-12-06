@@ -19,7 +19,7 @@ import dev.ted.jittertravel.domain.ConferenceFormat;
 import dev.ted.jittertravel.domain.ConferencePlanned;
 import dev.ted.jittertravel.domain.FlightBooked;
 import dev.ted.jittertravel.domain.FamilyNotified;
-import dev.ted.jittertravel.domain.HotelEmailReminderSent;
+import dev.ted.jittertravel.domain.UnhandledBookingEmailReminderSent;
 import dev.ted.jittertravel.domain.FlightCancellationCause;
 import dev.ted.jittertravel.domain.NotifiedFact;
 import dev.ted.jittertravel.domain.NotifiedSubject;
@@ -31,7 +31,6 @@ import dev.ted.jittertravel.domain.FlightItineraryChanged;
 import dev.ted.jittertravel.domain.FlightItineraryRebooked;
 import dev.ted.jittertravel.domain.EndpointSource;
 import dev.ted.jittertravel.domain.FlightChanged;
-import dev.ted.jittertravel.domain.GatheringChanged;
 import dev.ted.jittertravel.domain.GatheringPlanned;
 import dev.ted.jittertravel.domain.GroundTransferCancelled;
 import dev.ted.jittertravel.domain.GroundTransferChanged;
@@ -2032,7 +2031,7 @@ class GoldenEventDeserializationTest {
     }
 
     @Test
-    void hotelEmailReminderSentDeserializes() {
+    void unhandledBookingEmailReminderSentDeserializes() {
         String json = """
                 {
                   "day": "2026-12-03",
@@ -2044,10 +2043,10 @@ class GoldenEventDeserializationTest {
                 }
                 """;
 
-        HotelEmailReminderSent event = deserialize(json, HotelEmailReminderSent.class);
+        UnhandledBookingEmailReminderSent event = deserialize(json, UnhandledBookingEmailReminderSent.class);
 
         assertThat(event)
-                .isEqualTo(new HotelEmailReminderSent(
+                .isEqualTo(new UnhandledBookingEmailReminderSent(
                         LocalDate.of(2026, 12, 3),
                         List.of(BookingEmailId.of(UUID.fromString("44444444-4444-4444-4444-444444444444")),
                                 BookingEmailId.of(UUID.fromString("11111111-1111-1111-1111-111111111111"))),

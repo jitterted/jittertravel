@@ -17,12 +17,12 @@ import java.util.List;
  * no prose, as {@link FamilyNotified} carries neither: the address is configuration, and every
  * event goes into every backup. {@code sentAt} is captured at the boundary (R11).
  */
-public record HotelEmailReminderSent(
+public record UnhandledBookingEmailReminderSent(
         LocalDate day,
         List<BookingEmailId> bookingEmailIds,
         Instant sentAt
 ) implements Event {
-    public HotelEmailReminderSent {
+    public UnhandledBookingEmailReminderSent {
         if (day == null || bookingEmailIds == null || bookingEmailIds.isEmpty() || sentAt == null) {
             throw new IllegalArgumentException("A reminder needs its day, the emails it listed and a time");
         }

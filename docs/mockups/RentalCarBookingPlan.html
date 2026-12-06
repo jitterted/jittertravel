@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rental Car Booking Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, figures break out to full width; amber = problem, teal = the car. */
+:root {
+  --bg: #f6f7f5;
+  --panel: #ffffff;
+  --ink: #1d2623;
+  --muted: #5d6b66;
+  --rule: #d5dbd7;
+  --car: #0d7f78;
+  --car-fill: #cfeeea;
+  --amber: #a85d00;
+  --amber-fill: #ffe2b0;
+  --booked-fill: #e4e8f0;
+  --display: "IBM Plex Serif", Georgia, serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141a18; --panel: #1c2421; --ink: #e6ece9; --muted: #9aa8a3; --rule: #33403b;
+    --car: #56cfc5; --car-fill: #12423e; --amber: #ffb84d; --amber-fill: #4a3410; --booked-fill: #2a3340;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141a18; --panel: #1c2421; --ink: #e6ece9; --muted: #9aa8a3; --rule: #33403b;
+  --car: #56cfc5; --car-fill: #12423e; --amber: #ffb84d; --amber-fill: #4a3410; --booked-fill: #2a3340;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 80px; display: flex; flex-direction: column; gap: 36px; }
+header, section { display: flex; flex-direction: column; gap: 14px; }
+h1 { font: 500 34px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 500 23px/1.2 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--body); margin: 0; }
+p, ul, ol { margin: 0; max-width: 68ch; }
+ul, ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.lede { font-size: 18px; }
+.muted { color: var(--muted); }
+code { font: 0.9em var(--mono); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); font-family: var(--body); }
+figcaption { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.t { fill: currentColor; font-size: 12px; }
+.tb { fill: currentColor; font-size: 12.5px; font-weight: 600; }
+.ts { fill: var(--muted); font-size: 11px; }
+.st { fill: var(--muted); font-size: 11px; font-style: italic; }
+.th { fill: currentColor; font-size: 13px; font-weight: 600; }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.booked { fill: var(--booked-fill); stroke: var(--muted); stroke-width: 1; }
+.prob { fill: var(--amber-fill); stroke: var(--amber); stroke-width: 1.2; }
+.probt { fill: var(--amber); font-size: 12px; font-weight: 600; }
+.car { fill: var(--car-fill); stroke: var(--car); stroke-width: 1.2; }
+.cart { fill: var(--car); font-size: 12px; font-weight: 600; }
+.drive { stroke: var(--car); stroke-width: 3; stroke-dasharray: 5 3; }
+.bx { fill: var(--bg); stroke: currentColor; stroke-width: 1; }
+.new { fill: var(--car-fill); stroke: var(--car); stroke-width: 1.6; }
+.ln { stroke: currentColor; stroke-width: 1.2; fill: none; }
+.life { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.ret { stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+tr:last-child td { border-bottom: 0; }
+td.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; border-radius: 4px; padding: 0 6px; font-weight: 600; font-size: 12.5px; }
+.chip.a { background: var(--amber-fill); color: var(--amber); }
+.chip.c { background: var(--car-fill); color: var(--car); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.card.rec { border-left: 4px solid var(--car); }
+.card p, .card ul { max-width: none; font-size: 15px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--car); }
+.warn { border-left: 4px solid var(--amber); background: var(--panel); border-radius: 0 8px 8px 0; padding: 12px 16px; }
+.warn p { max-width: 75ch; }
+pre { margin: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.5 var(--mono); }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Rental car booking that clears the drives</h1>
+  <p class="lede">Record one rental, picked up at the arrival airport and returned at the departure airport. While you hold the car, the schedule stops asking for a booked leg each time you change city.</p>
+  <p class="muted">Proposal for discussion, 2026-12-06. Only slice 0 is built. Worked against the December 9 to 11 trip in today's production backup.</p>
+</header>
+
+<section>
+  <h2>The December 9 to 11 trip, today and with a rental</h2>
+  <p>The trip has a hotel in Carlsbad for both nights and a full-day event in San Marcos on the 10th. One of the three problems is wrong today, car or no car: nothing puts you back in Carlsbad after the event, so the schedule believes you sleep in San Marcos and asks for a hotel there. What is missing is the ride back to the hotel you have (Ted, 2026-12-06).</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 500" role="img" aria-label="Timeline of December 9 to 11: today the schedule reports two missing journeys and a missing hotel; with a rental car held from pickup to return, four drives are derived and no problem remains.">
+      <!-- day grid -->
+      <line class="grid" x1="140" y1="8" x2="140" y2="492"/><line class="grid" x1="400" y1="8" x2="400" y2="492"/>
+      <line class="grid" x1="660" y1="8" x2="660" y2="492"/><line class="grid" x1="920" y1="8" x2="920" y2="492"/>
+      <text class="ts" x="146" y="18">Wed Dec 9</text><text class="ts" x="406" y="18">Thu Dec 10</text><text class="ts" x="666" y="18">Fri Dec 11</text>
+
+      <!-- TODAY -->
+      <text class="th" x="0" y="20">Today</text>
+      <text class="ts" x="0" y="54">Flights</text>
+      <rect class="booked" x="270" y="42" width="18" height="18" rx="3"/><text class="t" x="294" y="55">lands SAN 13:30</text>
+      <rect class="booked" x="792" y="42" width="19" height="18" rx="3"/><text class="t" x="786" y="55" text-anchor="end">leaves SAN 12:30</text>
+      <text class="ts" x="0" y="84">Hotel</text>
+      <rect class="booked" x="302" y="72" width="477" height="18" rx="3"/><text class="t" x="312" y="85">Hotel in Carlsbad, both nights</text>
+      <text class="ts" x="0" y="114">Event</text>
+      <rect class="booked" x="497" y="102" width="130" height="18" rx="3"/><text class="t" x="503" y="115">San Marcos event</text>
+      <text class="ts" x="0" y="144">Transfer</text>
+      <rect class="booked" x="288" y="132" width="14" height="18" rx="3"/><text class="t" x="308" y="145">SAN to Carlsbad, entered by hand</text>
+      <text class="ts" x="0" y="179">Problems</text>
+      <rect class="prob" x="296" y="166" width="198" height="20" rx="3"/><text class="probt" x="302" y="180">No travel: Carlsbad → San Marcos</text>
+      <rect class="prob" x="590" y="166" width="202" height="20" rx="3"/><text class="probt" x="596" y="180">No travel: San Marcos → San Diego</text>
+      <rect class="prob" x="530" y="194" width="176" height="20" rx="3"/><text class="probt" x="536" y="208">No hotel: San Marcos, Dec 10</text>
+
+      <line class="grid" x1="0" y1="238" x2="960" y2="238"/>
+
+      <!-- WITH RENTAL -->
+      <text class="th" x="0" y="262">With a rental car</text>
+      <text class="ts" x="0" y="296">Flights</text>
+      <rect class="booked" x="270" y="284" width="18" height="18" rx="3"/><text class="t" x="294" y="297">lands SAN 13:30</text>
+      <rect class="booked" x="792" y="284" width="19" height="18" rx="3"/><text class="t" x="817" y="297">leaves 12:30</text>
+      <text class="ts" x="0" y="326">Hotel</text>
+      <rect class="booked" x="302" y="314" width="477" height="18" rx="3"/><text class="t" x="312" y="327">Hotel in Carlsbad, both nights</text>
+      <text class="ts" x="0" y="356">Event</text>
+      <rect class="booked" x="497" y="344" width="130" height="18" rx="3"/><text class="t" x="503" y="357">San Marcos event</text>
+      <text class="ts" x="0" y="386">Rental car</text>
+      <rect class="car" x="292" y="374" width="492" height="18" rx="3"/><text class="cart" x="300" y="387">Picked up at SAN 14:00, returned at SAN 11:30</text>
+      <text class="ts" x="0" y="416">Derived</text><text class="ts" x="0" y="430">drives</text>
+      <line class="drive" x1="292" y1="412" x2="304" y2="412"/><text class="t" x="310" y="416">to Carlsbad</text>
+      <line class="drive" x1="627" y1="412" x2="655" y2="412"/><text class="t" x="662" y="416">back to Carlsbad for the night</text>
+      <line class="drive" x1="470" y1="438" x2="497" y2="438"/><text class="t" x="464" y="442" text-anchor="end">Carlsbad to San Marcos</text>
+      <line class="drive" x1="770" y1="438" x2="784" y2="438"/><text class="t" x="764" y="442" text-anchor="end">Carlsbad to SAN</text>
+      <text class="ts" x="0" y="476">Problems</text>
+      <text class="t" x="146" y="476">None. The hand-entered transfer is no longer needed either.</text>
+    </svg>
+    </div>
+    <figcaption>Every clock time on this page is invented; the cities and days are the trip's own. The three amber problems are what the current rules produce from the events in the backup; the dashed teal drives are what the walk would derive instead.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>One fix and two rules in the schedule walk</h2>
+  <p>All three live in <code>ScheduleTimeline.walk()</code>, the single pass that already produces missing travel, the nights behind missing hotels, and the away band. Nothing is stored for a drive. Problems are recomputed from events on every batch, so the drives are too.</p>
+  <ol>
+    <li><strong>The fix, with or without a car: a booked stay covering tonight is where you sleep.</strong> When an event ends in a city other than that stay's, you have to get back to it. Today that reports "No hotel: San Marcos". It should report "No travel: San Marcos → Carlsbad", and the next morning's gap should then start from Carlsbad.</li>
+    <li><strong>Holding a car, a change of city needs no booked leg.</strong> Where the walk would raise <code>MissingTravel</code> between pickup and return, including the ride back from rule 1, it records a derived drive and moves you.</li>
+    <li><strong>Pickup and return are places you must be.</strong> They enter the walk like a leg's departure. A flight rebooked into another airport then shows as an ordinary travel gap at the pickup, with no extra machinery.</li>
+  </ol>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>When</th><th>Point in the walk</th><th>Today</th><th>After the fix, no car</th><th>With the rental</th></tr></thead>
+    <tbody>
+      <tr><td class="when">Dec 9 13:30</td><td>Flight lands, San Diego</td><td>Moves you to San Diego</td><td>Same</td><td>Same</td></tr>
+      <tr><td class="when">Dec 9 14:00</td><td>Pickup, must be in San Diego</td><td></td><td></td><td>Already there. Car held from here.</td></tr>
+      <tr><td class="when">Dec 9 evening</td><td>Check-in, must be in Carlsbad</td><td>Covered by the hand-entered transfer</td><td>Same</td><td><span class="chip c">Drive</span> San Diego → Carlsbad</td></tr>
+      <tr><td class="when">Dec 10 09:00</td><td>Event starts, must be in San Marcos</td><td><span class="chip a">No travel</span> Carlsbad → San Marcos</td><td><span class="chip a">No travel</span> Carlsbad → San Marcos</td><td><span class="chip c">Drive</span> Carlsbad → San Marcos</td></tr>
+      <tr><td class="when">Dec 10 21:00</td><td>Event ends in San Marcos; the Carlsbad stay covers tonight</td><td>You stay in San Marcos, so the night is <span class="chip a">No hotel</span></td><td><span class="chip a">No travel</span> San Marcos → Carlsbad</td><td><span class="chip c">Drive</span> San Marcos → Carlsbad</td></tr>
+      <tr><td class="when">Dec 11 11:00</td><td>Check-out in Carlsbad</td><td>Ignored, you are "in" San Marcos</td><td>In Carlsbad until 11:00</td><td>In Carlsbad until 11:00</td></tr>
+      <tr><td class="when">Dec 11 11:30</td><td>Return, must be in San Diego</td><td></td><td></td><td><span class="chip c">Drive</span> Carlsbad → San Diego. Car ends here.</td></tr>
+      <tr><td class="when">Dec 11 12:30</td><td>Flight departs, must be in San Diego</td><td><span class="chip a">No travel</span> San Marcos → San Diego</td><td><span class="chip a">No travel</span> Carlsbad → San Diego</td><td>Already there</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">The October Ottawa trip has the same shape: five transfers in the log carry the mode "Rental car" or "Driving rental car" (Ottawa, North Gower, North Kawartha, YOW, YYZ). One rental would have replaced all of them.</p>
+</section>
+
+<section>
+  <h2>Types and who calls whom</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 364" role="img" aria-label="Class diagram with a stereotype on every type: a new UI controller, application service and command append the RentalCarBooked event through CommandExecutor; the ScheduleGapProjector keeps a RentalCar as state and hands it to the ScheduleTimeline rules, whose walk returns the MissingTravel read model, raised less often, and a new DerivedDrive read model that the itinerary and calendar UI read.">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <!-- row 1 -->
+      <rect class="new" x="1" y="14" width="180" height="64" rx="5"/><text class="st" x="11" y="30">«UI»</text><text class="tb" x="11" y="49">BookRentalCarController</text><text class="ts" x="11" y="66">web · OWNER only</text>
+      <rect class="new" x="260" y="14" width="180" height="64" rx="5"/><text class="st" x="270" y="30">«application service»</text><text class="tb" x="270" y="49">RentalCarBooking</text><text class="ts" x="270" y="66">turns the form into a command</text>
+      <rect class="new" x="520" y="14" width="180" height="64" rx="5"/><text class="st" x="530" y="30">«command»</text><text class="tb" x="530" y="49">BookRentalCarCommand</text><text class="ts" x="530" y="66">checks in its constructor</text>
+      <rect class="bx" x="779" y="14" width="180" height="64" rx="5"/><text class="st" x="789" y="30">«infrastructure»</text><text class="tb" x="789" y="49">CommandExecutor</text><text class="ts" x="789" y="66">existing</text>
+      <line class="ln" x1="181" y1="46" x2="258" y2="46" marker-end="url(#a1)"/><text class="ts" x="220" y="39" text-anchor="middle">now, new id</text>
+      <line class="ln" x1="440" y1="46" x2="518" y2="46" marker-end="url(#a1)"/><text class="ts" x="480" y="39" text-anchor="middle">builds</text>
+      <line class="ln" x1="700" y1="46" x2="777" y2="46" marker-end="url(#a1)"/><text class="ts" x="740" y="39" text-anchor="middle">execute</text>
+      <!-- row 2 -->
+      <rect class="new" x="779" y="150" width="180" height="64" rx="5"/><text class="st" x="789" y="166">«event»</text><text class="tb" x="789" y="185">RentalCarBooked</text><text class="ts" x="789" y="202">domain · RentalCarId</text>
+      <rect class="bx" x="520" y="150" width="180" height="64" rx="5"/><text class="st" x="530" y="166">«projector»</text><text class="tb" x="530" y="185">ScheduleGapProjector</text><text class="ts" x="530" y="202">existing · one new case</text>
+      <rect class="bx" x="260" y="150" width="180" height="64" rx="5"/><text class="st" x="270" y="166">«rules»</text><text class="tb" x="270" y="185">ScheduleTimeline</text><text class="ts" x="270" y="202">existing · pure, walk() changes</text>
+      <rect class="new" x="1" y="150" width="180" height="64" rx="5"/><text class="st" x="11" y="166">«projector state»</text><text class="tb" x="11" y="185">RentalCar</text><text class="ts" x="11" y="202">pickup and return: city, time</text>
+      <line class="ln" x1="869" y1="78" x2="869" y2="148" marker-end="url(#a1)"/><text class="ts" x="877" y="118">appends</text>
+      <line class="ln" x1="779" y1="182" x2="702" y2="182" marker-end="url(#a1)"/><text class="ts" x="740" y="175" text-anchor="middle">handle</text>
+      <line class="ln" x1="520" y1="182" x2="442" y2="182" marker-end="url(#a1)"/><text class="ts" x="480" y="175" text-anchor="middle">builds</text>
+      <line class="ln" x1="260" y1="182" x2="183" y2="182" marker-end="url(#a1)"/><text class="ts" x="220" y="175" text-anchor="middle">is given</text>
+      <!-- row 3 -->
+      <rect class="bx" x="1" y="286" width="180" height="64" rx="5"/><text class="st" x="11" y="302">«read model»</text><text class="tb" x="11" y="321">MissingTravel</text><text class="ts" x="11" y="338">existing · raised less often</text>
+      <rect class="new" x="260" y="286" width="180" height="64" rx="5"/><text class="st" x="270" y="302">«read model»</text><text class="tb" x="270" y="321">DerivedDrive</text><text class="ts" x="270" y="338">from city, to city, when</text>
+      <rect class="bx" x="520" y="286" width="250" height="64" rx="5"/><text class="st" x="530" y="302">«UI»</text><text class="tb" x="530" y="321">Itinerary and calendar</text><text class="ts" x="530" y="338">composed a layer up, as awayDays() is</text>
+      <line class="ln" x1="350" y1="214" x2="350" y2="284" marker-end="url(#a1)"/><text class="ts" x="358" y="254">walk() returns</text>
+      <line class="ln" x1="290" y1="214" x2="150" y2="284" marker-end="url(#a1)"/>
+      <line class="ln" x1="440" y1="318" x2="518" y2="318" marker-end="url(#a1)"/><text class="ts" x="480" y="311" text-anchor="middle">read by</text>
+    </svg>
+    </div>
+    <figcaption>Teal boxes are new. The line in guillemets says what kind of thing each type is. The path that records the booking is the same shape as Book Hotel. Reading adds one input to the timeline and one output from it; no new projector decides anything.</figcaption>
+  </figure>
+  <h3>The two names that are not obvious</h3>
+  <ul>
+    <li><strong><code>RentalCar</code></strong> (called <code>CarHire</code> in the first draft) is not a read model. It is what <code>ScheduleGapProjector</code> remembers about one rental after folding its events: where and when the car is picked up and returned. It is a record nested in <code>ScheduleTimeline</code>, beside <code>Stay</code> and <code>Movement</code>, which are the same thing for a hotel booking and a booked leg. Nothing outside the projector sees it.</li>
+    <li><strong><code>DerivedDrive</code></strong> is a read model, yes. It is one row of a list the projector serves, "you drive from Carlsbad to San Marcos on the morning of the 10th", computed in the same pass as the problems and read by the itinerary.</li>
+  </ul>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 280" role="img" aria-label="Sequence diagram: the controller hands the request, now and a new id to RentalCarBooking, which executes the command; after the event is persisted the projector handles it, rebuilds the timeline with the car hire, and gets back gaps, nights and drives.">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <rect class="bx" x="5" y="8" width="150" height="28" rx="4"/><text class="tb" x="80" y="27" text-anchor="middle">Controller</text>
+      <rect class="bx" x="205" y="8" width="150" height="28" rx="4"/><text class="tb" x="280" y="27" text-anchor="middle">RentalCarBooking</text>
+      <rect class="bx" x="405" y="8" width="150" height="28" rx="4"/><text class="tb" x="480" y="27" text-anchor="middle">CommandExecutor</text>
+      <rect class="bx" x="595" y="8" width="170" height="28" rx="4"/><text class="tb" x="680" y="27" text-anchor="middle">ScheduleGapProjector</text>
+      <rect class="bx" x="805" y="8" width="150" height="28" rx="4"/><text class="tb" x="880" y="27" text-anchor="middle">ScheduleTimeline</text>
+      <line class="life" x1="80" y1="36" x2="80" y2="272"/><line class="life" x1="280" y1="36" x2="280" y2="272"/>
+      <line class="life" x1="480" y1="36" x2="480" y2="272"/><line class="life" x1="680" y1="36" x2="680" y2="272"/><line class="life" x1="880" y1="36" x2="880" y2="272"/>
+      <line class="ln" x1="80" y1="76" x2="278" y2="76" marker-end="url(#a2)"/><text class="t" x="180" y="69" text-anchor="middle">bookRentalCar(request, now, id)</text>
+      <line class="ln" x1="280" y1="114" x2="478" y2="114" marker-end="url(#a2)"/><text class="t" x="380" y="107" text-anchor="middle">execute(BookRentalCarCommand)</text>
+      <text class="ts" x="488" y="146">command row, then RentalCarBooked, persisted</text>
+      <line class="ln" x1="480" y1="178" x2="678" y2="178" marker-end="url(#a2)"/><text class="t" x="580" y="171" text-anchor="middle">handle(RentalCarBooked)</text>
+      <line class="ln" x1="680" y1="216" x2="878" y2="216" marker-end="url(#a2)"/><text class="t" x="780" y="209" text-anchor="middle">new timeline(…, rentalCars)</text>
+      <line class="ret" x1="880" y1="254" x2="682" y2="254" marker-end="url(#a2)"/><text class="t" x="780" y="247" text-anchor="middle">gaps, nights, drives</text>
+    </svg>
+    </div>
+    <figcaption>Booking a rental recomputes the problems in the same batch that stores the event, which is how every other booking already clears its gap.</figcaption>
+  </figure>
+
+  <h3>The event</h3>
+<pre>RentalCarBooked(
+    RentalCarId rentalCarId,
+    String company,                       // free text, private
+    String pickUpAirportCode, Address pickUp, ZonedTimestamp pickUpAt,
+    String returnAirportCode, Address returnTo, ZonedTimestamp returnAt,
+    String confirmationNumber)            // free text, private
+
+RentalCarBookingCancelled(RentalCarId rentalCarId)</pre>
+  <p>Each end is stored the way <code>GroundTransferPlanned</code> stores an end, an airport code beside an <code>Address</code>. The first form only offers the airports of your booked flights, which is the case you described. Storing an address as well means a downtown rental office later needs a new form option and no new event shape.</p>
+</section>
+
+<section>
+  <h2>Slices</h2>
+  <div class="cards">
+    <div class="card rec">
+      <h3>0. Fix the wrong missing hotel</h3>
+      <ul>
+        <li><strong>Built and committed 2026-12-06</strong> (<code>6414f3d</code>). Rule 1 alone, no new event and no new page.</li>
+        <li>Run over the whole production log from that day's backup, it changes the December trip and nothing else.</li>
+        <li>After it, the December trip reports three missing journeys, which three hand-entered transfers clear, exactly as you described.</li>
+        <li>It also moves the away band's and the home check's idea of where you sleep, since they read the same walk. That is the intended effect and needs its own test.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>1. Book it, and the problems go</h3>
+      <ul>
+        <li>Event, <code>RentalCarId</code>, command, service, <code>/book-rental-car</code> form that picks the arriving and departing flight and prefills airport and time.</li>
+        <li>Walk rules 2 and 3, tested against the December trip and the Ottawa trip as event sequences.</li>
+        <li>The command refuses in its constructor what the form alone can show wrong (return before pickup, unknown airport), so a refusal is never recorded.</li>
+        <li>Golden sample, route in <code>SecurityConfig</code> and the authorization matrix, family-notification completeness (no email).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>2. Cancel it</h3>
+      <ul>
+        <li>Ships with slice 1 or right behind it. A wrong rental hides real problems, the same reason Cancel Train was built first.</li>
+        <li>Red button, no typed word: it appends an event, and there is no in-app undo.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3. See it</h3>
+      <ul>
+        <li>Pickup, return and each derived drive on the itinerary; a list page with the shared future/all toggle; the rental in the problem calendar's context band.</li>
+        <li>Mockups first, for the itinerary lines and whatever the calendar shows.</li>
+        <li>If the rental becomes an <code>EntryKind</code>, the day menu gains "Add rental car" and <code>CalendarDayMenuTest</code> forces that.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>4. Change it, and notice a moved flight</h3>
+      <ul>
+        <li>Change form.</li>
+        <li>Each end remembers the flight it was picked from, as transfer ends do, so a flight that moves by hours is reported against the rental. Rule 3 already catches a changed airport.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisions I need from you</h2>
+  <div class="cards">
+    <div class="card rec">
+      <span class="tag">1 · How far is drivable?</span>
+      <p>The app has no distances. If an event during the rental were entered in Seattle by mistake, rule 1 would call it a drive and say nothing.</p>
+      <p><strong>Recommended:</strong> no limit, and every derived drive is shown on the itinerary, so "Drive: Carlsbad → Seattle" is visible the moment it is wrong. A same-country limit is cheap but would not have caught Seattle, and a rental in Germany can reasonably cross a border.</p>
+    </div>
+    <div class="card rec">
+      <span class="tag">2 · What strangers see</span>
+      <p><strong>Recommended:</strong> nothing. <code>PublicCalendarProjector</code> reads no rental event, and derived drives never reach the anonymous calendar. A hand-entered transfer publishes its route today, so this is slightly less than the public sees now for the same trip.</p>
+    </div>
+    <div class="card rec">
+      <span class="tag">3 · Where the rental shows</span>
+      <p><strong>Recommended:</strong> itinerary and its own list page in slice 3, with the calendar decided from a mockup. On the calendar a rental sits inside a trip that is already drawn, and a band for it competes with the hotel band.</p>
+    </div>
+    <div class="card">
+      <span class="tag">4 · Smaller ones</span>
+      <ul>
+        <li>Does <code>RentalCarBooked</code> need its own "when it was booked" time, or is none shown anywhere?</li>
+        <li>"Book rental car" as a fourth fix on a missing-travel problem turns the three links into a menu. Leave it off the fix list and reach the form from the day menu and nav?</li>
+        <li>Slice 0 as built says you must be back at the hotel by 23:59 that day. Say so if another time reads better.</li>
+        <li>Slice 0 as built does nothing on a night two stays in different cities both cover, since that night is already reported as a duplicate hotel.</li>
+        <li>Slice 0 has one new effect to know about: leave a city a night before a stay there ends, and the report now asks for travel back to that hotel until the stay is shortened. No past trip in the log does this.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What I considered and would not do</h2>
+  <ul>
+    <li><strong>Have the booking write a ground transfer for each gap.</strong> Gaps change every time a hotel or event is added later, and stored transfers would not follow.</li>
+    <li><strong>A one-click "driving" fix per problem.</strong> Still one action per hop, on every trip with a car.</li>
+    <li><strong>A feature switch.</strong> Cancel is the off switch.</li>
+  </ul>
+  <div class="warn">
+    <p><strong>For Wednesday's trip, the rental itself will not be ready.</strong> It touches the walk that every schedule problem and the public away band are computed from, and slice 3 needs mockups. Slice 0 could be. Without either, setting the San Marcos event's matching location to Carlsbad removes the first gap and the wrong missing hotel today and leaves one transfer, Carlsbad to SAN, though it does so by saying the event is in Carlsbad.</p>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

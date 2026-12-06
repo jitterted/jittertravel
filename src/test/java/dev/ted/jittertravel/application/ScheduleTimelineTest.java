@@ -152,6 +152,92 @@ class ScheduleTimelineTest {
     }
 
     @Nested
+    class ABookedBedIsWhereHeSleeps {
+
+        @Test
+        void anEventAwayFromTonightsHotelNeedsTheRideBackNotAHotelThere() {
+            // Production, Dec 9-11 (Ted, 2026-12-06): a hotel in Carlsbad for both nights and a
+            // full-day event in San Marcos on the 10th. Nothing put him back in Carlsbad after the
+            // event, so the walk had him sleeping in San Marcos and asked for a hotel there.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(stay("Seaside Inn", "Carlsbad", "2026-12-09 15:00", "2026-12-11 11:00")),
+                    List.of(occupancy("Workshop", "San Marcos", "2026-12-10 09:00", "2026-12-10 21:00")),
+                    List.of(movement("San Francisco", "2026-12-09 12:00", "San Diego", "2026-12-09 14:00"),
+                            movement("San Diego", "2026-12-09 14:00", "Carlsbad", "2026-12-09 15:00"),
+                            movement("San Diego", "2026-12-11 12:30", "San Francisco", "2026-12-11 14:15")),
+                    HOME_IN_SF);
+
+            assertThat(timeline.missingHotels())
+                    .as("He has a bed in Carlsbad that night")
+                    .isEmpty();
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::fromCity,
+                                ScheduleProblem.MissingTravel::toCity)
+                    .containsExactly(tuple("Carlsbad", "San Marcos"),
+                                     tuple("San Marcos", "Carlsbad"),
+                                     tuple("Carlsbad", "San Diego"));
+        }
+
+        @Test
+        void theRideBackIsNeededBetweenTheEventsEndAndTheEndOfThatDay() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(stay("Seaside Inn", "Carlsbad", "2026-12-09 15:00", "2026-12-11 11:00")),
+                    List.of(occupancy("Workshop", "San Marcos", "2026-12-10 09:00", "2026-12-10 21:00")),
+                    List.of(),
+                    NO_HOME);
+
+            assertThat(timeline.missingTravel())
+                    .filteredOn(gap -> gap.toCity().equals("Carlsbad"))
+                    .extracting(ScheduleProblem.MissingTravel::arrivedAt,
+                                ScheduleProblem.MissingTravel::nextDepartureAt)
+                    .containsExactly(tuple(at("2026-12-10 21:00"), at("2026-12-10 23:59")));
+        }
+
+        @Test
+        void aNightAtTheHotelWithNothingElsewhereRaisesNothing() {
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(stay("Seaside Inn", "Carlsbad", "2026-12-09 15:00", "2026-12-12 11:00")),
+                    List.of(occupancy("Workshop", "Carlsbad", "2026-12-10 09:00", "2026-12-10 21:00")),
+                    List.of(),
+                    NO_HOME);
+
+            assertThat(timeline.missingTravel()).isEmpty();
+            assertThat(timeline.missingHotels()).isEmpty();
+        }
+
+        @Test
+        void twoBedsInDifferentCitiesTheSameNightDoNotSayWhichOneHeGoesBackTo() {
+            // That night is already reported as a duplicate hotel. Guessing a bed would add a ride
+            // to one of them and, the night after, a ride to the other.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(stay("Seaside Inn", "Carlsbad", "2026-12-09 15:00", "2026-12-11 11:00"),
+                            stay("Hillside Inn", "San Marcos", "2026-12-09 15:00", "2026-12-11 11:00")),
+                    List.of(occupancy("Workshop", "San Marcos", "2026-12-10 09:00", "2026-12-10 21:00")),
+                    List.of(),
+                    NO_HOME);
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::toCity)
+                    .doesNotContain("Carlsbad");
+        }
+
+        @Test
+        void aNightInTransitNeedsNoRideBackToTheHotelHeLeft() {
+            // The stay still covers the night he spends on the sleeper: he left it for good.
+            ScheduleTimeline timeline = new ScheduleTimeline(
+                    List.of(stay("Motel One", "Berlin", "2026-11-18 15:00", "2026-11-20 11:00")),
+                    List.of(),
+                    List.of(movement("Berlin", "2026-11-19 18:00", "Hamburg", "2026-11-19 20:00"),
+                            movement("Hamburg", "2026-11-19 22:00", "Zurich", "2026-11-20 08:00")),
+                    NO_HOME);
+
+            assertThat(timeline.missingTravel())
+                    .extracting(ScheduleProblem.MissingTravel::toCity)
+                    .doesNotContain("Berlin");
+        }
+    }
+
+    @Nested
     class NightsInTransit {
 
         @Test

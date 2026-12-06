@@ -5,6 +5,7 @@ import dev.ted.jittertravel.domain.HotelBookingId;
 import dev.ted.jittertravel.domain.ZonedTimestamp;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,7 +60,7 @@ class ScheduleTimeline {
         this.homeCities = homeCities;
         this.stays = List.copyOf(stays);
         this.movements = List.copyOf(movements);
-        this.points = orderedPoints(stays, occupancies, movements);
+        this.points = orderedPoints(stays, occupancies, movements, homeCities);
     }
 
     /**
@@ -280,6 +281,10 @@ class ScheduleTimeline {
 
     /** A night spent in the air or on a train needs no bed — the leg is where he is. */
     private boolean inTransitOvernight(LocalDate night) {
+        return inTransitOvernight(night, movements);
+    }
+
+    private static boolean inTransitOvernight(LocalDate night, List<Movement> movements) {
         return movements.stream()
                 .anyMatch(movement -> !movement.departureDay().isAfter(night)
                                       && movement.arrivalDay().isAfter(night));
@@ -551,11 +556,18 @@ class ScheduleTimeline {
 
     private static List<Point> orderedPoints(List<Stay> stays,
                                              List<Occupancy> occupancies,
-                                             List<Movement> movements) {
+                                             List<Movement> movements,
+                                             HomeCities homeCities) {
         List<Point> points = new ArrayList<>();
         for (Stay stay : stays) {
             Whereabouts hotel = new Whereabouts(stay.city(), stay.country());
             points.add(Point.checksIn(hotel, stay.checkIn()));
+            for (LocalDate night = stay.checkInDay().plusDays(1); night.isBefore(stay.checkOutDay());
+                 night = night.plusDays(1)) {
+                if (isTheOnlyBedOn(night, stay, stays, homeCities) && !inTransitOvernight(night, movements)) {
+                    points.add(Point.sleepsAt(hotel, night, stay.checkIn().zone()));
+                }
+            }
             points.add(Point.leaves(hotel, stay.checkOut()));
         }
         for (Occupancy occupancy : occupancies) {
@@ -575,6 +587,17 @@ class ScheduleTimeline {
                 .thenComparing(Point::role)
                 .thenComparing(Point::city));
         return List.copyOf(points);
+    }
+
+    /**
+     * Whether no stay in <em>another</em> city covers this night as well. Two beds in two cities is
+     * already a {@link #duplicateHotels() duplicate hotel}, and until Ted cancels one the schedule
+     * cannot say which he goes back to: picking either would report a ride to it, and the night
+     * after a ride to the other.
+     */
+    private static boolean isTheOnlyBedOn(LocalDate night, Stay stay, List<Stay> stays, HomeCities homeCities) {
+        return stays.stream().noneMatch(other -> other.coversNight(night)
+                                                 && !homeCities.sameLocation(other.city(), stay.city()));
     }
 
     private record Walk(List<ScheduleProblem.MissingTravel> gaps, Map<LocalDate, Whereabouts> locationByNight) {}
@@ -625,6 +648,19 @@ class ScheduleTimeline {
 
         static Point checksIn(Whereabouts whereabouts, ZonedTimestamp moment) {
             return new Point(day(moment), Slot.EVENING, Role.REQUIRE, whereabouts, moment, null, null);
+        }
+
+        /**
+         * A night of a stay after its first: <strong>a booked bed is where he sleeps</strong>, so
+         * he must be back at it by the end of the day (Ted, 2026-12-06). Without this, a day spent
+         * at an event in the next town left him there overnight, and the report asked for a hotel
+         * in that town when what was missing was the ride back to the one he had. The check-in
+         * covers the first night; the end of the day is the latest "by when" the schedule can
+         * honestly name, and the evening slot puts it after everything the day holds.
+         */
+        static Point sleepsAt(Whereabouts hotel, LocalDate night, ZoneId zone) {
+            ZonedTimestamp endOfDay = ZonedTimestamp.fromLocal(night.atTime(23, 59), zone);
+            return new Point(night, Slot.EVENING, Role.REQUIRE, hotel, endOfDay, null, null);
         }
 
         private static LocalDate day(ZonedTimestamp moment) {
